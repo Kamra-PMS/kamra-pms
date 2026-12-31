@@ -790,13 +790,74 @@ function AiAssistantCard({
 
 /** Payment-link gateway for this property - which gateways are on offer
  *  comes from the country pack. Secrets are write-only. */
+/** Razorpay in one click (India): sign in to Razorpay and approve Kamra, no
+ *  keys to copy. Kamra's hub does the sign-in, so this works self-hosted too.
+ *  Shown in Settings → Payments and, until a gateway is set, on the booking
+ *  engine's payment screen. Renders nothing where Razorpay is not offered. */
+export function ConnectRazorpay({ property, onlyWhenUnset = false }: {
+  property: string
+  onlyWhenUnset?: boolean
+}) {
+  const { t } = useT()
+  const loc = useLocale()
+  const [row, setRow] = useState<Doc | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState("")
+  const load = useCallback(() => {
+    listResource("Payment Gateway Settings", {
+      fields: ["name", "gateway", "enabled", "connection", "razorpay_account"],
+      filters: [["property", "=", property]],
+    }).then((rows) => setRow(rows[0] ?? {})).catch(() => setRow({}))
+  }, [property])
+  useEffect(load, [load])
+  const outcome = new URLSearchParams(window.location.search).get("razorpay")
+  if (!row || !loc.integrations.payment_gateways.includes("Razorpay")) return null
+  const connected = row.connection === "Razorpay connect"
+  if (onlyWhenUnset && row.enabled) return null
+  const run = async (method: "start" | "disconnect") => {
+    setBusy(true)
+    setError("")
+    try {
+      const res = await call<{ url?: string }>(`kamra.razorpay_connect.${method}`, { property })
+      if (res.url) window.location.assign(res.url)
+      else load()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="space-y-2 rounded-lg border border-zinc-200 bg-white px-4 py-3 text-sm text-zinc-700">
+      {outcome === "connected" && connected && (
+        <p className="text-emerald-700">{t("Razorpay is connected. Guests can pay deposits and bills online.")}</p>
+      )}
+      {outcome === "cancelled" && !connected && (
+        <p className="text-amber-700">{t("Razorpay was not connected. Try again when you are ready.")}</p>
+      )}
+      {connected ? (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span>{t("Connected to your Razorpay account {account}.", { account: String(row.razorpay_account || "") })}</span>
+          <Button variant="ghost" disabled={busy} onClick={() => run("disconnect")}>{t("Disconnect")}</Button>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span>{t("Sign in to Razorpay and approve Kamra to take deposits online. No keys to copy.")}</span>
+          <Button disabled={busy} onClick={() => run("start")}>{t("Connect Razorpay")}</Button>
+        </div>
+      )}
+      {error && <p className="text-rose-600">{error}</p>}
+    </div>
+  )
+}
+
 export function PaymentsSection({ property }: { property: string }) {
   const { t } = useT()
   const loc = useLocale()
   const [gateway, setGateway] = useState<Doc | null>(null)
   const load = useCallback(() => {
     listResource("Payment Gateway Settings", {
-      fields: ["name", "gateway", "enabled", "test_mode", "key_id"],
+      fields: ["name", "gateway", "enabled", "test_mode", "key_id", "connection"],
       filters: [["property", "=", property]],
     }).then((rows) => setGateway(rows[0] ?? {}))
   }, [property])
@@ -815,8 +876,10 @@ export function PaymentsSection({ property }: { property: string }) {
     )
   if (!gateway) return null
   const current = gateways.includes(String(gateway.gateway)) ? String(gateway.gateway) : gateways[0]
+  if (gateway.connection === "Razorpay connect") return <ConnectRazorpay property={property} />
   return (
     <div className="space-y-4">
+      <ConnectRazorpay property={property} />
       <SettingsCard
         title={translateUI("Payment gateway")}
         description={translateUI("Payment links for advances and folio settlement. Money goes straight to this property's own account. Secrets are write-only.")}

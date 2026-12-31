@@ -25,9 +25,9 @@ def create_link(settings, *, amount: float, currency: str, reference: str,
 	"""Returns (link id, short url)."""
 	import requests
 
-	secret = settings.get_password("key_secret", raise_exception=False)
-	if not settings.key_id or not secret:
-		frappe.throw("Razorpay key ID and secret are required for live payment links.")
+	from kamra.razorpay_connect import request_auth
+
+	auth = request_auth(settings)    # the property's own keys, or its Razorpay connect token
 
 	body = {
 		"amount": int(round(float(amount) * 100)),
@@ -42,7 +42,7 @@ def create_link(settings, *, amount: float, currency: str, reference: str,
 		"reminder_enable": True,
 		"notes": notes,
 	}
-	resp = requests.post(API, json=body, auth=(settings.key_id, secret), timeout=20)
+	resp = requests.post(API, json=body, timeout=20, **auth)
 	if resp.status_code >= 400:
 		try:
 			reason = resp.json().get("error", {}).get("description")

@@ -5,6 +5,7 @@ import { Globe, Plus, Trash2, Eye } from "lucide-react"
 import { getCurrentProperty, frappeFetch } from "../lib/api"
 import ImageField from "../components/ImageField"
 import BookingLinks from "../components/BookingLinks"
+import { ConnectRazorpay } from "./settings/cards"
 import { PRESETS, accentHex } from "../lib/accents"
 import { serverError, updateResource } from "../lib/resource"
 import { Button } from "../components/ui/button"
@@ -589,6 +590,7 @@ export default function BookingEngine() {
                       />
                     </label>
                   )}
+                  <ConnectRazorpay property={property} onlyWhenUnset />
                   <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">{translate("Online collection uses the payment gateway set under Settings → Payments, where your country offers one (India: Razorpay or Cashfree). Until a gateway is connected, the advance is recorded as due and settled at the desk.")}</div>
                 </div>
               )}

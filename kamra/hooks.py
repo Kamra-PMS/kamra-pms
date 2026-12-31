@@ -60,7 +60,9 @@ scheduler_events = {
 		              # room enquiries whose arrival date has passed
 		              "kamra.enquiries.expire_past_enquiries",
 		              # reads by assistants on the booking page, kept 180 days
-		              "kamra.agent_ready.clear_old_reads"],
+		              "kamra.agent_ready.clear_old_reads",
+		              # Razorpay connect tokens renewed well before they run out
+		              "kamra.razorpay_connect.renew_expiring"],
 		# every 15 min - escalate overdue housekeeping tasks up the ladder;
 		# also release expired Held / Pending Payment reservations (ADR-006)
 		# and, past the property's release time, today's non-guaranteed
