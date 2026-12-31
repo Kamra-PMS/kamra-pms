@@ -2096,6 +2096,8 @@ export interface ReservationDetail {
   direct_source?: string | null
   channel: string | null
   ota_ref?: string | null
+  /** the channel manager can carry a first message to this guest */
+  can_message?: boolean
   booking_type: string | null
   property: string
   check_in_date: string

@@ -7963,5 +7963,6 @@
   "Still needed: {fields}": "Noch erforderlich: {fields}",
   "New total {to}, was {from}": "Neue Summe {to}, vorher {from}",
   "Attachment {n}": "Anhang {n}",
-  "Infants": "Kleinkinder"
+  "Infants": "Kleinkinder",
+  "Message guest": "Gast anschreiben"
 }

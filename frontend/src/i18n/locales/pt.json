@@ -8042,5 +8042,6 @@
   "Guests need an email on their profile to receive a Mercado Pago link.": "Os hóspedes precisam de um e-mail no perfil para receber um link do Mercado Pago.",
   "New total {to}, was {from}": "Novo total {to}, antes {from}",
   "Attachment {n}": "Anexo {n}",
-  "Infants": "Bebés"
+  "Infants": "Bebés",
+  "Message guest": "Enviar mensagem ao hóspede"
 }

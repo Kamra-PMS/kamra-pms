@@ -20,6 +20,8 @@ rate limit.
 
 from __future__ import annotations
 
+import frappe
+
 from decimal import ROUND_HALF_UP, Decimal
 
 DEFAULT_ENDPOINT = "https://app.channex.io/api/v1"
@@ -165,6 +167,23 @@ def push_ari_changes(conn, kind: str, changes: list[dict]) -> dict:
 
 
 def _all_pages(conn, path: str, params: dict) -> list[dict]:
+	"""Every item of a list. While guest_inbox.pull_account runs, the
+	account-wide inbox lists are read once for all its properties."""
+	cache = frappe.flags.channel_lists
+	if cache is None or params or path not in ("message_threads", "reviews"):
+		return _read_pages(conn, path, params)
+	key = (conn.endpoint, conn.get_password("api_key", raise_exception=False), path)
+	if key not in cache:
+		try:
+			cache[key] = _read_pages(conn, path, params)
+		except ChannexError as exc:
+			cache[key] = exc  # a refused or rate-limited key is not asked again
+	if isinstance(cache[key], ChannexError):
+		raise cache[key]
+	return cache[key]
+
+
+def _read_pages(conn, path: str, params: dict) -> list[dict]:
 	items, page = [], 1
 	while True:
 		body = _request(conn, "GET", path, params=dict(
@@ -277,6 +296,7 @@ def parse_webhook(conn, payload) -> list[dict]:
 		out.append({
 			"event": event,
 			"booking_id": ref,
+			"channel_booking_id": str(body.get("booking_id") or ""),
 			"ota_ref": f"{ref}-{i}" if ref and i else ref,
 			# a room line dropped by one modify may come back in a later one
 			"reopen": True,
@@ -318,7 +338,8 @@ def _ours(conn, item: dict) -> bool:
 
 
 def _review(attrs: dict, booking_id=None) -> dict:
-	return {"external_id": str(attrs.get("id") or ""),
+	refused = {"reply_error": attrs["reply_error"]} if attrs.get("reply_error") else {}
+	return {**refused, "external_id": str(attrs.get("id") or ""),
 	        "source": attrs.get("ota") or "",
 	        "score": attrs.get("overall_score"),
 	        "content": attrs.get("content") or "",
@@ -449,6 +470,11 @@ def parse_inbox_webhook(conn, payload) -> tuple[str, dict] | None:
 		item = _message(body, body.get("message_thread_id"), body.get("booking_id"))
 		item["sent_at"] = item["sent_at"] or payload.get("timestamp")
 		return "message", item
+	if event == "message_failed":
+		# Channex does not publish this payload: take the usual field names
+		mid = body.get("message_id") or body.get("id")
+		error = body.get("error_code") or body.get("error") or body.get("reason") or ""
+		return ("failed", {"external_id": str(mid), "error": str(error)}) if mid else None
 	if event in ("review", "updated_review"):
 		return "review", _review(body)
 	if event == "message_thread_booking_assigned" and body.get("message_thread_id") and body.get("booking_id"):

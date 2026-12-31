@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react"
 import { Inbox, Mail, Send, Star } from "lucide-react"
+import { useSearchParams } from "react-router-dom"
 import { call, getCurrentProperty } from "../lib/api"
 import { serverError } from "../lib/resource"
 import { toFullPath } from "../lib/routing"
@@ -15,6 +16,8 @@ import { t, useT, uiDateLocale } from "../lib/i18n"
 
 interface Support { connection: string; provider: string; active: number; reviews: boolean; messages: boolean; error: string | null }
 interface Thread {
+  /** set on booking-channel rows: with "All properties" they can differ */
+  property?: string
   medium?: "Email"
   address?: string | null
   subject?: string
@@ -120,7 +123,8 @@ function Notice({ m }: { m: Msg }) {
 export default function GuestInbox() {
   const { t } = useT()
   const property = getCurrentProperty()
-  const [tab, setTab] = useState<"messages" | "reviews">("messages")
+  const [params] = useSearchParams() // the bell opens ?stay=… or ?tab=reviews
+  const [tab, setTab] = useState<"messages" | "reviews">(params.get("tab") === "reviews" ? "reviews" : "messages")
   const [support, setSupport] = useState<Support[]>([])
   const [error, setError] = useState<string | null>(null)
 
@@ -162,42 +166,68 @@ export default function GuestInbox() {
         ))}
       </div>
       {error && <p className="text-xs text-rose-600">{t(error)}</p>}
-      {tab === "messages" ? <Messages property={property} /> : <Reviews property={property} />}
+      {tab === "messages" ? <Messages property={property} stay={params.get("stay")} /> : <Reviews property={property} />}
     </div>
   )
 }
 
-function Messages({ property }: { property: string }) {
+function Messages({ property, stay }: { property: string; stay: string | null }) {
   const [threads, setThreads] = useState<Thread[]>([])
   const [active, setActive] = useState<Thread | null>(null)
   const [msgs, setMsgs] = useState<Msg[]>([])
   const [text, setText] = useState("")
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [all, setAll] = useState(false)
+  const [several, setSeveral] = useState(false)
+  const [loaded, setLoaded] = useState(false)
+  const [sentCount, setSentCount] = useState(0)
+
+  useEffect(() => {
+    call<unknown[]>("kamra.api.my_properties").then((p) => setSeveral(p.length > 1)).catch(() => {})
+  }, [])
 
   const loadThreads = useCallback(() => {
     Promise.all([
-      call<Thread[]>("kamra.guest_inbox.message_threads", { property }),
+      call<Thread[]>("kamra.guest_inbox.message_threads", all ? { all_properties: 1 } : { property }),
       call<Thread[]>("kamra.guest_email.email_threads", { property }),
+      // a stay opened from its booking or the bell, maybe before anyone wrote
+      stay ? call<Thread | null>("kamra.guest_inbox.conversation", { reservation: stay }) : null,
     ])
-      .then(([ota, email]) => {
+      .then(([ota, email, wanted]) => {
         const rows = [...ota, ...email].sort((a, b) => b.last_at.localeCompare(a.last_at))
+        const found = rows.find((r) => r.medium !== "Email" && r.reservation === stay)
+        if (wanted && !found) rows.unshift(wanted)
         setThreads(rows)
-        setActive((a) => a ?? rows[0] ?? null)
+        setLoaded(true)
+        setActive((a) => a ?? found ?? wanted ?? rows[0] ?? null)
       })
       .catch((e) => setError(serverError(e)))
-  }, [property])
-  const loadThread = useCallback(() => {
+  }, [property, all, stay])
+  useEffect(() => {
+    loadThreads()
+    const timer = setInterval(loadThreads, 15_000)
+    return () => clearInterval(timer)
+  }, [loadThreads])
+  useEffect(() => {
     if (!active) return
-    const req = active.medium === "Email"
-      ? call<Msg[]>("kamra.guest_email.email_messages", active.reservation
-        ? { property, reservation: active.reservation } : { property, address: active.address })
-      : call<Msg[]>("kamra.guest_inbox.reservation_messages",
-        active.reservation ? { reservation: active.reservation } : { thread_id: active.thread_id, property })
-    req.then(setMsgs).catch((e) => setError(serverError(e)))
-  }, [active, property])
-  useEffect(loadThreads, [loadThreads])
-  useEffect(loadThread, [loadThread])
+    let live = true // a late reply must not show under another conversation
+    const at = active.property ?? property
+    const load = () => {
+      const req = active.medium === "Email"
+        ? call<Msg[]>("kamra.guest_email.email_messages", active.reservation
+          ? { property: at, reservation: active.reservation } : { property: at, address: active.address })
+        : call<Msg[]>("kamra.guest_inbox.reservation_messages",
+          active.reservation ? { reservation: active.reservation } : { thread_id: active.thread_id, property: at })
+      req.then((m) => live && setMsgs(m)).catch((e) => live && setError(serverError(e)))
+    }
+    load()
+    const timer = setInterval(load, 10_000)
+    return () => {
+      live = false
+      clearInterval(timer)
+    }
+  }, [active, property, sentCount])
 
   async function send() {
     if (!active || !text.trim()) return
@@ -211,32 +241,47 @@ function Messages({ property }: { property: string }) {
       else
         await call("kamra.guest_inbox.send_reservation_message", active.reservation
           ? { reservation: active.reservation, text: text.trim() }
-          : { thread_id: active.thread_id, property, text: text.trim() })
+          : { thread_id: active.thread_id, property: active.property ?? property, text: text.trim() })
       setText("")
     } catch (e) {
       setError(serverError(e))
     } finally {
       setBusy(false)
-      loadThread()
+      setSentCount((n) => n + 1)
     }
   }
 
-  if (threads.length === 0) return <p className="text-sm text-zinc-500">{t("No guest messages yet.")}</p>
+  const toggle = several && (
+    <label className="flex w-fit items-center gap-2 text-sm text-zinc-600">
+      <input type="checkbox" checked={all} onChange={(e) => { setAll(e.target.checked); setActive(null); setMsgs([]) }} />
+      {t("All properties")}
+    </label>
+  )
+  if (threads.length === 0) {
+    return (
+      <div className="space-y-3">
+        {toggle}
+        {loaded && <p className="text-sm text-zinc-500">{t("No guest messages yet.")}</p>}
+      </div>
+    )
+  }
   const key = (th: Thread) => `${th.medium ?? "OTA"}:${th.reservation || th.thread_id || th.address || ""}`
   return (
+    <div className="space-y-3">
+    {toggle}
     <div className="grid gap-4 lg:grid-cols-3">
       <ul className="max-h-[70vh] divide-y divide-zinc-100 overflow-y-auto rounded-2xl border border-zinc-200 bg-white">
         {threads.map((th) => (
           <li key={key(th)}>
-            <button onClick={() => setActive(th)}
+            <button onClick={() => { setActive(th); setMsgs([]); setText("") }}
               className={cn("w-full px-4 py-3 text-left hover:bg-zinc-50", active && key(active) === key(th) && "bg-brand-50/60")}>
               <div className="flex items-baseline justify-between gap-2">
                 <span className="truncate text-sm font-semibold text-zinc-800">{th.guest_name || t("Guest")}</span>
-                <span className="shrink-0 text-[11px] text-zinc-400">{fmtTime(th.last_at)}</span>
+                <span className="shrink-0 text-[11px] text-zinc-400">{th.last_at && fmtTime(th.last_at)}</span>
               </div>
               <p className="flex items-center gap-1 text-[11px] text-zinc-400">
                 {th.medium === "Email" && <Mail className="size-3" aria-hidden />}
-                {th.medium === "Email" ? t("Email") : th.channel}{th.reservation ? ` · ${th.reservation}` : ""}
+                {th.medium === "Email" ? t("Email") : th.channel}{th.reservation ? ` · ${th.reservation}` : ""}{all && th.property ? ` · ${th.property}` : ""}
                 {th.medium === "Email" && !th.reservation && ` · ${th.address ?? ""}`}
               </p>
               {th.subject && <p className="truncate text-xs text-zinc-600">{th.subject}</p>}
@@ -288,6 +333,7 @@ function Messages({ property }: { property: string }) {
           </div>
         </div>
       </div>
+    </div>
     </div>
   )
 }

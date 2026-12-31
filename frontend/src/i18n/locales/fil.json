@@ -1828,5 +1828,6 @@
   "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "Idagdag ang lahat ng kasama sa kuwarto. Kailangan ng bawat isa ang pangalan, kasarian, petsa ng kapanganakan, nasyonalidad at tirahan.",
   "Still needed: {fields}": "Kailangan pa: {fields}",
   "Attachment {n}": "Kalakip {n}",
-  "Infants": "Mga sanggol"
+  "Infants": "Mga sanggol",
+  "Message guest": "Mag-message sa bisita"
 }

@@ -7983,5 +7983,6 @@
   "Still needed: {fields}": "अभी चाहिए: {fields}",
   "New total {to}, was {from}": "नया टोटल {to}, पहले {from}",
   "Attachment {n}": "अनुलग्नक {n}",
-  "Infants": "शिशु"
+  "Infants": "शिशु",
+  "Message guest": "मेहमान को संदेश भेजें"
 }

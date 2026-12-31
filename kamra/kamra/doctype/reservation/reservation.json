@@ -24,6 +24,7 @@
   "direct_source",
   "source_tag",
   "ota_ref",
+  "channel_booking_id",
   "ota_live_key",
   "idempotency_key",
   "hold_expires_on",
@@ -223,6 +224,14 @@
    "label": "OTA Booking Ref",
    "read_only": 1,
    "description": "The channel manager's booking id - modifications and cancellations match on it"
+  },
+  {
+   "fieldname": "channel_booking_id",
+   "fieldtype": "Data",
+   "label": "Channel Booking ID",
+   "hidden": 1,
+   "no_copy": 1,
+   "read_only": 1
   },
   {
    "fieldname": "ota_live_key",
@@ -1088,7 +1097,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-29 12:00:00.000000",
+ "modified": "2026-12-31 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Reservation",

@@ -8161,5 +8161,6 @@
   "Still needed: {fields}": "ยังต้องกรอก: {fields}",
   "New total {to}, was {from}": "ยอดรวมใหม่ {to} เดิม {from}",
   "Attachment {n}": "ไฟล์แนบ {n}",
-  "Infants": "ทารก"
+  "Infants": "ทารก",
+  "Message guest": "ส่งข้อความถึงแขก"
 }

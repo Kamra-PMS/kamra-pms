@@ -370,6 +370,11 @@ export default function ReservationDetail({
         )}
         {(d.direct_source || d.source) && <Badge>{d.direct_source || translate(d.source ?? "")}</Badge>}
         {d.channel && <Badge>{translate(d.channel)}</Badge>}
+        {d.can_message && allowed("OTA Message", "write", ["Front Desk", "Hotel Admin"]) && (
+          <Link to={`/channel-inbox?stay=${d.name}`} className="text-xs font-medium text-brand-700 hover:underline">
+            {translate("Message guest")}
+          </Link>
+        )}
         {/* before check-in only, like Change guest */}
         {!["Checked In", "Checked Out", "Cancelled", "No Show"].includes(d.status) &&
           allowed("Reservation", "handle_stays", ["Front Desk", "Hotel Admin"]) && (

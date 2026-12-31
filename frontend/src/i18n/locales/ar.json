@@ -7993,5 +7993,6 @@
   "Guests need an email on their profile to receive a Mercado Pago link.": "يحتاج الضيوف إلى بريد إلكتروني في ملفهم لتلقي رابط Mercado Pago.",
   "New total {to}, was {from}": "الإجمالي الجديد {to}، كان {from}",
   "Attachment {n}": "المرفق {n}",
-  "Infants": "الرضّع"
+  "Infants": "الرضّع",
+  "Message guest": "راسل الضيف"
 }
