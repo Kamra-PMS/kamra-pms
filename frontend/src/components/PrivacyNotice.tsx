@@ -16,6 +16,8 @@ import te from "../i18n/notice/te.json"
 interface Terms {
   privacy_authority?: string | null
   guest_report?: string | null
+  /** the law keeps a foreign guest's ID numbers past check-out (India) */
+  foreign_ids_kept?: boolean
   adult_age?: number | null
   notice_languages?: string[] | null
 }
@@ -26,6 +28,7 @@ export function setPrivacyTerms(ui?: Terms | null) {
   if (ui) terms = {
     privacy_authority: ui.privacy_authority,
     guest_report: ui.guest_report,
+    foreign_ids_kept: ui.foreign_ids_kept,
     adult_age: ui.adult_age,
     notice_languages: ui.notice_languages,
   }
@@ -121,6 +124,8 @@ export default function PrivacyNotice({
             (idRetention === "Verify & Discard"
               ? t("ID photos are deleted and ID numbers cut to the last 4 digits at checkout.")
               : t("The hotel keeps a copy of your ID with its registration records.")) + " "}
+          {collectsId && idRetention === "Verify & Discard" && terms.foreign_ids_kept &&
+            t("Foreign guests: the law makes the hotel keep your passport and visa numbers for one year, then they are cut.") + " "}
           {months > 0
             ? t("Your profile is erased {months} months after your last stay. Bills are kept as tax law requires.", { months })
             : t("Your profile is kept for future stays until you ask for it to be erased. Bills are kept as tax law requires.")}

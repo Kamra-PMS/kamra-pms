@@ -99,6 +99,16 @@ def enabled_modules(property: str) -> list:
 	return running_modules(property)
 
 
+@frappe.whitelist()
+@require_perm("Property", "view_modules")
+def hotel_mode(property: str) -> str:
+	"""Simple (a short menu for a small hotel) or Advanced (the full menu).
+	It only shapes the menu and Today: access and data stay the same.
+	Changed in Settings, Property."""
+	from kamra.settings import get_setting
+	return get_setting(property, "hotel_mode")
+
+
 @frappe.whitelist(methods=["POST"])
 @require_perm("Property", "configure")
 def set_enabled_modules(property: str, modules) -> dict:
@@ -1112,7 +1122,8 @@ def setup_property(payload):
 	migration agent's tool. payload = {property:{property_name, city,
 	gstin?, phone?, ...}, room_types:[{code,name,base_price,adults?,
 	extra_adult_price?,tax_percent?}], rooms:[{room_type_code,
-	numbers:["101","102"]}], meal_plans:[{code,label?,price_per_adult}]}"""
+	numbers:["101","102"]}], meal_plans:[{code,label?,price_per_adult}],
+	mode?: "Simple"|"Advanced" (Advanced when left out)}"""
 	if isinstance(payload, str):
 		payload = json.loads(payload)
 	frappe.only_for(("System Manager", "Hotel Admin"))
@@ -1125,6 +1136,11 @@ def setup_property(payload):
 	topology = (payload.get("inventory_topology") or "rooms").strip()
 	if topology not in ("rooms", "whole_property"):
 		frappe.throw(f"Unknown inventory_topology '{topology}'")
+
+	from kamra.settings import HOTEL_MODES, clear_cache, write_kv
+	hotel_mode = payload.get("mode")
+	if hotel_mode and hotel_mode not in HOTEL_MODES:
+		frappe.throw(_("Unknown mode: {0}").format(hotel_mode))
 
 	if frappe.db.exists("Property", p["property_name"]):
 		frappe.throw(f"Property '{p['property_name']}' already exists.")
@@ -1153,6 +1169,13 @@ def setup_property(payload):
 	# What the owner switched on (guided setup). Empty keeps the default:
 	# every module, exactly as before.
 	picked_modules = payload.get("modules")
+	if hotel_mode:
+		write_kv(prop.name, "hotel_mode", hotel_mode)
+		clear_cache(prop.name)
+	if hotel_mode == "Simple" and not picked_modules:
+		# no restaurant, banquets or request desk until they are switched on
+		from kamra.property_presets import STR_MODULES
+		picked_modules = STR_MODULES
 	if picked_modules:
 		unknown = [m for m in picked_modules if m not in ALL_MODULES]
 		if unknown:
@@ -1366,6 +1389,7 @@ def _stay_money(res):
 @require_perm("Reservation", "handle_stays")
 def registration_card(reservation: str):
 	"""Everything the printed GRC (guest registration card) needs."""
+	from kamra.foreign_guests import report as foreign_report
 	res = frappe.get_doc("Reservation", reservation)
 	guest = frappe.get_doc("Guest", res.guest)
 	prop = frappe.get_doc("Property", res.property)
@@ -1427,6 +1451,8 @@ def registration_card(reservation: str):
 			"precheckin_status": res.get("precheckin_status"),
 		},
 		"guest": _registration_guest(res, guest),
+		# India: Form III. None for a stay with no foreign guest
+		"foreign_report": foreign_report(res),
 		"occupants": [
 			{"row": o.name, "full_name": o.full_name, "age": o.age or None,
 			 "guest_stated_age": o.get("guest_stated_age") or None,
@@ -1464,6 +1490,7 @@ def _registration_guest(res, guest) -> dict:
 		"full_name": guest.full_name, "phone": guest.phone,
 		"email": guest.email, "nationality": guest.nationality,
 		"id_type": guest.id_type, "id_number": guest.id_number,
+		"visa_type": guest.get("visa_type"), "visa_number": guest.get("visa_number"),
 		"id_file": guest.get("id_file"),
 		"address_proof_file": guest.get("address_proof_file"),
 		"guest_id": guest.name,
@@ -1474,7 +1501,7 @@ def _registration_guest(res, guest) -> dict:
 	mine = _stay_precheckin_details(res)
 	if not mine:
 		return out
-	for key in ("nationality", "id_type", "id_number", "gender"):
+	for key in ("nationality", "id_type", "id_number", "gender", "visa_type", "visa_number"):
 		if mine.get(key):
 			out[key] = mine[key]
 	if mine.get("date_of_birth"):
@@ -1753,11 +1780,13 @@ def withhold_security_deposit(reservation: str, amount: float, reason: str,
 @require_perm("Security Deposit", "refund_deposit")
 def refund_security_deposit(reservation: str, amount: float | None = None,
                             mode: str | None = None, note: str | None = None,
-                            pin: str | None = None):
+                            pin: str | None = None,
+                            idempotency_key: str | None = None):
 	"""Refund what is still held (all of it by default) through the folio
 	refund path - till, folio and a Deposit-ledger debit. Cashier PIN."""
 	from kamra.deposit import refund_deposit
-	return refund_deposit(reservation, amount, mode=mode, note=note, pin=pin)
+	return refund_deposit(reservation, amount, mode=mode, note=note, pin=pin,
+	                      idempotency_key=idempotency_key)
 
 
 @frappe.whitelist()
@@ -3546,7 +3575,8 @@ def update_occupants(reservation: str, occupants):
 	existing_photos = {o.name: o.get("photo")
 	                   for o in (doc.get("occupants") or [])}
 	carried = ("full_name", "age", "gender", "nationality", "id_type", "id_number", "phone",
-	           "date_of_birth", "address_line", "city", "postcode", "country", "signature")
+	           "date_of_birth", "address_line", "city", "postcode", "country", "signature",
+	           "visa_type", "visa_number")
 	existing_rows = {o.name: {k: o.get(k) for k in carried}
 	                 for o in (doc.get("occupants") or [])}
 	# who arrived (or left) when: kept for rows the client sends back without
@@ -3593,6 +3623,8 @@ def update_occupants(reservation: str, occupants):
 			"phone": o.get("phone") or "",
 			"date_of_birth": o.get("date_of_birth") or None,
 			**{k: o.get(k) or "" for k in ("address_line", "city", "postcode", "country")},
+			# written on the foreign guest form only, never by this list
+			"visa_type": prev.get("visa_type") or "", "visa_number": prev.get("visa_number") or "",
 			# signed by the guest online: the desk never writes it
 			"signature": prev.get("signature") or None,
 			# an uploaded ID survives a register edit
@@ -3609,7 +3641,8 @@ def update_occupants(reservation: str, occupants):
 		if is_minor(pack, row["age"]):
 			# a child's phone is never needed; ID only where the register asks
 			trim = {"phone": ""} if minor_id_kept(pack, nationality) else \
-			       {"phone": "", "id_type": "", "id_number": "", "id_file": None}
+			       {"phone": "", "id_type": "", "id_number": "", "id_file": None,
+			        "visa_type": "", "visa_number": ""}
 			if any(row[k] for k in trim):
 				minors_trimmed += 1
 				if row["id_file"] and "id_file" in trim:
@@ -5480,6 +5513,8 @@ def change_booking_guest(reservation: str, guest: str | None = None,
 	# a save would copy the passport number and email into the booking history.
 	if res.get("precheckin_details"):
 		res.db_set("precheckin_details", None, update_modified=False)
+	if res.get("foreign_guest_details"):
+		res.db_set("foreign_guest_details", None, update_modified=False)
 	if res.get("booked_by_email"):
 		res.db_set("booked_by_email", None, update_modified=False)
 	res.precheckin_link_sent = None
@@ -7076,10 +7111,31 @@ def _mask_id(value: str | None) -> str | None:
 	return "•" * (len(value) - 4) + value[-4:]
 
 
+def _mask_stay_numbers(res, keep=lambda nationality: False, profile: bool = True):
+	"""Cut the ID and visa numbers of everyone on the stay to their last 4
+	digits, except those `keep` says must stay. profile=False leaves the
+	guest's own profile alone."""
+	mine = frappe.parse_json(res.get("precheckin_details") or "{}") or {}
+	guest_row = frappe.db.get_value(
+		"Guest", res.guest, ["nationality", "id_number", "visa_number"], as_dict=True) or {}
+	targets = [("Stay Occupant", o.name, o, o.nationality) for o in res.get("occupants") or []]
+	if profile:
+		targets.append(("Guest", res.guest, guest_row, guest_row.get("nationality")))
+	for doctype, name, row, nationality in targets:
+		masked = {k: _mask_id(row.get(k)) for k in ("id_number", "visa_number") if row.get(k)}
+		if masked and not keep(nationality):
+			frappe.db.set_value(doctype, name, masked, update_modified=False)
+	masked = {k: _mask_id(mine[k]) for k in ("id_number", "visa_number") if mine.get(k)}
+	if masked and not keep(mine.get("nationality") or guest_row.get("nationality")):
+		frappe.db.set_value("Reservation", res.name, "precheckin_details",
+		                    frappe.as_json({**mine, **masked}, indent=None), update_modified=False)
+
+
 def _scrub_stay_ids(res):
 	"""Verify & Discard retention: after checkout, keep only the last 4
 	digits of every ID collected for the stay - and the ID scan itself leaves
-	with the guest.
+	with the guest. Where the law keeps a foreign guest's numbers (India: a
+	year), those are masked when that ends (foreign_guests.mask_old_numbers).
 
 	The scan has to go with the number. Masking the digits while a full
 	photograph of the same Aadhaar sits on disk would make the whole setting
@@ -7087,10 +7143,9 @@ def _scrub_stay_ids(res):
 	if frappe.db.get_value("Property", res.property, "id_retention") \
 			!= "Verify & Discard":
 		return
+	from kamra.foreign_guests import keeps_number
+	_mask_stay_numbers(res, keep=lambda nationality: keeps_number(res.property, nationality))
 	for o in res.get("occupants") or []:
-		if o.id_number:
-			frappe.db.set_value("Stay Occupant", o.name, "id_number",
-			                    _mask_id(o.id_number), update_modified=False)
 		if o.get("id_file"):
 			# occupant scans leave with the party, like every other ID
 			for f in frappe.get_all("File", filters={
@@ -7101,21 +7156,6 @@ def _scrub_stay_ids(res):
 				                  ignore_permissions=True)
 			frappe.db.set_value("Stay Occupant", o.name, "id_file", None,
 			                    update_modified=False)
-	if res.get("precheckin_details"):
-		mine = frappe.parse_json(res.precheckin_details) or {}
-		if mine.get("id_number"):
-			mine["id_number"] = _mask_id(mine["id_number"])
-			frappe.db.set_value("Reservation", res.name, "precheckin_details",
-			                    frappe.as_json(mine, indent=None), update_modified=False)
-	guest_row = frappe.db.get_value("Guest", res.guest,
-	                                ["id_number", "visa_number"], as_dict=True) or {}
-	if guest_row.get("id_number"):
-		frappe.db.set_value("Guest", res.guest, "id_number",
-		                    _mask_id(guest_row.id_number), update_modified=False)
-	# a visa number is passport-grade PII: same last-four mask as the ID
-	if guest_row.get("visa_number"):
-		frappe.db.set_value("Guest", res.guest, "visa_number",
-		                    _mask_id(guest_row.visa_number), update_modified=False)
 	from kamra.id_documents import discard_id_document
 	discard_id_document(res.name)  # logs and moves on; never breaks checkout
 	from kamra.version_privacy import scrub_doc_versions
@@ -8929,8 +8969,6 @@ def _stay_prices_blocker(res) -> str | None:
 	from kamra.pricing import negotiated_rate_plan
 	if res.status not in ("Confirmed", "Checked In"):
 		return _("Prices can be changed on a confirmed or in-house booking only.")
-	if str(res.check_in_date) == str(res.check_out_date):
-		return _("A day-use stay is priced by its time slot, not night by night.")
 	if not res.get("night_rates"):
 		return _("This booking has no nightly rates to change.")
 	if not cint(res.get("auto_price")) and not any(

@@ -4,6 +4,12 @@ printers - it asks the country pack. Packs are resolved through the
 `kamra_uae` app claims its country just by declaring the hook. Countries
 without a pack fall back to a plain flat-tax `generic` pack.
 
+Where things go:
+  <country>.py        one country, one file: tax, invoice labels, IDs, money
+  <country>/          the same, split by subject once a file gets long (india/)
+  gateways/           payment gateways more than one country can offer
+  fiscal.py words.py  shared by the packs: e-invoicing register, amounts in words
+
 Interface every pack implements (see india/):
   calculate_room_tax(property, room_type_doc, nightly_rate) -> Decimal
   fnb_tax_rate(property) -> float
@@ -29,6 +35,13 @@ and the accessors refuse rather than fall back to another country's:
   tax_return_rows(property, from_date, to_date) -> list[dict]
   verify_tax_id(property, tax_id, business_name) -> dict
   verify_guest_id(property, guest, id_type, consent) -> dict
+
+Optional report on foreign guests (India's Form III): FOREIGN_GUEST_FORM =
+{title, subtitle, hint, fields: [{key, label, required, options}],
+print: [(heading, [(label, value key)])], keep_days}. kamra.foreign_guests
+asks, stores and prints it; a pack without one never shows it. keep_days is how
+long the law keeps the passport and visa numbers: Verify & Discard masks them
+then, not at check-out.
 
 Optional withholding taxes a company payer deducts from a bill (#521):
   WITHHOLDING_TAXES = [{"code", "label", "rates": [...]}]
@@ -451,6 +464,12 @@ def minor_id_kept(pack, nationality: str | None) -> bool:
 	return bool(nat) and nat != home
 
 
+def foreign_guest_form(pack) -> dict | None:
+	"""The report this country wants on each foreign guest (India: Form III),
+	or None. See kamra.foreign_guests."""
+	return getattr(pack, "FOREIGN_GUEST_FORM", None)
+
+
 def registration_card_required(pack) -> bool:
 	"""Does registration law here expect a signed registration card (GRC)
 	for every stay? The default for the guided check-in's GRC step."""
@@ -464,6 +483,7 @@ def privacy_terms(pack) -> dict:
 		"privacy_authority": getattr(pack, "PRIVACY_AUTHORITY", None)
 		                     or "your local data protection authority",
 		"guest_report": getattr(pack, "GUEST_REPORT", None),
+		"foreign_ids_kept": bool((foreign_guest_form(pack) or {}).get("keep_days")),
 		"adult_age": adult_age(pack),
 		# languages a guest may read the notice in besides the page's own
 		"notice_languages": list(getattr(pack, "NOTICE_LANGUAGES", None) or []),

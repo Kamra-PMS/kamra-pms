@@ -44,8 +44,8 @@ from kamra.migrate import (
 	_norm,
 	_parse_csv,
 	_parse_date,
+	file_amounts,
 )
-from kamra.migrate import parse_amount as _amount
 
 OPENING_LABEL = "Opening balance b/f from previous system"
 DEPOSIT_REF = "opening-deposit:"
@@ -152,6 +152,7 @@ def _normalize_companies(csv_text: str, property: str | None = None):
 			"error": "Couldn't find a Company Name column. Use Kamra's "
 			         "companies template."}]
 	rows, issues, seen = [], [], set()
+	amount_of = file_amounts([r.get(mapping.get("credit_limit", ""), "") for r in raw], _digits(property))
 	for i, r in enumerate(raw, start=1):
 		def get(f, r=r):
 			return (r.get(mapping.get(f, ""), "") or "").strip()
@@ -162,7 +163,7 @@ def _normalize_companies(csv_text: str, property: str | None = None):
 		elif _norm(name) in seen:
 			problems.append("listed twice")
 		try:
-			limit = _amount(get("credit_limit"))
+			limit = amount_of(get("credit_limit"))
 		except ValueError as e:
 			problems.append(str(e))
 			limit = None
@@ -391,6 +392,7 @@ def _normalize_opening(property: str, csv_text: str):
 		"Room", filters={"property": property},
 		fields=["name", "room_number"])}
 
+	amount_of = file_amounts([r.get(mapping["amount"], "") for r in raw], digits)
 	stays: dict = {}  # (category, reservation) -> item
 	items, issues = [], []
 	for i, r in enumerate(raw, start=1):
@@ -414,7 +416,7 @@ def _normalize_opening(property: str, csv_text: str):
 			problems.append(f"unknown type '{get('type')}' (use In-house, "
 			                "City ledger or Deposit)")
 		try:
-			amount = _amount(get("amount"))
+			amount = amount_of(get("amount"))
 		except ValueError as e:
 			problems.append(str(e))
 			amount = None

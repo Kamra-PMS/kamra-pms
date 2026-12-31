@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { Link } from "react-router-dom"
 import {
   ArrowDownToLine,
@@ -9,7 +9,7 @@ import {
   Unlock,
   Wallet,
 } from "lucide-react"
-import { call, getCurrentProperty } from "../lib/api"
+import { call, getCurrentProperty, newIdempotencyKey } from "../lib/api"
 import { serverError } from "../lib/resource"
 import { useCashierAuth } from "../lib/cashierAuth"
 import { Button } from "../components/ui/button"
@@ -90,6 +90,9 @@ export default function CashierTill() {
   const [terminals, setTerminals] = useState<Terminal[]>([])
   const [terminalSel, setTerminalSel] = useState("")
   const [dropTo, setDropTo] = useState("")
+  // one key per entry: pressing again after a lost reply doesn't post twice
+  const paidOutKey = useMemo(newIdempotencyKey, [paidOutAmt, paidOutReason])
+  const dropKey = useMemo(newIdempotencyKey, [dropAmt, dropTo])
   const [viewTerminal, setViewTerminal] = useState<string | undefined>(undefined)
   const [err, setErr] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -166,6 +169,7 @@ export default function CashierTill() {
           property: getCurrentProperty(),
           amount: Number(paidOutAmt || 0),
           reason: paidOutReason,
+          idempotency_key: paidOutKey,
           pin,
         })
         setPaidOutAmt("")
@@ -180,6 +184,7 @@ export default function CashierTill() {
           property: getCurrentProperty(),
           amount: Number(dropAmt || 0),
           ...(dropTo ? { to_terminal: dropTo } : {}),
+          idempotency_key: dropKey,
           pin,
         })
         setDropAmt("")

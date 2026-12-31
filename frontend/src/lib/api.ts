@@ -62,21 +62,20 @@ async function doFetch(path: string, init?: RequestInit, retried = false): Promi
     })
   let res: Response
   try {
-    res = await request()
-  } catch {
-    // the request never left: wifi blip, server restarting. One quiet retry
-    // covers most of these without the user ever seeing an error.
-    await new Promise((r) => setTimeout(r, 800))
-    try {
-      res = await request()
-    } catch (err) {
-      console.warn(`[kamra] network failure calling ${path}`, err)
-      window.dispatchEvent(new Event("kamra:offline"))
-      throw Object.assign(
-        new Error("Can't reach Kamra right now. Check your connection - we'll reconnect automatically."),
-        { network: true },
-      )
-    }
+    // A failed fetch doesn't say whether the server got the request: the line
+    // can drop after it saved. So only a read (GET) is sent again by itself.
+    res = await request().catch(async (err) => {
+      if (init?.method && init.method !== "GET") throw err
+      await new Promise((r) => setTimeout(r, 800))
+      return request()
+    })
+  } catch (err) {
+    console.warn(`[kamra] network failure calling ${path}`, err)
+    window.dispatchEvent(new Event("kamra:offline"))
+    throw Object.assign(
+      new Error("Can't reach Kamra right now. Check your connection - we'll reconnect automatically."),
+      { network: true },
+    )
   }
   window.dispatchEvent(new Event("kamra:online"))
   if (!res.ok) {
@@ -455,6 +454,11 @@ export const enabledModules = () =>
   call<string[]>("kamra.api.enabled_modules", {
     property: getCurrentProperty(),
   })
+
+/** Simple: a short menu for a small hotel. Advanced: the full menu. */
+export type HotelMode = "Simple" | "Advanced"
+export const hotelMode = () =>
+  call<HotelMode>("kamra.api.hotel_mode", { property: getCurrentProperty() })
 
 export interface ReservationRow {
   name: string

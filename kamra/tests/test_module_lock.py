@@ -31,6 +31,33 @@ class TestModuleLock(AuditTestCase):
 		clear_cache(PROP)
 		self.assertIn("kpis", today_layout._built_in(PROP)["hidden"])
 
+	def test_a_hotel_is_advanced_until_it_picks_simple(self):
+		from kamra import settings
+		self.assertEqual(api.hotel_mode(PROP), "Advanced")
+		settings.save_settings(PROP, "general", {"hotel_mode": "Simple"})
+		self.assertEqual(api.hotel_mode(PROP), "Simple")
+		self.assertIn("kpis", today_layout._built_in(PROP)["hidden"])
+		# only the menu gets shorter: every module still runs
+		self.assertEqual(api.running_modules(PROP), list(api.ALL_MODULES))
+		with self.assertRaises(frappe.ValidationError):
+			settings.save_settings(PROP, "general", {"hotel_mode": "Tiny"})
+
+	def test_setup_keeps_the_mode_chosen(self):
+		def made(name, **payload):
+			return api.setup_property({"property": {"property_name": name, "country": "India"}, **payload})["property"]
+		simple = made("UT Mode Simple", mode="Simple")
+		self.assertEqual(api.hotel_mode(simple), "Simple")
+		self.assertNotIn("fnb", api.running_modules(simple))
+		self.assertIn("finance", api.running_modules(simple))
+		# a small hotel with a restaurant ticks it in the guided setup
+		cafe = made("UT Mode Cafe", mode="Simple", modules=["front-desk", "fnb"])
+		self.assertIn("fnb", api.running_modules(cafe))
+		plain = made("UT Mode Plain")
+		self.assertEqual(api.hotel_mode(plain), "Advanced")
+		self.assertEqual(api.running_modules(plain), list(api.ALL_MODULES))
+		with self.assertRaises(frappe.ValidationError):
+			made("UT Mode Wrong", mode="Tiny")
+
 	def test_no_cap_runs_everything(self):
 		with self.conf(None):
 			self.assertEqual(api.running_modules(PROP), list(api.ALL_MODULES))
