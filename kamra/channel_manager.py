@@ -501,6 +501,7 @@ def webhook(connection: str | None = None, **kwargs):
 		enqueue_pull(conn.name)
 		return {"ok": True, "results": [], "queued": True}
 	results = [_apply_event(conn, e) for e in events]
+	_keep_channel_booking(conn, events)
 	return {"ok": True, "results": results}
 
 
@@ -910,6 +911,17 @@ def process_webhook_events(connection: str, payload: dict) -> None:
 		_apply_booking(conn, events)
 
 
+def _keep_channel_booking(conn, events: list[dict]) -> None:
+	"""Keep the channel manager's own booking id on the stays: the first
+	message to a guest who has not written is sent with it."""
+	e = events[0] if events else {}
+	if not e.get("channel_booking_id"):
+		return
+	for r in _reservations_for_booking(conn.property, e.get("booking_id") or e.get("ota_ref")):
+		frappe.db.set_value("Reservation", r.name, "channel_booking_id", e["channel_booking_id"],
+		                    update_modified=False)
+
+
 def _apply_booking(conn, events: list[dict]) -> bool:
 	"""Apply one booking's events atomically and commit; True once saved. A
 	capacity refusal rolls back all lines, then retains them as Requested for
@@ -922,6 +934,7 @@ def _apply_booking(conn, events: list[dict]) -> bool:
 		if action == "modify":
 			_reconcile_booking_rooms(
 				conn, booking_id, keep={e.get("ota_ref") for e in events})
+		_keep_channel_booking(conn, events)
 		frappe.db.commit()  # nosemgrep: frappe-manual-commit -- background webhook worker persists the completed booking before returning; reviewed as intentional
 	except Exception as exc:
 		from kamra.kamra.doctype.reservation.reservation import InventoryRefused
@@ -930,6 +943,7 @@ def _apply_booking(conn, events: list[dict]) -> bool:
 		if capacity_refused and action in ("book", "modify"):
 			for e in events:
 				_apply_event(conn, e, requested_reason="OTA overbooking — resolve")
+			_keep_channel_booking(conn, events)
 			frappe.db.commit()  # nosemgrep: frappe-manual-commit -- background worker persists the non-inventory booking for resolution
 			return True
 		frappe.log_error(

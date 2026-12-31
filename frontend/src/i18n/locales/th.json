@@ -8162,6 +8162,7 @@
   "New total {to}, was {from}": "ยอดรวมใหม่ {to} เดิม {from}",
   "Attachment {n}": "ไฟล์แนบ {n}",
   "Infants": "ทารก",
+  "Message guest": "ส่งข้อความถึงแขก",
   "for foreign nationals, Form III to the immigration authorities": "สำหรับชาวต่างชาติ ส่ง Form III ถึงหน่วยงานตรวจคนเข้าเมือง",
   "Reminder sent to the guest on {date}": "ส่งการแจ้งเตือนถึงแขกเมื่อ {date}",
   "Payment requested from the guest on {date}": "ขอให้แขกชำระเงินเมื่อ {date}",

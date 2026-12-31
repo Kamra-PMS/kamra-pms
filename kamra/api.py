@@ -6427,6 +6427,7 @@ def reservation_detail(reservation: str):
 		"direct_source": res.get("direct_source"),
 		"channel": res.channel,
 		"ota_ref": res.get("ota_ref"),
+		"can_message": bool(res.get("channel_booking_id")),
 		"booking_type": res.booking_type,
 		"property": res.property,
 		"check_in_date": res.check_in_date,

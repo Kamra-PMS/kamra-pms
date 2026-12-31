@@ -7586,5 +7586,6 @@
   "Still needed: {fields}": "ຍັງຕ້ອງການ: {fields}",
   "New total {to}, was {from}": "ຍອດລວມໃໝ່ {to}, ເດີມ {from}",
   "Attachment {n}": "ໄຟລ໌ແນບ {n}",
-  "Infants": "ເດັກອ່ອນ"
+  "Infants": "ເດັກອ່ອນ",
+  "Message guest": "ສົ່ງຂໍ້ຄວາມຫາແຂກ"
 }

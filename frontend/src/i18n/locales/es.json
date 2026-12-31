@@ -8043,6 +8043,7 @@
   "New total {to}, was {from}": "Nuevo total {to}, antes {from}",
   "Attachment {n}": "Archivo adjunto {n}",
   "Infants": "Bebés",
+  "Message guest": "Escribir al huésped",
   "Reminder sent to the guest on {date}": "Recordatorio enviado al huésped el {date}",
   "Payment requested from the guest on {date}": "Pago solicitado al huésped el {date}",
   "Payment requests": "Solicitudes de pago",

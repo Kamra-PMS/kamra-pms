@@ -18368,10 +18368,47 @@
         "kamra.guest_inbox.message_threads"
        ]
       },
-      "description": "One row per stay with channel messages: guest, channel, the last\nmessage and when. Messages not yet linked to a stay are grouped by thread.",
+      "description": "One row per stay with channel messages: guest, channel, the last\nmessage and when. Messages not yet linked to a stay are grouped by thread.\nall_properties=1 lists every property the user may see.",
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"property\": \"Your Property\"\n}",
+       "raw": "{\n  \"property\": \"Your Property\",\n  \"all_properties\": 0\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "conversation",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.guest_inbox.conversation",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.guest_inbox.conversation"
+       ]
+      },
+      "description": "The conversation row of a stay, also before anyone has written; None\nwhen the stay has no channel to write to.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"reservation\": \"RES-2026-00001\"\n}",
        "options": {
         "raw": {
          "language": "json"

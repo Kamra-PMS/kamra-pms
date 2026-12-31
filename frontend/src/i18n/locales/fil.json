@@ -1829,6 +1829,7 @@
   "Still needed: {fields}": "Kailangan pa: {fields}",
   "Attachment {n}": "Kalakip {n}",
   "Infants": "Mga sanggol",
+  "Message guest": "Mag-message sa bisita",
   "Reminder sent to the guest on {date}": "Naipadala ang paalala sa bisita noong {date}",
   "Payment requested from the guest on {date}": "Hiningan ng bayad ang bisita noong {date}",
   "Payment requests": "Mga hiling ng bayad",

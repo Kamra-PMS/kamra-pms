@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **758 endpoints**, generated from the source
+the UI and the AI use. **759 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -7695,10 +7695,23 @@ manager. The Kamra Agent may draft but never send.
 
 One row per stay with channel messages: guest, channel, the last
 message and when. Messages not yet linked to a stay are grouped by thread.
+all_properties=1 lists every property the user may see.
 
 | Param | Required | Default |
 | --- | --- | --- |
-| `property` | yes |  |
+| `property` | no | `None` |
+| `all_properties` | no | `0` |
+
+### `kamra.guest_inbox.conversation`
+
+**GET/POST** · permission: `OTA Message: read` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+The conversation row of a stay, also before anyone has written; None
+when the stay has no channel to write to.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `reservation` | yes |  |
 
 ### `kamra.guest_inbox.reservation_messages`
 

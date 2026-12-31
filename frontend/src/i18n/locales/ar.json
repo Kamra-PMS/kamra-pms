@@ -7994,6 +7994,7 @@
   "New total {to}, was {from}": "الإجمالي الجديد {to}، كان {from}",
   "Attachment {n}": "المرفق {n}",
   "Infants": "الرضّع",
+  "Message guest": "راسل الضيف",
   "Reminder sent to the guest on {date}": "أُرسل تذكير إلى الضيف في {date}",
   "Payment requested from the guest on {date}": "طُلب الدفع من الضيف في {date}",
   "Payment requests": "طلبات الدفع",

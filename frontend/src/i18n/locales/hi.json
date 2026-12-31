@@ -7984,6 +7984,7 @@
   "New total {to}, was {from}": "नया टोटल {to}, पहले {from}",
   "Attachment {n}": "अनुलग्नक {n}",
   "Infants": "शिशु",
+  "Message guest": "मेहमान को संदेश भेजें",
   "Reminder sent to the guest on {date}": "मेहमान को {date} को रिमाइंडर भेजा गया",
   "Payment requested from the guest on {date}": "मेहमान से {date} को भुगतान माँगा गया",
   "Payment requests": "भुगतान अनुरोध",

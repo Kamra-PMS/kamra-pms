@@ -8080,6 +8080,7 @@
   "New total {to}, was {from}": "புதிய மொத்தம் {to}, முன்பு {from}",
   "Attachment {n}": "இணைப்பு {n}",
   "Infants": "கைக்குழந்தைகள்",
+  "Message guest": "விருந்தினருக்கு செய்தி அனுப்பு",
   "Reminder sent to the guest on {date}": "விருந்தினருக்கு {date} அன்று நினைவூட்டல் அனுப்பப்பட்டது",
   "Payment requested from the guest on {date}": "விருந்தினரிடம் {date} அன்று கட்டணம் கேட்கப்பட்டது",
   "Payment requests": "கட்டணக் கோரிக்கைகள்",
