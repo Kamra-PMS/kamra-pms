@@ -968,6 +968,13 @@ AI_PROVIDER_PRESETS = (
 		"hint": "One key for many models (including Claude-as-model) — key from trustedrouter.com",
 	},
 	{
+		"id": "aiapi-network",
+		"label": "AI API (aiapi.network)",
+		"base_url": "https://api.aiapi.network/v1",
+		"model": "deepseek-v4.1-flash",
+		"hint": "One key for many models (including Claude-as-model) — key from aiapi.network/keys",
+	},
+	{
 		"id": "ollama",
 		"label": "Ollama (local)",
 		"base_url": "http://host.docker.internal:11434/v1",

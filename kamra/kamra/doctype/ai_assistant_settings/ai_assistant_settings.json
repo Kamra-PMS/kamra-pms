@@ -41,7 +41,7 @@
   },
   {
    "default": "https://api.openai.com/v1",
-   "description": "OpenAI-compatible Chat Completions endpoint. Presets in Settings: OpenAI, Gemini, Groq, OpenRouter, TrustedRouter, Ollama, Azure, Custom. Claude Desktop uses MCP — not this URL.",
+   "description": "OpenAI-compatible Chat Completions endpoint. Presets in Settings: OpenAI, Gemini, Groq, OpenRouter, TrustedRouter, AI API (aiapi.network), Ollama, Azure, Custom. Claude Desktop uses MCP — not this URL.",
    "fieldname": "base_url",
    "fieldtype": "Data",
    "label": "Base URL"

@@ -80,6 +80,7 @@ def test_only_trustedrouter_is_told_the_app_name():
 	for other in (
 		"https://openrouter.ai/api/v1",
 		"https://api.openai.com/v1",
+		"https://api.aiapi.network/v1",
 		"https://api.trustedrouter.com.evil.example/v1",
 	):
 		assert chat_headers(other, "k") == plain, other
