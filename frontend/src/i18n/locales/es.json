@@ -8041,6 +8041,8 @@
   "Then copy the secret signature it shows into Webhook secret.": "Luego copie la clave secreta que muestra en Secreto del webhook.",
   "Guests need an email on their profile to receive a Mercado Pago link.": "Los huéspedes deben tener un email en su perfil para recibir un enlace de Mercado Pago.",
   "New total {to}, was {from}": "Nuevo total {to}, antes {from}",
+  "Attachment {n}": "Archivo adjunto {n}",
+  "Infants": "Bebés",
   "Reminder sent to the guest on {date}": "Recordatorio enviado al huésped el {date}",
   "Payment requested from the guest on {date}": "Pago solicitado al huésped el {date}",
   "Payment requests": "Solicitudes de pago",

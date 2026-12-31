@@ -3,6 +3,11 @@ from frappe.model.document import Document
 
 
 class ChannelManagerConnection(Document):
+	def on_update(self):
+		# staff may just have added the Messages & Reviews app: read again now
+		from kamra.guest_inbox import _no_app_key
+		frappe.cache.delete_value(_no_app_key(self.name))
+
 	def validate(self):
 		if self.endpoint and (self.is_new() or self.has_value_changed("endpoint")):
 			# the stored API key is sent there: configure only, public https only

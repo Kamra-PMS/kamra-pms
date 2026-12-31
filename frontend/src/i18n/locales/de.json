@@ -7962,6 +7962,8 @@
   "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "Tragen Sie alle anderen in Ihrem Zimmer ein. Jede Person braucht Name, Geschlecht, Geburtsdatum, Staatsangehörigkeit und Adresse.",
   "Still needed: {fields}": "Noch erforderlich: {fields}",
   "New total {to}, was {from}": "Neue Summe {to}, vorher {from}",
+  "Attachment {n}": "Anhang {n}",
+  "Infants": "Kleinkinder",
   "Reminder sent to the guest on {date}": "Erinnerung an den Gast gesendet am {date}",
   "Payment requested from the guest on {date}": "Zahlung beim Gast angefordert am {date}",
   "Payment requests": "Zahlungsanforderungen",

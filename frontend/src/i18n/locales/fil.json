@@ -1827,6 +1827,8 @@
   "{entered} of {total} guests entered": "{entered} sa {total} bisita ang nailagay",
   "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "Idagdag ang lahat ng kasama sa kuwarto. Kailangan ng bawat isa ang pangalan, kasarian, petsa ng kapanganakan, nasyonalidad at tirahan.",
   "Still needed: {fields}": "Kailangan pa: {fields}",
+  "Attachment {n}": "Kalakip {n}",
+  "Infants": "Mga sanggol",
   "Reminder sent to the guest on {date}": "Naipadala ang paalala sa bisita noong {date}",
   "Payment requested from the guest on {date}": "Hiningan ng bayad ang bisita noong {date}",
   "Payment requests": "Mga hiling ng bayad",

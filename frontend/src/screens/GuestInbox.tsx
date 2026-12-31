@@ -26,6 +26,13 @@ interface Thread {
   last_message: string
   last_direction: "Inbound" | "Outbound"
   last_at: string
+  last_sender?: string
+  has_attachment?: boolean
+}
+/** what a guest asks for before booking (an Airbnb enquiry) */
+interface Enquiry {
+  check_in?: string; check_out?: string; nights?: number; adults?: number; children?: number
+  infants?: number; pets?: number; listing?: string; payout?: string | number; currency?: string
 }
 interface Msg {
   name: string
@@ -37,6 +44,8 @@ interface Msg {
   sent_at: string
   subject?: string
   has_attachment?: boolean
+  attachments?: number
+  details?: Enquiry | null
 }
 interface Review {
   name: string
@@ -68,6 +77,43 @@ function StayLink({ reservation }: { reservation: string | null }) {
   return (
     <a href={toFullPath(`/grc/${reservation}`)} target="_blank" rel="noreferrer"
       className="text-xs font-medium text-brand-700 hover:underline">{t("Open stay →")}</a>
+  )
+}
+
+/** A guest's photo; a file that is not a picture (or cannot be read) is a link. */
+function Attachment({ message, n }: { message: string; n: number }) {
+  const [plain, setPlain] = useState(false)
+  const url = `/api/method/kamra.guest_inbox.message_attachment?message=${encodeURIComponent(message)}&n=${n}`
+  return (
+    <a href={url} target="_blank" rel="noreferrer" className="mt-1 block text-xs underline">
+      {plain ? t("Attachment {n}", { n: n + 1 }) : (
+        <img src={url} alt={t("Attachment {n}", { n: n + 1 })} loading="lazy" onError={() => setPlain(true)}
+          className="max-h-64 max-w-full rounded-lg" />
+      )}
+    </a>
+  )
+}
+
+/** News from the booking site itself: an enquiry with its dates, guests and payout. */
+function Notice({ m }: { m: Msg }) {
+  const d = m.details
+  const rows: [string, string | number | undefined][] = d ? [
+    [t("Listing"), d.listing], [t("Check-in"), d.check_in], [t("Check-out"), d.check_out], [t("Nights"), d.nights],
+    [t("Adults"), d.adults], [t("Children"), d.children], [t("Infants"), d.infants], [t("Pets"), d.pets],
+    [t("Payout"), d.payout && `${d.payout} ${d.currency ?? ""}`],
+  ] : []
+  return (
+    <div className="mx-auto max-w-[78%] rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-sm text-zinc-800">
+      <p className="font-semibold">{d ? t("Enquiry") : m.content}</p>
+      {d && (
+        <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 text-xs">
+          {rows.filter(([, v]) => v).map(([label, v]) => (
+            <div key={label} className="contents"><dt className="text-zinc-500">{label}</dt><dd>{v}</dd></div>
+          ))}
+        </dl>
+      )}
+      <p className="mt-1 text-right text-[10px] text-zinc-500">{fmtTime(m.sent_at)}</p>
+    </div>
   )
 }
 
@@ -195,7 +241,9 @@ function Messages({ property }: { property: string }) {
               </p>
               {th.subject && <p className="truncate text-xs text-zinc-600">{th.subject}</p>}
               <p className="mt-0.5 truncate text-xs text-zinc-500">
-                {th.last_direction === "Outbound" && `${t("You")}: `}{th.last_message}
+                {th.last_sender === "system" && th.last_message === "inquiry" ? t("Enquiry") : (
+                  <>{th.last_direction === "Outbound" && `${t("You")}: `}{th.last_message || (th.has_attachment && t("Photo"))}</>
+                )}
               </p>
             </button>
           </li>
@@ -212,11 +260,12 @@ function Messages({ property }: { property: string }) {
           </div>
         )}
         <div className="flex-1 space-y-2 overflow-y-auto bg-zinc-50/60 p-4">
-          {msgs.map((m) => (
+          {msgs.map((m) => m.sender === "system" ? <Notice key={m.name} m={m} /> : (
             <div key={m.name} className={cn("max-w-[78%] rounded-2xl px-3.5 py-2 text-sm shadow-sm",
               m.direction === "Outbound" ? "ml-auto rounded-br-md bg-brand-600 text-white" : "rounded-bl-md border border-zinc-200 bg-white text-zinc-800")}>
               {m.subject && active?.medium === "Email" && <p className="mb-1 text-xs font-semibold">{m.subject}</p>}
-              <p className="whitespace-pre-wrap break-words">{m.content}</p>
+              {m.content && <p className="whitespace-pre-wrap break-words">{m.content}</p>}
+              {Array.from({ length: m.attachments ?? 0 }, (_, n) => <Attachment key={n} message={m.name} n={n} />)}
               {m.has_attachment && (
                 <p className="mt-1 text-[11px] italic opacity-80">{t("This email has attachments. They are not shown here yet.")}</p>
               )}

@@ -13,17 +13,19 @@ never sent until a person sends it with send_review_reply, and the Kamra
 Agent cannot send one at all.
 
 An adapter takes part by implementing fetch_reviews / reply_review /
-fetch_messages / send_message / booking_reference / parse_inbox_webhook
+fetch_threads / fetch_thread / fetch_messages / fetch_attachment /
+send_message / booking_reference / parse_inbox_webhook
 (kamra.channels.channex). The others answer "not supported".
 """
 
 from __future__ import annotations
 
+import json
 import re
 
 import frappe
 from frappe import _
-from frappe.utils import cint, flt, getdate, now_datetime
+from frappe.utils import add_days, cint, flt, getdate, now_datetime
 
 from kamra.activity import log_row
 from kamra.authz import require_perm
@@ -146,21 +148,88 @@ def store_review(conn, r: dict, provider=None) -> str | None:
 	return doc.name
 
 
-def store_message(conn, m: dict, provider=None) -> str | None:
-	"""Insert one normalized message once (by its provider id); its name."""
+def _update_unlinked(conn, thread_id: str, values: dict, **filters) -> None:
+	"""Set values on the conversation's messages that have no stay yet."""
+	frappe.db.set_value("OTA Message", {"connection": conn.name, "thread_id": thread_id,
+	                                    "reservation": ("is", "not set"), **filters}, values)
+
+
+def _known_thread(conn, provider, thread_id: str | None) -> dict:
+	"""Guest, site and booking of a conversation: from a message already
+	stored, else asked from the provider (its webhook does not carry them)."""
+	if not thread_id:
+		return {}
+	row = frappe.db.get_value("OTA Message", {"connection": conn.name, "thread_id": thread_id,
+	                                          "guest_name": ("is", "set")},
+	                          ["guest_name", "channel", "booking_id"], as_dict=True)
+	if row:
+		return row
+	try:
+		return provider.fetch_thread(conn, thread_id)
+	except Exception:
+		frappe.log_error(title=f"OTA conversation lookup failed: {conn.name} / {thread_id}")
+		return {}
+
+
+def _link_thread(conn, provider, thread_id: str, booking_id: str) -> None:
+	"""The conversation got a booking: its earlier messages go to the stay.
+	When the booking is not in Kamra yet, the pull tries again (_catch_up)."""
+	if not frappe.db.exists("OTA Message", {"connection": conn.name, "thread_id": thread_id,
+	                                        "reservation": ("is", "not set")}):
+		return
+	reservation, guest = _stay_for_booking(conn, provider, booking_id)
+	if reservation:
+		_update_unlinked(conn, thread_id, {"reservation": reservation, "guest": guest, "booking_id": booking_id})
+	else:
+		_update_unlinked(conn, thread_id, {"booking_id": booking_id}, booking_id=("is", "not set"))
+
+
+def _catch_up(conn, provider, thread: dict, rows: list) -> None:
+	"""Bring a conversation's stored messages without a stay (`rows`) up to
+	date with the provider's list. A booking Kamra does not find is looked
+	up for two days, not on every pull forever."""
+	since = add_days(now_datetime(), -2)
+	if thread["booking_id"] and any(not r.booking_id or r.modified > since for r in rows):
+		_link_thread(conn, provider, thread["thread_id"], thread["booking_id"])
+	# stored before Kamra kept the name; not one the privacy clean-up blanked
+	if thread["guest_name"] and any(not r.guest_name and r.content not in ("", "[erased]") for r in rows):
+		from kamra.channel_manager import canonical_channel
+		_update_unlinked(conn, thread["thread_id"], {"guest_name": thread["guest_name"],
+		                                             "channel": canonical_channel(thread["channel"])})
+
+
+def store_message(conn, m: dict, provider=None, thread: dict | None = None) -> str | None:
+	"""Insert one normalized message once (by its provider id); its name.
+	`thread` is its conversation, when the caller has it."""
 	if not m.get("external_id") or frappe.db.exists(
 			"OTA Message", {"connection": conn.name, "external_id": m["external_id"]}):
 		return None
-	reservation, guest = _stay_for_booking(conn, provider or provider_for(conn.provider), m.get("booking_id"))
-	inbound = m.get("sender") == "guest"
+	provider = provider or provider_for(conn.provider)
+	tid, booking = m.get("thread_id"), m.get("booking_id")
+	reservation, guest = _stay_for_booking(conn, provider, booking)
+	if not reservation:
+		thread = thread or _known_thread(conn, provider, tid)
+		if thread.get("booking_id") and thread["booking_id"] != booking:
+			booking = thread["booking_id"]
+			reservation, guest = _stay_for_booking(conn, provider, booking)
+	if reservation and tid:  # what the guest wrote before booking joins the stay
+		_update_unlinked(conn, tid, {"reservation": reservation, "guest": guest, "booking_id": booking})
+	thread = thread or {}
+	# a system message (an Airbnb enquiry) is news from the site, not our answer
+	inbound = m.get("sender") in ("guest", "system")
+	from kamra.channel_manager import canonical_channel
 	return frappe.get_doc({
 		"doctype": "OTA Message", "property": conn.property, "connection": conn.name,
 		"reservation": reservation, "guest": guest,
 		"direction": "Inbound" if inbound else "Outbound",
 		"sender": m.get("sender"), "status": "Received" if inbound else "Sent",
 		"sent_at": _when(m.get("sent_at")), "content": m.get("content") or "",
+		"attachments": json.dumps(m["attachments"]) if m.get("attachments") else None,
+		"details": json.dumps(m["details"], ensure_ascii=False) if m.get("details") else None,
+		"guest_name": m.get("guest_name") or thread.get("guest_name"),
+		"channel": canonical_channel(thread.get("channel")),
 		"external_id": m["external_id"], "thread_id": m.get("thread_id"),
-		"booking_id": m.get("booking_id"),
+		"booking_id": booking,
 	}).insert(ignore_permissions=True).name
 
 
@@ -191,9 +260,21 @@ def pull_inbox(connection: str) -> dict:
 		if hasattr(provider, "fetch_messages"):
 			known = {t: n for t, n in frappe.db.sql(
 				"""SELECT thread_id, COUNT(*) FROM `tabOTA Message`
-				   WHERE connection = %s AND thread_id IS NOT NULL GROUP BY thread_id""", connection)}
-			for m in provider.fetch_messages(conn, known):
-				counts["messages"] += bool(store_message(conn, m, provider))
+				   WHERE connection = %s AND thread_id IS NOT NULL
+				     AND external_id IS NOT NULL AND external_id != '' GROUP BY thread_id""", connection)}
+			unlinked = {}
+			for r in frappe.get_all("OTA Message", filters={"connection": connection, "thread_id": ("is", "set"),
+			                                                "reservation": ("is", "not set")},
+			                        fields=["thread_id", "booking_id", "guest_name", "content", "modified"]):
+				unlinked.setdefault(r.thread_id, []).append(r)
+			for thread in provider.fetch_threads(conn):
+				tid = thread["thread_id"]
+				if tid in unlinked:
+					_catch_up(conn, provider, thread, unlinked[tid])
+				if thread["count"] is not None and cint(thread["count"]) <= known.get(tid, 0):
+					continue  # nothing new in it
+				for m in provider.fetch_messages(conn, thread):
+					counts["messages"] += bool(store_message(conn, m, provider, thread))
 	except Exception as exc:
 		status = getattr(exc, "status", None)
 		if status == 403:
@@ -213,6 +294,8 @@ def route_webhook(conn, provider, payload) -> bool:
 	event, queued for apply_inbox_event (it may look the booking up)."""
 	if not hasattr(provider, "parse_inbox_webhook") or not provider.parse_inbox_webhook(conn, payload):
 		return False
+	# it only comes with the app: stop waiting a day after a 403
+	frappe.cache.delete_value(_no_app_key(conn.name))
 	frappe.enqueue("kamra.guest_inbox.apply_inbox_event", queue="short",
 	               enqueue_after_commit=True, connection=conn.name, payload=payload)
 	return True
@@ -224,6 +307,8 @@ def apply_inbox_event(connection: str, payload: dict) -> None:
 	parsed = provider.parse_inbox_webhook(conn, payload)
 	if parsed:
 		kind, item = parsed
+		if kind == "thread":
+			return _link_thread(conn, provider, item["thread_id"], item["booking_id"])
 		(store_review if kind == "review" else store_message)(conn, item, provider)
 
 
@@ -408,8 +493,11 @@ def message_threads(property: str) -> list[dict]:
 	"""One row per stay with channel messages: guest, channel, the last
 	message and when. Messages not yet linked to a stay are grouped by thread."""
 	rows = frappe.get_all("OTA Message", filters={"property": property},
-	                      fields=["reservation", "thread_id", "direction", "content", "sent_at", "guest"],
+	                      fields=["reservation", "thread_id", "direction", "sender", "content", "sent_at",
+	                              "guest_name", "channel", "attachments"],
 	                      order_by="sent_at desc", limit=1000)
+	# our own answers carry no name: take it from any message of the conversation
+	who = {r.thread_id: r for r in rows if r.guest_name}
 	out, seen = [], set()
 	for r in rows:
 		key = r.reservation or r.thread_id
@@ -418,10 +506,13 @@ def message_threads(property: str) -> list[dict]:
 		seen.add(key)
 		res = frappe.db.get_value("Reservation", r.reservation, ["guest_name", "channel", "check_in_date"],
 		                          as_dict=True) if r.reservation else None
+		known = who.get(r.thread_id) or {}
 		out.append({"reservation": r.reservation, "thread_id": None if r.reservation else r.thread_id,
-		            "guest_name": (res and res.guest_name) or "", "channel": (res and res.channel) or "",
+		            "guest_name": (res and res.guest_name) or known.get("guest_name") or "",
+		            "channel": (res and res.channel) or known.get("channel") or "",
 		            "check_in_date": str(res.check_in_date) if res and res.check_in_date else None,
-		            "last_message": r.content, "last_direction": r.direction, "last_at": str(r.sent_at)})
+		            "last_message": r.content, "last_direction": r.direction, "last_at": str(r.sent_at),
+		            "last_sender": r.sender, "has_attachment": bool(r.attachments)})
 	return out
 
 
@@ -429,16 +520,48 @@ def message_threads(property: str) -> list[dict]:
 @require_perm("OTA Message", "read")
 def reservation_messages(reservation: str | None = None, thread_id: str | None = None,
                          property: str | None = None) -> list[dict]:
-	"""A stay's channel messages, oldest first (or one unlinked thread's)."""
+	"""A stay's channel messages, oldest first (or one unlinked thread's).
+	`attachments` is how many files a message has (message_attachment reads
+	them); `details` is what an enquiry asks for (dates, guests, payout); a
+	message whose sender is `system` comes from the site, not from a person."""
 	if reservation:
 		filters = {"reservation": reservation}
 	elif thread_id and property:
 		filters = {"thread_id": thread_id, "property": property}
 	else:
 		frappe.throw(_("Give a reservation, or a thread and its property."))
-	return [{**r, "sent_at": str(r.sent_at)} for r in frappe.get_all(
+	return [{**r, "sent_at": str(r.sent_at), "attachments": len(json.loads(r.attachments or "[]")),
+	         "details": json.loads(r.details or "null")} for r in frappe.get_all(
 		"OTA Message", filters=filters, order_by="sent_at asc, creation asc", limit=500,
-		fields=["name", "direction", "sender", "status", "content", "error", "sent_at"])]
+		fields=["name", "direction", "sender", "status", "content", "error", "sent_at",
+		        "attachments", "details"])]
+
+
+# shown in the page; anything else is only ever offered as a download
+_IMAGES = {"image/jpeg": "jpg", "image/png": "png", "image/gif": "gif", "image/webp": "webp"}
+
+
+@frappe.whitelist(methods=["GET"])
+@require_perm("OTA Message", "read", scope={"message": "OTA Message"})
+def message_attachment(message: str, n: int = 0) -> None:
+	"""One file of a channel message (n counts from 0), read from the channel
+	manager when it is opened. Kamra keeps the link, not a copy."""
+	doc = frappe.get_doc("OTA Message", message)
+	links = json.loads(doc.attachments or "[]")
+	if not 0 <= cint(n) < len(links):
+		frappe.throw(_("This message has no such attachment."), frappe.DoesNotExistError)
+	conn = _connection(doc.connection, "messages")
+	try:
+		data, kind = provider_for(conn.provider).fetch_attachment(conn, links[cint(n)])
+	except Exception as exc:
+		frappe.throw(_("The attachment could not be read from the channel: {0}").format(
+			str(getattr(exc, "detail", "") or exc)[:200]))
+	image = _IMAGES.get(kind)
+	frappe.response.update({
+		"type": "download", "filecontent": data,
+		"filename": f"{doc.name}-{cint(n) + 1}" + (f".{image}" if image else ""),
+		"content_type": kind if image else "application/octet-stream",
+		"display_content_as": "inline" if image else "attachment"})
 
 
 @frappe.whitelist(methods=["POST"])

@@ -8078,6 +8078,8 @@
   "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "உங்கள் அறையில் தங்கும் மற்ற அனைவரையும் சேர்க்கவும். ஒவ்வொருவருக்கும் பெயர், பாலினம், பிறந்த தேதி, தேசியம் மற்றும் முகவரி தேவை.",
   "Still needed: {fields}": "இன்னும் தேவை: {fields}",
   "New total {to}, was {from}": "புதிய மொத்தம் {to}, முன்பு {from}",
+  "Attachment {n}": "இணைப்பு {n}",
+  "Infants": "கைக்குழந்தைகள்",
   "Reminder sent to the guest on {date}": "விருந்தினருக்கு {date} அன்று நினைவூட்டல் அனுப்பப்பட்டது",
   "Payment requested from the guest on {date}": "விருந்தினரிடம் {date} அன்று கட்டணம் கேட்கப்பட்டது",
   "Payment requests": "கட்டணக் கோரிக்கைகள்",

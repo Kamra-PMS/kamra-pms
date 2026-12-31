@@ -7984,6 +7984,8 @@
   "Then copy the secret signature it shows into Webhook secret.": "然后将显示的密钥签名复制到 Webhook 密钥。",
   "Guests need an email on their profile to receive a Mercado Pago link.": "客人的资料中需要有电子邮件才能收到 Mercado Pago 链接。",
   "New total {to}, was {from}": "新总额 {to}，原为 {from}",
+  "Attachment {n}": "附件 {n}",
+  "Infants": "婴儿",
   "Reminder sent to the guest on {date}": "已于 {date} 向客人发送提醒",
   "Payment requested from the guest on {date}": "已于 {date} 向客人请求付款",
   "Payment requests": "付款请求",

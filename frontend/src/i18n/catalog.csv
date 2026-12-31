@@ -8756,6 +8756,8 @@ Zero-rate and complimentary rooms,Zero-rate and complimentary rooms,غرف بس�
 Zero-rated on purpose,Zero-rated on purpose,خاضع لنسبة صفرية عمدًا,Tasa cero aplicada intencionalmente,Classificação zero propositalmente,确认为零税率,screens/BanquetFunction.tsx,,translated
 Zone,Zone,,,,,screens/phones/CallRates.tsx; screens/phones/PhoneCalls.tsx,,needs_translation
 Zone and country,Zone and country,,,,,screens/phones/CallRates.tsx,,needs_translation
+Attachment {n},Attachment {n},المرفق {n},Archivo adjunto {n},Anexo {n},附件 {n},screens/GuestInbox.tsx,n,translated
+Infants,Infants,الرضّع,Bebés,Bebés,婴儿,screens/GuestInbox.tsx,,translated
 Reminder sent to the guest on {date},Reminder sent to the guest on {date},أُرسل تذكير إلى الضيف في {date},Recordatorio enviado al huésped el {date},Lembrete enviado ao hóspede em {date},已于 {date} 向客人发送提醒,,date,translated
 Payment requested from the guest on {date},Payment requested from the guest on {date},طُلب الدفع من الضيف في {date},Pago solicitado al huésped el {date},Pagamento solicitado ao hóspede em {date},已于 {date} 向客人请求付款,,date,translated
 Payment requests,Payment requests,طلبات الدفع,Solicitudes de pago,Pedidos de pagamento,付款请求,,,translated

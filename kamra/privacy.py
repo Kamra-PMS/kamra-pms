@@ -142,13 +142,14 @@ def erase_guest(guest: str, reason: str = "request") -> dict:
 	# channel messages and reviews (#537): the guest's own words go; a
 	# review keeps its score and source, the hotel's reply loses the name
 	for m in frappe.get_all("OTA Message", filters={"guest": guest}, pluck="name"):
-		frappe.db.set_value("OTA Message", m, {"content": "[erased]", "guest": None}, update_modified=False)
+		frappe.db.set_value("OTA Message", m, {"content": "[erased]", "guest": None, "guest_name": None,
+		                                       "attachments": None, "details": None}, update_modified=False)
 		counts["messages"] += 1
 	for r in frappe.get_all("Guest Review", filters={"guest": guest}, pluck="name"):
 		frappe.db.set_value("Guest Review", r, {"content": "[erased]", "guest_name": alias, "guest": None},
 		                    update_modified=False)
 		counts["messages"] += 1
-	_scrub_text("OTA Message", ("content",), secrets, alias)
+	_scrub_text("OTA Message", ("content", "guest_name"), secrets, alias)
 	_scrub_text("Guest Review", ("content", "guest_name", "reply", "draft"), secrets, alias)
 	_scrub_text("Copilot Conversation", ("messages", "title"), secrets, alias)
 	_scrub_text("Communication", ("content", "subject", "recipients", "sender", "phone_no"), secrets, alias)
@@ -192,7 +193,7 @@ def export_guest_data(guest: str) -> dict:
 	                          fields=["creation", "direction", "status", "template_name"],
 	                          order_by="creation desc", limit=200)
 	ota_messages = frappe.get_all("OTA Message", filters=scope,
-	                              fields=["sent_at", "direction", "reservation", "content"],
+	                              fields=["sent_at", "direction", "reservation", "content", "attachments", "details"],
 	                              order_by="sent_at desc", limit=200)
 	reviews = frappe.get_all("Guest Review", filters=scope,
 	                         fields=["received_at", "source", "score", "reservation", "content", "reply"],
@@ -257,11 +258,13 @@ def apply_message_retention() -> dict:
 		if d <= 0:
 			continue
 		cutoff = add_days(now, -d)
-		for doctype in ("WhatsApp Message", "OTA Message"):
+		for doctype, more in (("WhatsApp Message", ()),
+		                      ("OTA Message", ("attachments", "details", "guest_name"))):
 			names = frappe.get_all(doctype, pluck="name", filters={
-				"property": prop, "creation": ("<", cutoff), "content": ("not in", ("", "[erased]"))})
+				"property": prop, "creation": ("<", cutoff)},
+				or_filters=[[f, "not in", ("", "[erased]")] for f in ("content", *more)])
 			for name in names:
-				frappe.db.set_value(doctype, name, "content", "", update_modified=False)
+				frappe.db.set_value(doctype, name, {"content": "", **dict.fromkeys(more)}, update_modified=False)
 			messages += len(names)
 		chats += _clear_chats({"property": prop, "modified": ("<", cutoff)})
 	chats += _clear_chats({"property": ("is", "not set"),
