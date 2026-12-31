@@ -52,6 +52,8 @@ scheduler_events = {
 		# (and post-stay / win-back messages, off unless a property turns them on)
 		"0 9 * * *": ["kamra.prearrival.run_prearrival_outreach",
 		              "kamra.statements.run_payment_reminders",
+		              # balance due before arrival, with a payment link (off unless turned on)
+		              "kamra.payments.run_payment_requests",
 		              "kamra.guest_outreach.run_guest_outreach",
 		              # recreation members whose membership ends soon (#877)
 		              "kamra.recreation.send_expiry_notices",
@@ -101,6 +103,9 @@ scheduler_events = {
 		# 03:30 - storage limitation (DPDP s.8(7)): erase guests idle past
 		# their property's retention period
 		"30 3 * * *": ["kamra.privacy.apply_retention",
+		               # passport and visa numbers kept for the report on
+		               # foreign guests, once the law's period is over
+		               "kamra.foreign_guests.mask_old_numbers",
 		               # recreation memberships past their last day (#632)
 		               "kamra.recreation.expire_memberships"],
 		# 03:40 - the same for conversations: WhatsApp message text and AI

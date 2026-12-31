@@ -30,13 +30,13 @@ class RoomEnquiryTestCase(IntegrationTestCase):
 		args.update(kw)
 		return enquiries.save_enquiry(**args)["enquiry"]
 
-	def book(self, room, check_in=None, check_out=None):
+	def book(self, room, check_in=None, check_out=None, status="Confirmed"):
 		guest = frappe.get_doc({"doctype": "Guest", "first_name": "Walk",
 			"full_name": "Walk In"}).insert(ignore_permissions=True).name
 		res = frappe.get_doc({"doctype": "Reservation", "property": self.property,
 			"guest": guest, "room": room, "room_type": self.rt,
 			"check_in_date": check_in or self.ci, "check_out_date": check_out or self.co,
-			"adults": 1, "status": "Confirmed"})
+			"adults": 1, "status": status})
 		res.flags.ignore_validate = True
 		res.insert(ignore_permissions=True)
 		return res.name
@@ -138,6 +138,25 @@ class RoomEnquiryTestCase(IntegrationTestCase):
 		res = self.book(self.rooms[0])  # the hook gives it away to this booking first
 		enquiries.mark_enquiry_booked(name, res)
 		self.assertEqual((self.status(name).status, self.status(name).booked_as), ("Booked", res))
+
+	def test_a_hold_from_an_enquiry_closes_it_and_a_lapsed_hold_opens_it_again(self):
+		from kamra import api
+		from kamra.reservation_state import expire_holds
+		for end in ("release", "expire", "confirm"):
+			name = self.enquiry(room=self.rooms[0], guest_name=f"Ravi {end}")
+			res = self.book(self.rooms[0], status="Held")
+			enquiries.mark_enquiry_booked(name, res)
+			self.assertEqual((self.status(name).status, self.status(name).booked_as), ("Booked", res))
+			if end == "release":
+				api.cancel_reservation(res, reason="Other", note="Guest did not confirm")
+			elif end == "expire":
+				frappe.db.set_value("Reservation", res, "hold_expires_on", add_days(nowdate(), -1))
+				expire_holds()
+			else:
+				api._confirm_status(frappe.get_doc("Reservation", res))
+			self.assertEqual(self.status(name).status, "Booked" if end == "confirm" else "Open", end)
+			if end != "confirm":
+				enquiries.drop_enquiry(name)
 
 	def test_a_room_given_to_someone_else_cannot_be_marked_booked(self):
 		name = self.enquiry(room=self.rooms[0])

@@ -62,6 +62,7 @@ class Module:
 
 
 P = "property"
+HOTEL_MODES = ("Simple", "Advanced")
 SLA_HINT = "Minutes from creation until the task counts as overdue."
 
 MODULES: tuple[Module, ...] = (
@@ -99,6 +100,12 @@ MODULES: tuple[Module, ...] = (
 				  hint="Short-term rental permit or city register number - shown on the public booking page."),
 				S("invoice_footer", "Invoice footer", "textarea", store=P,
 				  hint="Your own lines at the foot of every invoice - e.g. CIN, bank name, account number and IFSC."),
+			)),
+			Section("mode", "Simple or Advanced", "", (
+				S("hotel_mode", "Mode", "select", "Advanced", options=HOTEL_MODES,
+				  hint="Simple: a short menu for a small hotel, with bookings, housekeeping, billing, "
+				       "the night audit and basic reports. Advanced: the full menu. Nothing is deleted "
+				       "when you change it, and search still finds every page."),
 			)),
 			Section("menu", "Today page", "", (
 				S("simple_menu", "Short Today page", "check", 0,
@@ -197,6 +204,14 @@ MODULES: tuple[Module, ...] = (
 				S("access_instructions", "Access instructions", "textarea", store=P,
 				  hint="Door codes, parking, Wi-Fi. Released only after payment, deposit and (if set) pre-check-in."),
 			)),
+			Section("foreign_guests", "Foreign guests",
+			        "For Form III, the report on foreign guests (earlier Form C).", (
+				S("precheckin_foreign_details", "Ask in online check-in", "select", "Optional",
+				  options=("Off", "Optional", "Required"),
+				  hint="A guest with a foreign nationality is asked for their visa, where they came from and "
+				       "the purpose of the visit. Optional: they may leave it for the desk. Required: they "
+				       "cannot finish online check-in without it."),
+			), countries=("India",)),
 			Section("guest_messages", "Guest messages",
 			        "Sent by themselves at each step of the stay, once per stay on each channel. "
 			        "In the text you can use {guest_name}, {property_name}, {booking_ref}, {check_in}, "
@@ -234,6 +249,29 @@ MODULES: tuple[Module, ...] = (
 				S("msg_checkout_text", "Check-out thank-you: text", "textarea",
 				  "Hello {guest_name},\n\nThank you for staying with us at {property_name}. We hope to "
 				  "welcome you again soon."),
+			)),
+			Section("payment_requests", "Payment requests",
+			        "Asks the guest for what is still owed before arrival, with a payment link, once per "
+			        "booking, by email or WhatsApp. Needs an online payment gateway. OTA prepaid, company "
+			        "and group bookings are skipped. In the text you can use {amount_due} and "
+			        "{payment_link} besides the guest message placeholders. On a Meta WhatsApp line, the "
+			        "payment request template is sent.", (
+				S("msg_payreq_email", "Payment request by email", "check", 0),
+				S("msg_payreq_whatsapp", "Payment request on WhatsApp", "check", 0),
+				S("payreq_pct", "Ask for this share of the stay", "number", 100, min=1, max=100, unit="%",
+				  hint="100 = everything still owed. A booking source can have its own share, in "
+				       "Settings > Booking sources."),
+				S("payreq_days", "Ask this many days before arrival", "number", 3, min=1, max=60, unit="days"),
+				S("payreq_bookings", "Ask on", "select", "All bookings",
+				  options=("All bookings", "Bookings with no deposit")),
+				S("payreq_min_amount", "Only when at least this much is owed", "number", 0, min=0),
+				S("payreq_reminder_days", "Remind once more this many days before arrival", "number", 0,
+				  min=0, max=60, unit="days", hint="0 = no reminder. Sent only if it is still unpaid."),
+				S("msg_payreq_subject", "Payment request: subject",
+				  default="Your stay at {property_name}: {amount_due} to pay"),
+				S("msg_payreq_text", "Payment request: text", "textarea",
+				  "Hello {guest_name},\n\nWe look forward to welcoming you on {check_in}. "
+				  "Please pay {amount_due} for booking {booking_ref} online here: {payment_link}"),
 			)),
 			Section("recreation_members", "Recreation members",
 			        "A reminder to members before their recreation membership ends, once per "

@@ -233,3 +233,12 @@ export function normalizeNationality(value: string): string {
   const v = value.trim()
   return BY_KEY.get(v.toLowerCase()) ?? v
 }
+
+/** Not the property country's own nationality ("Indian" / "IND"); blank is not foreign.
+ *  An empty home list (generic pack / no country) never marks anyone foreign.
+ *  Both sides are tidied first, so "india" typed at the desk is home, not foreign. */
+export function isForeign(nationality: string, home: string[]): boolean {
+  const n = normalizeNationality(nationality).toLowerCase()
+  if (!n || home.length === 0) return false
+  return !home.some((h) => normalizeNationality(h).toLowerCase() === n)
+}

@@ -34,7 +34,7 @@ PAYMENT_GATEWAYS = ["Mercado Pago"]
 
 
 def payment_provider(gateway: str):
-	from kamra.localization import mercado_pago
+	from kamra.localization.gateways import mercado_pago
 	return mercado_pago
 
 

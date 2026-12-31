@@ -10,6 +10,17 @@ This guide is for contributors who want to write a country pack so that the coun
 1. Set up a Kamra development setup. Follow the [Quickstart (development) section in the README.](https://github.com/Kamra-PMS/kamra-pms/blob/develop/README.md#quickstart-development)
 2. Fork the repository and create a branch from `develop`, named `feat/<country>-pack`.
 
+## Where things go
+
+| Path in `kamra/localization/` | What it holds |
+| --- | --- |
+| `<country>.py` | One country in one file: tax, invoice labels, IDs, ways to pay. Start here. |
+| `<country>/` | The same, split by subject when one file gets long. `india/` has `__init__.py` for money and tax, `guests.py` for IDs, visas and Form III, and a file for each integration. |
+| `gateways/` | Payment gateways more than one country can offer |
+| `fiscal.py`, `words.py` | Shared by the packs: the e-invoicing register and amounts in words |
+
+The rest of Kamra reads a pack only through `kamra/localization/__init__.py`. Never import a country's file from anywhere else.
+
 ## Steps to write a country pack
 1. Copy `kamra/localization/thailand.py` to `kamra/localization/<module name>.py`. The module name is a Python name: lowercase, no spaces, for example `uae` for the United Arab Emirates.
 2. Replace the docstring. Explain what tax your country charges, at what rate, and what the pack does not cover.
@@ -168,6 +179,7 @@ You do not need to edit `CHANGELOG.md` or the version. Maintainers write the rel
 - Prices, tax and invoice labels come from code. A language model never invents a rate.
 - If your pack leaves out an optional function, Kamra uses a plain default. If it leaves out a country-only integration such as a payment gateway or a tax return export, that country does not get the feature. Kamra never borrows another country's.
 - You can set `NOTICE_LANGUAGES`, `ADULT_AGE`, `MINOR_IDS` and `REGISTRATION_CARD_REQUIRED`. Add `service_code_for`, `tax_split` and `amount_in_words` if your invoices need them. Add `tax_parts(prop_doc, rate)` when one rate is the sum of several taxes that print apart, and `long_stay_exempt(property, nights)` when a long stay pays no room tax (`united_states.py` shows both). `india/` shows payment gateways and tax returns. `saudi.py` shows e-invoicing.
+- If your country wants a report on each foreign guest, set `FOREIGN_GUEST_FORM`: a title, the questions to ask and the printed layout. Kamra asks them at the desk and in online check-in, and prints one page per foreign guest. `india/guests.py` shows Form III.
 - To make **Fetch today's rates** use an official source (a central bank's daily quote) instead of Exchange Rate API, define `market_rates(home)`. `home` is the property currency's ISO code. Return `(rates, as_of)`: `rates` maps each foreign ISO code to how many home-currency units buy 1 of that currency, and `as_of` is the provider's time or `None`. Same contract as `kamra.ledger.market_rates`. The margin, a Manual rate for today, and the hourly cache stay as they are. Leave the function out and the property keeps the open market feed.
 
 ## Troubleshooting

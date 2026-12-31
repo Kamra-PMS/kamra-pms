@@ -7,6 +7,8 @@ subject and text are edited, in Settings -> Front Desk -> Guest messages.
 
 - Confirmation: queued when a booking becomes Confirmed (Reservation).
 - Pre-arrival: the 09:00 pass in kamra.prearrival.
+- Payment request and its reminder: the 09:00 pass in
+  kamra.payments.run_payment_requests, with a link for what is still owed.
 - Check-in and check-out: run_stay_messages, every 15 minutes, for stays
   checked in or out in the last day. Check-out waits 10 minutes so the desk
   has closed the bills and the invoice numbers exist.
@@ -38,10 +40,15 @@ from kamra.settings import get_setting
 CHANNELS = ("Email", "WhatsApp")
 # event -> the settings key part: msg_<part>_email, msg_<part>_subject, ...
 EVENTS = {"Confirmation": "confirmation", "Pre-arrival": "prearrival",
-          "Check-in": "checkin", "Check-out": "checkout"}
+          "Check-in": "checkin", "Check-out": "checkout",
+          # the reminder is the same message, sent once more
+          "Payment request": "payreq", "Payment reminder": "payreq"}
+PAYMENT_EVENTS = ("Payment request", "Payment reminder")
 # event -> the Meta template field on Channel Provider Connection
 META_TEMPLATE = {"Confirmation": "tpl_booking_confirmation", "Pre-arrival": "tpl_precheckin",
-                 "Check-in": "tpl_checkin_welcome", "Check-out": "tpl_checkout_thanks"}
+                 "Check-in": "tpl_checkin_welcome", "Check-out": "tpl_checkout_thanks",
+                 "Payment request": "tpl_payment_request",
+                 "Payment reminder": "tpl_payment_request"}
 
 
 def _switch(event: str, channel: str) -> str:
@@ -196,7 +203,12 @@ def context(res, event: str) -> dict:
 		token = frappe.generate_hash(length=32)
 		frappe.db.set_value("Reservation", res.name, "precheckin_token", token)
 	room = frappe.db.get_value("Room", res.room, "room_number") if res.room else ""
+	pay = {}
+	if event in PAYMENT_EVENTS:
+		from kamra.payments import balance_link
+		pay = balance_link(res)
 	return {
+		**pay,
 		"guest_name": res.guest_name or "",
 		"property_name": frappe.db.get_value("Property", res.property, "property_name") or res.property,
 		"booking_ref": res.name,
@@ -256,7 +268,8 @@ def _whatsapp(res, event: str, to: list[str], text: str, ctx: dict) -> tuple[boo
 			args = {"Pre-arrival": [ctx["guest_name"], ctx["checkin_link"]],
 			        "Check-in": [ctx["guest_name"], ctx["property_name"], ctx["room"] or "-"],
 			        "Check-out": [ctx["guest_name"], ctx["property_name"],
-			                      ctx["invoice_number"] or "-"]}[event]
+			                      ctx["invoice_number"] or "-"]}.get(event) \
+				or [ctx["guest_name"], ctx.get("amount_due", ""), ctx.get("payment_link", "")]
 			outs.append(whatsapp.send_template(
 				res.property, phone, conn.get(META_TEMPLATE[event]), args,
 				guest=res.guest, reservation=res.name))

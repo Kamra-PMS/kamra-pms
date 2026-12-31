@@ -127,6 +127,12 @@ The MCP tool `push_channel_content` does the same.
   or created, the OTA's sell price preserved (never re-priced), and the
   same capacity and double-booking rules a front-desk booking obeys.
   Modifications and cancellations match on the OTA reference.
+- **The bell tells the front desk when an OTA booking needs a person.**
+  "Needs action" means Kamra kept the booking as **Requested** because no
+  room is free or the currency is not the property's: give it a room, or call
+  the guest. "NOT saved" means the booking is not in Kamra, because its
+  room is not mapped or it could not be read. Enter it by hand with its OTA
+  booking ref, and map the room for the next one.
 - The connection row shows the **last push and its result**. Failures
   land in the activity log. Rates still come from the pricing engine,
   with demand premiums and hurdle floors applied.

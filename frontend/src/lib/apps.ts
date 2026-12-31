@@ -634,6 +634,21 @@ export function itemVisible(item: AppNavItem, roles: string[], can: Can = null):
   return !item.roles || item.roles.some((r) => roles.includes(r))
 }
 
+/** What the menu keeps in Simple mode (Settings, Property), besides the
+ *  everyday pages. It only shortens the menu: search and All modules still
+ *  open the rest, and who may open a page does not change. */
+const SIMPLE_PAGES = [
+  "/enquiries", "/room-board", "/housekeeping", "/kamra/hk", "/lost-found",
+  "/pos", "/kitchen", "/menu-items",
+  "/rate-calendar", "/rate-plans", "/meal-plans", "/channel-manager",
+  "/cashier", "/accounting-export",
+  "/booking-settings/links", "/booking-settings/payments", "/booking-settings/policies",
+  "/booking-settings/profile", "/booking-settings/photos", "/ical-sync",
+  "/settings/general", "/settings/staff", "/room-types", "/rooms", "/finish-setup",
+]
+export const inSimple = (item: AppNavItem) =>
+  SIMPLE_PAGES.includes(item.to ?? item.href ?? "") || EVERYDAY.desk.includes(item.to ?? "")
+
 /** The main menu by department, in the order the day uses the pages. */
 const EVERYDAY = {
   desk: ["/", "/reservations", "/calendar", "/in-house", "/housekeeping-board", "/guests", "/billing", "/end-of-day", "/reports", "/assistant"],

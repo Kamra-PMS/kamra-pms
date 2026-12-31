@@ -26,7 +26,6 @@ A cost needs a description and an amount.,Biaya aktual harus memiliki deskripsi 
 "A credit note or adjustment already changed this bill on the company's account, so the checkout can't be undone. Finance can correct it on the account.","Nota kredit atau penyesuaian sudah mengubah bill ini di akun perusahaan, jadi check-out tidak bisa dibatalkan. Keuangan bisa mengoreksinya di akun."
 A day-use booking can't arrive early; change its date first.,Booking day-use tidak bisa datang lebih awal; ubah dulu tanggalnya.
 A day-use slot must end after it starts.,Slot day-use harus berakhir setelah waktu mulainya.
-"A day-use stay is priced by its time slot, not night by night.","Menginap day-use dihargai per slot waktu, bukan per malam."
 A deposit is taken before arrival - this booking is {0}. Take in-house payments on the folio.,Deposit diterima sebelum kedatangan — status booking ini adalah {0}. Terima pembayaran selama tamu in-house melalui folio.
 A discount can't be more than 100%.,Diskon tidak boleh lebih dari 100%.
 A discount can't be negative.,Diskon tidak boleh negatif.
@@ -1252,7 +1251,6 @@ Night audit can only close the current business date ({0}).,Night audit hanya bi
 Night audit pre-checks,Pemeriksaan awal night audit
 Night audit run {0} not found.,Proses night audit {0} tidak ditemukan.
 Nightly prices changed: {0}. The other nights keep their price.,Harga per malam diubah: {0}. Malam lainnya tetap dengan harganya.
-Nightly prices need an overnight stay; a day-use stay is priced by its time slot.,Harga per malam memerlukan masa menginap bermalam; menginap day-use dihargai per slot waktu.
 "Nightly prices typed by hand cannot be combined with {0}. Clear the typed prices, or remove {0}.","Harga per malam yang diketik manual tidak bisa digabung dengan {0}. Hapus harga yang diketik, atau lepas {0}."
 Nights,Malam
 Nights can't be below zero.,Jumlah malam tidak boleh di bawah nol.

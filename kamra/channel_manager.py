@@ -662,6 +662,12 @@ def _apply_channel_commission(doc, e: dict) -> None:
 		set_ota_commission(doc, channel_commission_pcts().get(e.get("channel")))
 
 
+def _tell_unmapped(conn, e: dict) -> None:
+	from kamra.notifications import ota_not_saved
+	ota_not_saved(conn.property, dict(e, channel=canonical_channel(e.get("channel"))), "its room is not mapped. Enter it by hand, then map the room",
+	              route="/ota-mappings")
+
+
 def _apply_event(conn, e: dict, requested_reason: str | None = None) -> dict:
 	"""One normalized OTA event -> the same paths a human would take."""
 	e["channel"] = canonical_channel(e.get("channel")) or "OTA"
@@ -702,6 +708,7 @@ def _apply_event(conn, e: dict, requested_reason: str | None = None) -> dict:
 
 	room_type = _room_type_for(conn.name, e.get("room_type_external_id"))
 	if not room_type:
+		_tell_unmapped(conn, e)
 		return {"ota_ref": e.get("ota_ref"), "result": "unmapped_room",
 		        "external_room_id": e.get("room_type_external_id")}
 	property_currency = frappe.db.get_value("Property", conn.property, "currency")
@@ -927,6 +934,8 @@ def _apply_booking(conn, events: list[dict]) -> bool:
 			return True
 		frappe.log_error(
 			title=f"OTA webhook apply failed: {conn.name} / {booking_id}")
+		from kamra.notifications import ota_not_saved
+		ota_not_saved(conn.property, events[0], "check it on the channel and enter it by hand")
 		return False
 	return True
 
@@ -982,6 +991,9 @@ def pull_bookings(connection: str) -> None:
 					title=f"OTA booking not saved: {conn.name} / {booking}",
 					message=f"Revision {rev['id']}: unmapped room ids {unmapped}"
 					        if unmapped else f"Revision {rev['id']}: no booking reference")
+				for e in events:
+					if e["room_type_external_id"] in unmapped:
+						_tell_unmapped(conn, e)
 			elif _apply_booking(conn, events):
 				provider.ack_booking(conn, rev["id"])
 				continue
