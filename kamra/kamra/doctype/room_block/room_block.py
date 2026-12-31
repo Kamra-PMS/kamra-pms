@@ -13,6 +13,10 @@ class RoomBlock(Document):
 			frappe.throw(_("The block's 'To' date must be after its 'From' date."))
 		self.validate_room_property()
 		if self.block_status == "Active":
+			# the lock every booking takes first, so a booking and a block saved
+			# at the same moment can't both get through
+			from kamra.kamra.doctype.reservation.reservation import lock_property_for_inventory
+			lock_property_for_inventory(self.property)
 			self.validate_no_reservation_clash()
 
 	def validate_room_property(self):
@@ -28,11 +32,12 @@ class RoomBlock(Document):
 			"""
 			SELECT name, guest_name, check_in_date FROM `tabReservation`
 			WHERE room = %(room)s
-			  AND status IN ('Confirmed', 'Checked In')
+			  AND status IN ('Confirmed', 'Checked In', 'Held', 'Pending Payment')
 			  AND check_in_date < %(to)s
 			  AND GREATEST(check_out_date,
 			               DATE_ADD(check_in_date, INTERVAL 1 DAY)) > %(from)s
 			LIMIT 1
+			LOCK IN SHARE MODE
 			""",
 			{"room": self.room, "from": self.from_date, "to": self.to_date},
 			as_dict=True,

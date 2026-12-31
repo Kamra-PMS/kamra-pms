@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **756 endpoints**, generated from the source
+the UI and the AI use. **759 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -44,6 +44,18 @@ modules it leaves locked, and where the owner unlocks them.
 Which parts of Kamra this property runs. Empty setting = all of
 them, so an existing property keeps working untouched. Capped at the
 Kamra Cloud plan (plan_modules).
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+
+### `kamra.api.hotel_mode`
+
+**GET/POST** · permission: `Property: view_modules` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Revenue Manager`, `Housekeeping`, `Kamra Agent`, `Housekeeping Supervisor`, `Night Auditor`, `F&B Manager`
+
+Simple (a short menu for a small hotel) or Advanced (the full menu).
+It only shapes the menu and Today: access and data stay the same.
+Changed in Settings, Property.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -220,7 +232,8 @@ One-call property onboarding - the wizard's submit button and the
 migration agent's tool. payload = {property:{property_name, city,
 gstin?, phone?, ...}, room_types:[{code,name,base_price,adults?,
 extra_adult_price?,tax_percent?}], rooms:[{room_type_code,
-numbers:["101","102"]}], meal_plans:[{code,label?,price_per_adult}]}
+numbers:["101","102"]}], meal_plans:[{code,label?,price_per_adult}],
+mode?: "Simple"|"Advanced" (Advanced when left out)}
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -385,6 +398,7 @@ refund path - till, folio and a Deposit-ledger debit. Cashier PIN.
 | `mode` | no | `None` |
 | `note` | no | `None` |
 | `pin` | no | `None` |
+| `idempotency_key` | no | `None` |
 
 ### `kamra.api.release_access_instructions`
 
@@ -4562,6 +4576,39 @@ delete_id_picture.
 | --- | --- | --- |
 | `guest` | yes |  |
 | `kind` | yes |  |
+
+
+## Report on foreign guests (India: Form III)
+
+> The country pack decides the questions and the printed layout. Kamra fills in the form; the hotel sends it to the authorities.
+
+### `kamra.foreign_guests.foreign_guest_report`
+
+**GET/POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+The country's report on foreign guests (India: Form III), filled in
+from the stay, one form per foreign guest, ready to print or copy to the
+government portal. None when the stay has no foreign guest or the country
+has no such form.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `reservation` | yes |  |
+
+### `kamra.foreign_guests.save_foreign_guest_details`
+
+**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+Save the report's travel answers for the stay, and each foreign
+guest's visa. visas = {occupant row, or "" for the main guest:
+{visa_type, visa_number}}. Only what is passed changes; an empty visa
+number keeps the one on file.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `reservation` | yes |  |
+| `answers` | no | `None` |
+| `visas` | no | `None` |
 
 
 ## Kitchen printers (routing, print stations, print queue)
@@ -9730,8 +9777,9 @@ The guest won't book (or can't be reached): close the enquiry.
 **POST** · permission: `Room Enquiry: write` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `Kamra Agent`
 
 The guest booked: link the enquiry to their reservation. Called after
-New booking saves a booking opened from the enquiry; booking it may
-already have marked it Room given away to that same reservation.
+New booking saves a booking or a hold opened from the enquiry; saving it
+may already have marked it Room given away to that same reservation. A
+hold that is released or runs out opens the enquiry again (_reopen).
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -10157,6 +10205,8 @@ Correct the primary guest's contact and ID details at the desk, or
 keep what an ID scan read. Only what is passed changes; an ID type must
 be one the country recognises. A foreign guest's visa (or India OCI
 card) is kept beside the ID  -  types come from the country pack.
+foreign_details holds the answers to the country's report on foreign
+guests (India: Form III): see kamra.foreign_guests.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -10174,6 +10224,7 @@ card) is kept beside the ID  -  types come from the country pack.
 | `visa_type` | no | `None` |
 | `visa_number` | no | `None` |
 | `visa_expiry_date` | no | `None` |
+| `foreign_details` | no | `None` |
 
 ### `kamra.checkin.confirm_billing`
 
@@ -11169,6 +11220,7 @@ Retry a MariaDB snapshot conflict (1020), as create_booking does.
 | `date_of_birth` | no | `''` |
 | `postcode` | no | `''` |
 | `country` | no | `''` |
+| `foreign_details` | no | `''` |
 
 ### `kamra.public_api.precheckin_upload_id` <Badge type='tip' text='public' />
 

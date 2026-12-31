@@ -1829,5 +1829,20 @@
   "Still needed: {fields}": "Kailangan pa: {fields}",
   "Attachment {n}": "Kalakip {n}",
   "Infants": "Mga sanggol",
-  "Message guest": "Mag-message sa bisita"
+  "Message guest": "Mag-message sa bisita",
+  "Reminder sent to the guest on {date}": "Naipadala ang paalala sa bisita noong {date}",
+  "Payment requested from the guest on {date}": "Hiningan ng bayad ang bisita noong {date}",
+  "Payment requests": "Mga hiling ng bayad",
+  "Asks the guest for what is still owed before arrival, with a payment link, once per booking, by email or WhatsApp. Needs an online payment gateway. OTA prepaid, company and group bookings are skipped. In the text you can use {amount_due} and {payment_link} besides the guest message placeholders. On a Meta WhatsApp line, the payment request template is sent.": "Hinihingi sa bisita ang natitirang utang bago dumating, may payment link, isang beses bawat booking, sa email o WhatsApp. Kailangan ng online payment gateway. Nilalaktawan ang OTA prepaid, kumpanya at grupong booking. Sa teksto maaari mong gamitin ang {amount_due} at {payment_link} bukod sa mga placeholder ng mensahe sa bisita. Sa Meta WhatsApp line, ipinapadala ang template ng hiling ng bayad.",
+  "Payment request by email": "Hiling ng bayad sa email",
+  "Payment request on WhatsApp": "Hiling ng bayad sa WhatsApp",
+  "Ask this many days before arrival": "Humingi ilang araw bago dumating",
+  "Ask on": "Humingi sa",
+  "All bookings": "Lahat ng booking",
+  "Bookings with no deposit": "Mga booking na walang deposito",
+  "Only when at least this much is owed": "Kapag may utang na hindi bababa rito",
+  "Remind once more this many days before arrival": "Magpaalala muli ilang araw bago dumating",
+  "0 = no reminder. Sent only if it is still unpaid.": "0 = walang paalala. Ipinapadala lang kung hindi pa bayad.",
+  "Payment request: subject": "Hiling ng bayad: paksa",
+  "Payment request: text": "Hiling ng bayad: teksto"
 }

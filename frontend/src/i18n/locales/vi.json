@@ -7959,5 +7959,21 @@
   "New total {to}, was {from}": "Tổng mới {to}, trước đây {from}",
   "Attachment {n}": "Tệp đính kèm {n}",
   "Infants": "Em bé",
-  "Message guest": "Nhắn tin cho khách"
+  "Message guest": "Nhắn tin cho khách",
+  "for foreign nationals, Form III to the immigration authorities": "đối với người nước ngoài, Mẫu III nộp cho cơ quan xuất nhập cảnh",
+  "Reminder sent to the guest on {date}": "Đã gửi nhắc nhở cho khách ngày {date}",
+  "Payment requested from the guest on {date}": "Đã yêu cầu khách thanh toán ngày {date}",
+  "Payment requests": "Yêu cầu thanh toán",
+  "Asks the guest for what is still owed before arrival, with a payment link, once per booking, by email or WhatsApp. Needs an online payment gateway. OTA prepaid, company and group bookings are skipped. In the text you can use {amount_due} and {payment_link} besides the guest message placeholders. On a Meta WhatsApp line, the payment request template is sent.": "Yêu cầu khách thanh toán số tiền còn nợ trước khi đến, kèm liên kết thanh toán, một lần cho mỗi đặt phòng, qua email hoặc WhatsApp. Cần cổng thanh toán trực tuyến. Bỏ qua đặt phòng OTA trả trước, công ty và đoàn. Trong nội dung bạn có thể dùng {amount_due} và {payment_link} ngoài các biến của tin nhắn khách. Trên đường WhatsApp của Meta, mẫu yêu cầu thanh toán sẽ được gửi.",
+  "Payment request by email": "Yêu cầu thanh toán qua email",
+  "Payment request on WhatsApp": "Yêu cầu thanh toán qua WhatsApp",
+  "Ask this many days before arrival": "Yêu cầu trước ngày đến bấy nhiêu ngày",
+  "Ask on": "Áp dụng cho",
+  "All bookings": "Tất cả đặt phòng",
+  "Bookings with no deposit": "Đặt phòng chưa đặt cọc",
+  "Only when at least this much is owed": "Chỉ khi số tiền nợ ít nhất bằng mức này",
+  "Remind once more this many days before arrival": "Nhắc thêm một lần trước ngày đến bấy nhiêu ngày",
+  "0 = no reminder. Sent only if it is still unpaid.": "0 = không nhắc. Chỉ gửi nếu vẫn chưa thanh toán.",
+  "Payment request: subject": "Yêu cầu thanh toán: tiêu đề",
+  "Payment request: text": "Yêu cầu thanh toán: nội dung"
 }

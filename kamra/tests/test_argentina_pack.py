@@ -8,7 +8,8 @@ from zoneinfo import ZoneInfo
 import frappe
 
 from kamra import hooks, localization
-from kamra.localization import argentina, mercado_pago
+from kamra.localization import argentina
+from kamra.localization.gateways import mercado_pago
 
 
 class TestArgentinaPack(unittest.TestCase):

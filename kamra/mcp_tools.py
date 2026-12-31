@@ -1478,7 +1478,8 @@ TOOLS: tuple[ToolSpec, ...] = (
 		tool. Ask the hotel for their room list/rate card (any format), map
 		it into: {property:{property_name, city, gstin?, phone?},
 		room_types:[{code,name,base_price,adults?}], rooms:[{room_type_code,
-		numbers:[..]}], meal_plans:[{code,price_per_adult}]}. Confirm the
+		numbers:[..]}], meal_plans:[{code,price_per_adult}], mode?:
+		"Simple" (short menu, small hotel) or "Advanced"}. Confirm the
 		mapping with the user before calling.""",
 		{"payload": _p("object")},
 		required=("payload",),

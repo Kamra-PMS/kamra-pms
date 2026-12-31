@@ -7959,5 +7959,21 @@
   "New total {to}, was {from}": "Jumla mpya {to}, ilikuwa {from}",
   "Attachment {n}": "Kiambatisho {n}",
   "Infants": "Watoto wachanga",
-  "Message guest": "Mtumie mgeni ujumbe"
+  "Message guest": "Mtumie mgeni ujumbe",
+  "for foreign nationals, Form III to the immigration authorities": "kwa raia wa kigeni, Fomu III kwa mamlaka ya uhamiaji",
+  "Reminder sent to the guest on {date}": "Kikumbusho kilitumwa kwa mgeni tarehe {date}",
+  "Payment requested from the guest on {date}": "Malipo yaliombwa kutoka kwa mgeni tarehe {date}",
+  "Payment requests": "Maombi ya malipo",
+  "Asks the guest for what is still owed before arrival, with a payment link, once per booking, by email or WhatsApp. Needs an online payment gateway. OTA prepaid, company and group bookings are skipped. In the text you can use {amount_due} and {payment_link} besides the guest message placeholders. On a Meta WhatsApp line, the payment request template is sent.": "Humwomba mgeni kiasi ambacho bado anadaiwa kabla ya kuwasili, pamoja na kiungo cha malipo, mara moja kwa kila uhifadhi, kwa barua pepe au WhatsApp. Inahitaji lango la malipo mtandaoni. Uhifadhi uliolipiwa kabla na OTA, wa kampuni na wa kikundi hurukwa. Katika maandishi unaweza kutumia {amount_due} na {payment_link} pamoja na vishika nafasi vya ujumbe kwa wageni. Kwenye laini ya WhatsApp ya Meta, kiolezo cha ombi la malipo hutumwa.",
+  "Payment request by email": "Ombi la malipo kwa barua pepe",
+  "Payment request on WhatsApp": "Ombi la malipo kwa WhatsApp",
+  "Ask this many days before arrival": "Omba siku hizi kabla ya kuwasili",
+  "Ask on": "Omba kwa",
+  "All bookings": "Uhifadhi wote",
+  "Bookings with no deposit": "Uhifadhi usio na amana",
+  "Only when at least this much is owed": "Tu wakati deni ni angalau kiasi hiki",
+  "Remind once more this many days before arrival": "Kumbusha mara moja zaidi siku hizi kabla ya kuwasili",
+  "0 = no reminder. Sent only if it is still unpaid.": "0 = hakuna kikumbusho. Hutumwa tu kama bado halijalipwa.",
+  "Payment request: subject": "Ombi la malipo: kichwa",
+  "Payment request: text": "Ombi la malipo: maandishi"
 }

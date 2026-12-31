@@ -8162,5 +8162,21 @@
   "New total {to}, was {from}": "ยอดรวมใหม่ {to} เดิม {from}",
   "Attachment {n}": "ไฟล์แนบ {n}",
   "Infants": "ทารก",
-  "Message guest": "ส่งข้อความถึงแขก"
+  "Message guest": "ส่งข้อความถึงแขก",
+  "for foreign nationals, Form III to the immigration authorities": "สำหรับชาวต่างชาติ ส่ง Form III ถึงหน่วยงานตรวจคนเข้าเมือง",
+  "Reminder sent to the guest on {date}": "ส่งการแจ้งเตือนถึงแขกเมื่อ {date}",
+  "Payment requested from the guest on {date}": "ขอให้แขกชำระเงินเมื่อ {date}",
+  "Payment requests": "คำขอชำระเงิน",
+  "Asks the guest for what is still owed before arrival, with a payment link, once per booking, by email or WhatsApp. Needs an online payment gateway. OTA prepaid, company and group bookings are skipped. In the text you can use {amount_due} and {payment_link} besides the guest message placeholders. On a Meta WhatsApp line, the payment request template is sent.": "ขอให้แขกชำระยอดที่ยังค้างก่อนเข้าพัก พร้อมลิงก์ชำระเงิน ครั้งเดียวต่อการจอง ทางอีเมลหรือ WhatsApp ต้องมีเกตเวย์ชำระเงินออนไลน์ ข้ามการจองที่ OTA เก็บเงินแล้ว การจองของบริษัทและกลุ่ม ในข้อความใช้ {amount_due} และ {payment_link} ได้ นอกเหนือจากตัวแทนของข้อความถึงแขก บนสาย WhatsApp ของ Meta จะส่งเทมเพลตคำขอชำระเงิน",
+  "Payment request by email": "คำขอชำระเงินทางอีเมล",
+  "Payment request on WhatsApp": "คำขอชำระเงินทาง WhatsApp",
+  "Ask this many days before arrival": "ขอก่อนวันเข้าพักกี่วัน",
+  "Ask on": "ขอกับ",
+  "All bookings": "ทุกการจอง",
+  "Bookings with no deposit": "การจองที่ยังไม่มีมัดจำ",
+  "Only when at least this much is owed": "เฉพาะเมื่อค้างอย่างน้อยเท่านี้",
+  "Remind once more this many days before arrival": "เตือนอีกครั้งก่อนวันเข้าพักกี่วัน",
+  "0 = no reminder. Sent only if it is still unpaid.": "0 = ไม่เตือน ส่งเฉพาะเมื่อยังไม่ชำระ",
+  "Payment request: subject": "คำขอชำระเงิน: หัวเรื่อง",
+  "Payment request: text": "คำขอชำระเงิน: ข้อความ"
 }

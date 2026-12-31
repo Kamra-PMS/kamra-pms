@@ -88,6 +88,43 @@
      }
     },
     {
+     "name": "hotel_mode",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.api.hotel_mode",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.api.hotel_mode"
+       ]
+      },
+      "description": "Simple (a short menu for a small hotel) or Advanced (the full menu).\nIt only shapes the menu and Today: access and data stay the same.\nChanged in Settings, Property.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"property\": \"Your Property\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
      "name": "set_enabled_modules",
      "request": {
       "method": "POST",
@@ -466,7 +503,7 @@
         "kamra.api.setup_property"
        ]
       },
-      "description": "One-call property onboarding - the wizard's submit button and the\nmigration agent's tool. payload = {property:{property_name, city,\ngstin?, phone?, ...}, room_types:[{code,name,base_price,adults?,\nextra_adult_price?,tax_percent?}], rooms:[{room_type_code,\nnumbers:[\"101\",\"102\"]}], meal_plans:[{code,label?,price_per_adult}]}",
+      "description": "One-call property onboarding - the wizard's submit button and the\nmigration agent's tool. payload = {property:{property_name, city,\ngstin?, phone?, ...}, room_types:[{code,name,base_price,adults?,\nextra_adult_price?,tax_percent?}], rooms:[{room_type_code,\nnumbers:[\"101\",\"102\"]}], meal_plans:[{code,label?,price_per_adult}],\nmode?: \"Simple\"|\"Advanced\" (Advanced when left out)}",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"payload\": \"<payload>\"\n}",
@@ -10266,6 +10303,85 @@
       "body": {
        "mode": "raw",
        "raw": "{\n  \"guest\": \"G-00001\",\n  \"kind\": \"<kind>\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "Report on foreign guests (India: Form III)",
+   "item": [
+    {
+     "name": "foreign_guest_report",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.foreign_guests.foreign_guest_report",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.foreign_guests.foreign_guest_report"
+       ]
+      },
+      "description": "The country's report on foreign guests (India: Form III), filled in\nfrom the stay, one form per foreign guest, ready to print or copy to the\ngovernment portal. None when the stay has no foreign guest or the country\nhas no such form.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"reservation\": \"RES-2026-00001\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "save_foreign_guest_details",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.foreign_guests.save_foreign_guest_details",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.foreign_guests.save_foreign_guest_details"
+       ]
+      },
+      "description": "Save the report's travel answers for the stay, and each foreign\nguest's visa. visas = {occupant row, or \"\" for the main guest:\n{visa_type, visa_number}}. Only what is passed changes; an empty visa\nnumber keeps the one on file.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"reservation\": \"RES-2026-00001\"\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -23606,7 +23722,7 @@
         "kamra.enquiries.mark_enquiry_booked"
        ]
       },
-      "description": "The guest booked: link the enquiry to their reservation. Called after\nNew booking saves a booking opened from the enquiry; booking it may\nalready have marked it Room given away to that same reservation.",
+      "description": "The guest booked: link the enquiry to their reservation. Called after\nNew booking saves a booking or a hold opened from the enquiry; saving it\nmay already have marked it Room given away to that same reservation. A\nhold that is released or runs out opens the enquiry again (_reopen).",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"enquiry\": \"<enquiry>\",\n  \"reservation\": \"RES-2026-00001\"\n}",
@@ -24729,7 +24845,7 @@
         "kamra.checkin.save_guest_details"
        ]
       },
-      "description": "Correct the primary guest's contact and ID details at the desk, or\nkeep what an ID scan read. Only what is passed changes; an ID type must\nbe one the country recognises. A foreign guest's visa (or India OCI\ncard) is kept beside the ID \u2014 types come from the country pack.",
+      "description": "Correct the primary guest's contact and ID details at the desk, or\nkeep what an ID scan read. Only what is passed changes; an ID type must\nbe one the country recognises. A foreign guest's visa (or India OCI\ncard) is kept beside the ID \u2014 types come from the country pack.\nforeign_details holds the answers to the country's report on foreign\nguests (India: Form III): see kamra.foreign_guests.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"reservation\": \"RES-2026-00001\",\n  \"phone\": \"+91 90000 00000\",\n  \"email\": \"guest@example.com\"\n}",
@@ -27482,7 +27598,7 @@
       "description": "Retry a MariaDB snapshot conflict (1020), as create_booking does.",
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"token\": \"<token>\",\n  \"id_type\": \"<id_type>\",\n  \"id_number\": \"<id_number>\",\n  \"email\": \"guest@example.com\",\n  \"nationality\": \"\",\n  \"address_line\": \"\",\n  \"city\": \"\",\n  \"eta\": \"\",\n  \"special_requests\": \"\",\n  \"signature\": \"\",\n  \"consent\": 0,\n  \"id_image\": \"\",\n  \"address_image\": \"\",\n  \"occupants\": \"\",\n  \"gender\": \"\",\n  \"date_of_birth\": \"\",\n  \"postcode\": \"\",\n  \"country\": \"\"\n}",
+       "raw": "{\n  \"token\": \"<token>\",\n  \"id_type\": \"<id_type>\",\n  \"id_number\": \"<id_number>\",\n  \"email\": \"guest@example.com\",\n  \"nationality\": \"\",\n  \"address_line\": \"\",\n  \"city\": \"\",\n  \"eta\": \"\",\n  \"special_requests\": \"\",\n  \"signature\": \"\",\n  \"consent\": 0,\n  \"id_image\": \"\",\n  \"address_image\": \"\",\n  \"occupants\": \"\",\n  \"gender\": \"\",\n  \"date_of_birth\": \"\",\n  \"postcode\": \"\",\n  \"country\": \"\",\n  \"foreign_details\": \"\"\n}",
        "options": {
         "raw": {
          "language": "json"

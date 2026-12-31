@@ -19,7 +19,8 @@
   "card_last4",
   "posted_by",
   "posted_at",
-  "notes"
+  "notes",
+  "idempotency_key"
  ],
  "fields": [
   {
@@ -124,6 +125,15 @@
    "label": "Notes"
   },
   {
+   "fieldname": "idempotency_key",
+   "fieldtype": "Data",
+   "label": "Idempotency Key",
+   "hidden": 1,
+   "no_copy": 1,
+   "read_only": 1,
+   "unique": 1
+  },
+  {
    "fieldname": "outlet",
    "fieldtype": "Link",
    "label": "POS Outlet",
@@ -133,7 +143,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-06 12:00:00.000000",
+ "modified": "2026-12-31 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Cashier Transaction",

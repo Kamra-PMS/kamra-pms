@@ -96,6 +96,28 @@ change what each role may do in Desk (Role Permission Manager): see
 
 IT (System Manager) also manages developer keys and adds properties.
 
+## Simple or Advanced
+
+Kamra has two sizes of menu. You pick one when you set the property up, and
+a Hotel Admin can change it any time in **Settings → Property → Simple or
+Advanced**.
+
+| Mode | For | The menu |
+| --- | --- | --- |
+| Simple | A small hotel, guesthouse or villa | Bookings, calendar, in-house guests, housekeeping, billing, night audit, reports, rates, the booking page, the till and, if you run a restaurant, the POS |
+| Advanced | A bigger hotel | Everything, including groups, banquets, guest requests, phones, revenue tools, ledgers and payables |
+
+- Simple only makes the menu shorter. Nothing is deleted, nobody's access
+  changes, and search and **All modules** still open every page.
+- Today opens without the row of figures at the top in Simple.
+- A new hotel set up as Simple starts without the restaurant. Tick it in
+  the guided setup, or switch on F&B under Modules later.
+- Banquets, guest requests, WhatsApp and phones are in the menu only in
+  Advanced.
+- Housekeepers, cooks and other staff with one app see the same menu in
+  both modes.
+- Properties that were set up before this choice existed are on Advanced.
+
 ## Switch modules off
 
 **Settings → Modules** lists every module with its switch, so you can turn
