@@ -7156,6 +7156,37 @@ def t135():
 		_assert_folio_on_ledger(f)
 	_assert_level(folios)
 
+@check("city ledger: a company payment books to the code of its mode, and so does its reversal")
+def t_company_payment_mode_code():
+	from kamra import api
+	from kamra.ledger import (
+		city_ledger_settle, payment_code_for, reverse_city_ledger_payment, transfer_to_city_ledger)
+	corp = _credit_corp("EVAL Ledger Mode Corp")
+	_, f = _in_house("Eval Ledger Mode", "+91 70000 00142", "2036-08-01", "2036-08-02",
+	                 _ledger_room("LMODE"), company=corp)
+	api.add_folio_charge(f, "Misc", "eval mode charge", 1000)
+	acct = transfer_to_city_ledger(f, corp)["account"]
+	bank = frappe.db.get_value("Transaction Code", {
+		"txn_type": "Payment", "payment_mode": "Bank Transfer", "disabled": 0})
+	if not bank:
+		bank = frappe.get_doc({
+			"doctype": "Transaction Code", "code": "EVAL-BANK", "description": "Bank transfer",
+			"txn_type": "Payment", "revenue_group": "Payment", "subgroup": "Payment",
+			"payment_mode": "Bank Transfer"}).insert(ignore_permissions=True).name
+
+	def codes(payment):
+		return set(frappe.get_all("Folio Ledger Entry", filters={
+			"source_doctype": "City Ledger Entry", "source_name": payment},
+			pluck="transaction_code"))
+
+	paid = city_ledger_settle(acct, 100, "Bank Transfer", "EVAL-MODE-1")["payment"]
+	assert codes(paid) == {bank}, (codes(paid), bank)
+	cash = city_ledger_settle(acct, 50, "Cash", "EVAL-MODE-2")["payment"]
+	assert codes(cash) == {payment_code_for("Payment", "Cash")}, codes(cash)
+	back = reverse_city_ledger_payment(paid, reason="EVAL bounced")["reversal"]
+	assert codes(back) == {bank}, (codes(back), bank)
+	_assert_company_ar(acct)
+
 @check("city ledger: explicit allocation, excess kept as unapplied credit, next bill uses it")
 def t136():
 	from kamra import api
@@ -15077,7 +15108,7 @@ def execute():
 		           t103, t104, t110, t111, t112, t113, t114, t115, t120, t121, t140, t141,
 		           t142, t143, t150, t151, t152, t153, t170, t171, t172, t173, t174, t176, t393,
 		           t177, t178, t179, t160, t161, t162, t163, t164, t165, t166, t167, t130,
-		           t131, t132, t133, t134, t135, t136, t137, t138, t139, t180, t181, t182,
+		           t131, t132, t133, t134, t135, t_company_payment_mode_code, t136, t137, t138, t139, t180, t181, t182,
 		           t183, t184, t185, t186, t190, t191, t192, t193, t194,
 		           t200, t201, t202, t203, t204, t391,
 		           t205, t206, t207, t208, t209, t210, t211, t212, t213, t214,

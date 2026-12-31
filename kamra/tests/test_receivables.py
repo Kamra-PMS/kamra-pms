@@ -117,6 +117,32 @@ class ReceivablesTestCase(cc.CreditControlTestCase):
 		hist = ledger.folio_history(PROP_A)["folios"]
 		self.assertNotIn(out["folio"], [r.name for r in hist])
 
+	def test_a_payment_books_to_the_code_of_its_mode(self):
+		bank = frappe.db.get_value("Transaction Code", {
+			"txn_type": "Payment", "payment_mode": "Bank Transfer", "disabled": 0})
+		if not bank:
+			bank = frappe.get_doc({
+				"doctype": "Transaction Code", "code": "UT-BANK", "description": "Bank transfer",
+				"txn_type": "Payment", "revenue_group": "Payment", "subgroup": "Payment",
+				"payment_mode": "Bank Transfer"}).insert(ignore_permissions=True).name
+		folio = self.invoice({"charge_type": "Misc", "description": "Hall", "amount": 1000,
+		                      "qty": 1})["folio"]
+		paid = ledger.city_ledger_settle(self.account, 100, mode="Bank Transfer", reference="UTR 1")
+		ledger.city_ledger_settle(self.account, 50, mode="Cash")
+
+		def codes(source):
+			return frappe.get_all("Folio Ledger Entry", filters={
+				"folio": folio, "source_doctype": "City Ledger Entry", "source_name": source},
+				pluck="transaction_code")
+
+		self.assertEqual(codes(paid["payment"]), [bank])
+		cash = frappe.get_all("City Ledger Entry", filters={
+			"account": self.account, "kind": "Payment", "credit": 50}, pluck="name")[0]
+		self.assertEqual(codes(cash), [ledger.payment_code_for("Payment", "Cash")])
+		# a reversal takes the money out of where it was booked
+		back = ledger.reverse_city_ledger_payment(paid["payment"], reason="UT bounced")
+		self.assertEqual(codes(back["reversal"]), [bank])
+
 	def test_invoice_refuses_bad_lines(self):
 		for line in ({"charge_type": "Misc", "description": "x", "amount": 0},
 		             {"charge_type": "Misc", "description": "", "amount": 10},
