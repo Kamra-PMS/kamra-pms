@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { Link } from "react-router-dom"
 import { Building2, Wallet } from "lucide-react"
-import { call, getCurrentProperty } from "../lib/api"
+import { call, getCurrentProperty, newIdempotencyKey } from "../lib/api"
 import { serverError } from "../lib/resource"
 import { useCashierAuth } from "../lib/cashierAuth"
 import { Button } from "../components/ui/button"
@@ -52,6 +52,8 @@ export default function PettyCash() {
   const [amount, setAmount] = useState("")
   const [category, setCategory] = useState("Miscellaneous")
   const [reason, setReason] = useState("")
+  // one key per voucher: pressing again after a lost reply doesn't post twice
+  const entryKey = useMemo(newIdempotencyKey, [payee, amount, category, reason])
   const [err, setErr] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [imprestAmt, setImprestAmt] = useState("")
@@ -82,6 +84,7 @@ export default function PettyCash() {
           payee,
           category,
           reason,
+          idempotency_key: entryKey,
           pin,
         })
       })

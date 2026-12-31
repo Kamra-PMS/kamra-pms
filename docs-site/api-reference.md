@@ -385,6 +385,7 @@ refund path - till, folio and a Deposit-ledger debit. Cashier PIN.
 | `mode` | no | `None` |
 | `note` | no | `None` |
 | `pin` | no | `None` |
+| `idempotency_key` | no | `None` |
 
 ### `kamra.api.release_access_instructions`
 

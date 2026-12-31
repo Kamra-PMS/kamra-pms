@@ -1750,11 +1750,13 @@ def withhold_security_deposit(reservation: str, amount: float, reason: str,
 @require_perm("Security Deposit", "refund_deposit")
 def refund_security_deposit(reservation: str, amount: float | None = None,
                             mode: str | None = None, note: str | None = None,
-                            pin: str | None = None):
+                            pin: str | None = None,
+                            idempotency_key: str | None = None):
 	"""Refund what is still held (all of it by default) through the folio
 	refund path - till, folio and a Deposit-ledger debit. Cashier PIN."""
 	from kamra.deposit import refund_deposit
-	return refund_deposit(reservation, amount, mode=mode, note=note, pin=pin)
+	return refund_deposit(reservation, amount, mode=mode, note=note, pin=pin,
+	                      idempotency_key=idempotency_key)
 
 
 @frappe.whitelist()
