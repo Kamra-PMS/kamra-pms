@@ -9703,8 +9703,9 @@ The guest won't book (or can't be reached): close the enquiry.
 **POST** · permission: `Room Enquiry: write` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `Kamra Agent`
 
 The guest booked: link the enquiry to their reservation. Called after
-New booking saves a booking opened from the enquiry; booking it may
-already have marked it Room given away to that same reservation.
+New booking saves a booking or a hold opened from the enquiry; saving it
+may already have marked it Room given away to that same reservation. A
+hold that is released or runs out opens the enquiry again (_reopen).
 
 | Param | Required | Default |
 | --- | --- | --- |
