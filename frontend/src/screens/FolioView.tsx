@@ -73,6 +73,7 @@ interface InvoiceData {
       voided_by?: string | null
       amount: number
       gst_rate: number
+      tax_split?: string | null
       gst_amount: number
       total: number
     }[]
@@ -238,6 +239,17 @@ interface SiblingFolio {
  *  one. Any other type that repeats (Settle & continue stay closes the Guest
  *  folio and opens a fresh one) names the settled one by its invoice number,
  *  and numbers open ones that still share a type. */
+function splitLabel(raw?: string | null) {
+  if (!raw) return ""
+  try {
+    const parts = JSON.parse(raw) as { share: number; rate: number }[]
+    if (!Array.isArray(parts) || parts.length < 2) return ""
+    return parts.map((p) => `${p.share}% at ${p.rate}%`).join(" · ")
+  } catch {
+    return ""
+  }
+}
+
 function folioLabel(siblings: SiblingFolio[], s: SiblingFolio, tr: (s: string, v?: Record<string, string | number>) => string) {
   if (s.bill_to_name) return s.bill_to_name
   const same = siblings.filter((x) => x.folio_type === s.folio_type)
@@ -1344,7 +1356,7 @@ export default function FolioView() {
                             </td>
                           )}
                           <td className="py-2 pr-3 text-right">{inr(c.amount)}</td>
-                          {rateColumn && <td className="py-2 pr-3 text-right">{c.gst_rate}%</td>}
+                          {rateColumn && <td className="py-2 pr-3 text-right">{splitLabel(c.tax_split) || `${c.gst_rate}%`}</td>}
                           {taxed && !combined && <td className="py-2 pr-3 text-right">{inr(c.gst_amount)}</td>}
                           {!combined && <td className="py-2 text-right font-medium">{inr(c.total)}</td>}
                           {editable && (

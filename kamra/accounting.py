@@ -88,19 +88,23 @@ def _lines_by_code(inv: dict, components: list, ratios: dict,
 	code and rate, not the accommodation code on everything. A line the pack
 	leaves uncoded (India: a discount or allowance is not a supply) keeps an
 	empty code."""
+	from kamra.tax_split import line_split, split_parts
 	groups: dict[tuple, dict] = {}
 	for ln in inv.get("lines") or []:
 		code = ln.get("service_code") or ""
 		gl = ln.get("gl_code") or ""
-		rate = float(ln.get("gst_rate") or 0)
-		g = groups.setdefault((code, gl, rate), {
-			"service_code": code, "gl_code": gl, "rate": rate, "taxable": 0.0,
-			"total_tax": 0.0, "heads": []})
-		g["taxable"] += float(ln.get("amount") or 0)
-		g["total_tax"] += float(ln.get("gst_amount") or 0)
-		head = ln.get("charge_type") or "Other"
-		if head not in g["heads"]:
-			g["heads"].append(head)
+		parts = line_split(ln)
+		for rate, taxable, tax in split_parts(ln.get("amount"), parts) if parts else [
+				(ln.get("gst_rate"), ln.get("amount"), ln.get("gst_amount"))]:
+			rate = float(rate or 0)
+			g = groups.setdefault((code, gl, rate), {
+				"service_code": code, "gl_code": gl, "rate": rate, "taxable": 0.0,
+				"total_tax": 0.0, "heads": []})
+			g["taxable"] += float(taxable or 0)
+			g["total_tax"] += float(tax or 0)
+			head = ln.get("charge_type") or "Other"
+			if head not in g["heads"]:
+				g["heads"].append(head)
 	out = []
 	for g in groups.values():
 		g["taxable"] = round(g["taxable"], digits)

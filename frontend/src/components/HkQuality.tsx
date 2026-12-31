@@ -72,7 +72,7 @@ export function RoomStatusCases({ staff }: { staff: { user: string; full_name: s
             <li key={d.room_id} className="flex flex-wrap items-center justify-between gap-2 py-2">
               <span>
                 <b>{d.room}</b> · {translate(d.issue)}
-                <span className="text-zinc-400"> · {t("Front office: {a} · Board: {b}, {c}", { a: translate(d.front_office), b: translate(d.room_board), c: translate(d.housekeeping_status) })}</span>
+                <span className="text-zinc-500"> · {t("Front office: {a} · Board: {b}, {c}", { a: translate(d.front_office), b: translate(d.room_board), c: translate(d.housekeeping_status) })}</span>
               </span>
               <Button variant="outline" disabled={busy}
                 onClick={() => void act("kamra.housekeeping.open_room_discrepancy", {
@@ -88,7 +88,7 @@ export function RoomStatusCases({ staff }: { staff: { user: string; full_name: s
                 <span>
                   <span className="mr-1.5 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-800">{t("Open case")}</span>
                   <b>{c.room_number}</b> · {translate(c.issue)}
-                  <span className="text-zinc-400"> · {t("Owner: {who}", { who: name(c.case_owner) })}</span>
+                  <span className="text-zinc-500"> · {t("Owner: {who}", { who: name(c.case_owner) })}</span>
                 </span>
                 {closing !== c.name ? (
                   <Button variant="outline" disabled={busy} onClick={() => { setClosing(c.name); setReason("") }}>
@@ -142,24 +142,25 @@ export function InspectionQuality() {
         </select>
       </CardHeader>
       <CardContent>
-        <table className="w-full text-left text-sm">
-          <thead className="text-xs text-zinc-400">
-            <tr>
-              <th className="py-1.5 pr-3">{by === "attendant" ? t("Attendant") : t("Room type")}</th>
-              <th className="py-1.5 pr-3 text-right">{t("Inspected")}</th>
-              <th className="py-1.5 pr-3 text-right">{t("Pass rate")}</th>
-              <th className="py-1.5 pr-3 text-right">{t("Checkout cleans")}</th>
-              <th className="py-1.5 text-right">{t("Average turn")}</th>
+        {/* a phone puts the name above its four numbers, so none is cut off */}
+        <table className="block w-full text-start text-sm sm:table">
+          <thead className="block text-xs text-zinc-500 sm:table-header-group [&_th]:font-medium">
+            <tr className="grid grid-cols-4 items-end sm:table-row">
+              <th className="hidden py-1.5 pe-3 text-start sm:table-cell">{by === "attendant" ? t("Attendant") : t("Room type")}</th>
+              <th className="py-1.5 pe-3 text-end">{t("Inspected")}</th>
+              <th className="py-1.5 pe-3 text-end">{t("Pass rate")}</th>
+              <th className="py-1.5 pe-3 text-end">{t("Checkout cleans")}</th>
+              <th className="py-1.5 text-end">{t("Average turn")}</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="block sm:table-row-group">
             {rows.map((r) => (
-              <tr key={r.key ?? "-"} className="border-t border-zinc-100">
-                <td className="py-1.5 pr-3">{r.label || t("Unassigned")}</td>
-                <td className="py-1.5 pr-3 text-right tabular-nums">{r.inspected}</td>
-                <td className="py-1.5 pr-3 text-right tabular-nums">{r.pass_rate == null ? "-" : `${r.pass_rate}%`}</td>
-                <td className="py-1.5 pr-3 text-right tabular-nums">{r.cleans}</td>
-                <td className="py-1.5 text-right tabular-nums">
+              <tr key={r.key ?? "-"} className="grid grid-cols-4 border-t border-zinc-100 sm:table-row">
+                <td className="col-span-4 pt-2 font-medium sm:py-1.5 sm:pe-3 sm:font-normal">{r.label || t("Unassigned")}</td>
+                <td className="py-1.5 pe-3 text-end tabular-nums">{r.inspected}</td>
+                <td className="py-1.5 pe-3 text-end tabular-nums">{r.pass_rate == null ? "-" : `${r.pass_rate}%`}</td>
+                <td className="py-1.5 pe-3 text-end tabular-nums">{r.cleans}</td>
+                <td className="py-1.5 text-end tabular-nums">
                   {r.avg_turn_minutes == null ? "-" : t("{n} min", { n: Math.round(r.avg_turn_minutes) })}
                 </td>
               </tr>

@@ -4,17 +4,9 @@ import {
   Check,
   ChevronRight,
   LogIn,
-  LogOut,
-  Users,
-  Wallet,
-  ListChecks,
   Lock,
-  PieChart,
   SlidersHorizontal,
   X,
-  CalendarPlus,
-  CalendarX,
-  UserX,
 } from "lucide-react"
 import { Link, useNavigate, useLocation, useOutletContext } from "react-router-dom"
 import {
@@ -34,7 +26,7 @@ import {
   CardHeader,
   CardTitle,
 } from "../components/ui/card"
-import { StatCard } from "../components/ui/stat-card"
+import { RoomTag } from "../components/ui/room-tag"
 import { Avatar } from "../components/ui/avatar"
 import { RoomMediaButton } from "../components/HkMedia"
 import { cn } from "../lib/utils"
@@ -43,7 +35,7 @@ import CheckInDialog from "../components/CheckInDialog"
 import NoShowDialog from "../components/NoShowDialog"
 import BookingRequests from "../components/BookingRequests"
 import { serverError } from "../lib/resource"
-import { cur, fmtAmount } from "../lib/money"
+import { amountParts, cur, fmtAmount } from "../lib/money"
 import { useT, t as translate, uiDateLocale } from "../lib/i18n"
 import CheckOutDialog from "../components/CheckOutDialog"
 import RoomDrawer, { type RoomTab } from "../components/RoomDrawer"
@@ -77,6 +69,13 @@ const hkTone: Record<RoomRow["housekeeping_status"], string> = {
 const inr0 = (n: number) =>
   fmtAmount(n)
 
+/** A large money figure: the amount leads, its symbol and decimals step back. */
+function BigMoney({ n }: { n: number }) {
+  const [whole, decimals] = amountParts(n)
+  const small = "text-base font-medium text-zinc-500"
+  return <><span className={small}>{cur()}</span>{whole}<span className={small}>{decimals}</span></>
+}
+
 /** Group rooms held but not picked up: a lighter step of the brand ramp. */
 const HELD_SHADE = "color-mix(in oklab, var(--color-brand-600) 35%, var(--color-brand-50))"
 
@@ -106,43 +105,44 @@ function OccupancyForecast({ days }: { days: ForecastDay[] }) {
   const weeks = Array.from({ length: Math.ceil(days.length / 7) }, (_, i) =>
     days.slice(i * 7, i * 7 + 7),
   )
-  // sequential, one hue: the brand ramp from its light end to its dark end
-  // (both flip with the theme, so the fuller night always has more contrast)
-  const fill = (pct: number) =>
-    `color-mix(in oklab, var(--color-brand-700) ${Math.max(6, Math.min(100, pct))}%, var(--color-brand-50))`
+  // the axis ends just above the fullest night, so a quiet season still reads
+  const top = Math.min(100, Math.max(25, Math.ceil(Math.max(0, ...days.map((d) => d.occupancy_with_holds_pct)) / 25) * 25))
   // booked fills from the bottom; group holds sit on top in a lighter shade
   const stack = (d: ForecastDay) => {
-    const b = d.occupancy_pct
-    const h = d.occupancy_with_holds_pct
-    return `linear-gradient(to top, ${fill(b)} ${b}%, ${HELD_SHADE} ${b}% ${h}%, var(--color-brand-50) ${h}%)`
+    const b = (100 * d.occupancy_pct) / top
+    const h = (100 * d.occupancy_with_holds_pct) / top
+    return `linear-gradient(to top, var(--color-brand-600) ${b}%, ${HELD_SHADE} ${b}% ${h}%, transparent ${h}%)`
   }
   const cols = { gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }
   const summary = spans.map((s) => t("{n} days {pct}%", s)).join(", ")
   return (
-    <div className="rounded-lg border border-zinc-200 bg-white px-3 py-2.5">
-      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <div className="text-xs font-medium text-zinc-700">
+    <div className="rounded-xl border border-zinc-200 bg-white px-5 py-3">
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 className="text-sm font-semibold text-zinc-900">
           {t("Occupancy on the books, next 90 days")}
-        </div>
-        <div className="flex gap-3 text-[11px] text-zinc-500">
+        </h2>
+        <div className="flex gap-4 text-xs text-zinc-500">
           {spans.map((s) => (
             <span key={s.n}>
               {t("{n} days", { n: s.n })}{" "}
-              <span className="font-semibold tabular-nums text-zinc-900">{s.pct}%</span>
+              <span className="font-medium tabular-nums text-zinc-900">{s.pct}%</span>
             </span>
           ))}
         </div>
       </div>
+      <div className="relative me-10">
+      <div aria-hidden className="absolute -end-10 -top-2 w-8 text-end text-xs tabular-nums text-zinc-500">{top}%</div>
+      <div aria-hidden className="absolute -bottom-2 -end-10 w-8 text-end text-xs tabular-nums text-zinc-500">0%</div>
       <div
         role="img"
         aria-label={t("Occupancy on the books: {summary}", { summary })}
-        className="grid gap-px"
+        className="grid gap-px border-y border-zinc-200"
         style={cols}
       >
         {days.map((d) => (
           <div
             key={d.date}
-            className="h-6 rounded-[2px]"
+            className="h-16 hover:bg-zinc-100"
             style={{ background: stack(d) }}
             title={t(
               "{date}: {booked} booked, {held} held for groups, of {total} rooms ({pct}%, {pctHolds}% with holds)",
@@ -158,16 +158,18 @@ function OccupancyForecast({ days }: { days: ForecastDay[] }) {
           />
         ))}
       </div>
-      <div aria-hidden className="mt-1 grid text-[10px] text-zinc-400" style={cols}>
+      </div>
+      <div aria-hidden className="me-10 mt-1 grid text-xs text-zinc-500" style={cols}>
         {days.map((d, i) => (
           <div key={d.date} className="whitespace-nowrap">
-            {i === 0 || d.date.endsWith("-01") ? fmt(d.date, { month: "short" }) : ""}
+            {/* the first label gives way when the next month starts right beside it */}
+            {(i === 0 && !days.slice(1, 12).some((x) => x.date.endsWith("-01"))) || d.date.endsWith("-01") ? fmt(d.date, { month: "short" }) : ""}
           </div>
         ))}
       </div>
-      <div className="mt-1 flex gap-3 text-[10px] text-zinc-500">
+      <div className="mt-2 flex gap-4 text-xs text-zinc-500">
         <span className="flex items-center gap-1">
-          <span aria-hidden className="size-2 rounded-[2px] bg-brand-700" />
+          <span aria-hidden className="size-2 rounded-[2px] bg-brand-600" />
           {t("Booked")}
         </span>
         <span className="flex items-center gap-1">
@@ -175,7 +177,7 @@ function OccupancyForecast({ days }: { days: ForecastDay[] }) {
           {t("Held for groups")}
         </span>
       </div>
-      <details className="mt-1 text-[11px] text-zinc-500">
+      <details className="mt-2 text-xs text-zinc-500">
         <summary className="cursor-pointer select-none">{t("By week")}</summary>
         <table className="mt-1 w-full tabular-nums">
           <thead>
@@ -203,20 +205,14 @@ function OccupancyForecast({ days }: { days: ForecastDay[] }) {
 }
 
 /** Paid / due / unpaid at a glance - the folio is the source of truth,
- * this chip just saves the trip to Billing. */
-function PaymentChip({ row }: { row: ReservationRow }) {
+ * this just saves the trip to Billing. */
+function PaymentState({ row }: { row: ReservationRow }) {
   const { t } = useT()
   const paid = Number(row.paid_total ?? 0)
   const due = Number(row.balance_due ?? 0)
-  if (due <= 0 && paid > 0) return <Badge tone="green">{t("Paid")}</Badge>
-  if (paid > 0)
-    return (
-      <Badge tone="amber">
-        {cur()}
-        {inr0(due)} {t("due")}
-      </Badge>
-    )
-  if (due > 0) return <Badge tone="zinc">{t("Unpaid")}</Badge>
+  if (due <= 0 && paid > 0) return <span className="text-emerald-700">{t("Paid")} · </span>
+  if (paid > 0) return <span className="tabular-nums text-amber-800">{cur()}{inr0(due)} {t("due")} · </span>
+  if (due > 0) return <span className="text-amber-800">{t("Unpaid")} · </span>
   return null
 }
 
@@ -228,14 +224,7 @@ function SourceBadge({ row }: { row: ReservationRow }) {
   return <Badge tone="zinc">{t(row.source)}</Badge>
 }
 
-// Illustrative micro-trend for the KPI sparklines until a history endpoint
-// lands; the headline value itself is always real.
-const mkTrend = (n: number, up = true) =>
-  Array.from({ length: 8 }, (_, i) => {
-    const b = Math.max(1, Math.abs(n))
-    const t = i / 7
-    return b * (0.78 + (up ? t : 1 - t) * 0.3 + Math.sin(i * 1.6) * 0.05)
-  })
+const roomNo = (row: ReservationRow) => row.room?.split("-").pop() ?? ""
 
 function ReservationList(props: {
   rows: ReservationRow[]
@@ -247,35 +236,36 @@ function ReservationList(props: {
 }) {
   const { t, tn } = useT()
   if (props.rows.length === 0) {
-    return <p className="px-1 py-3 text-sm text-zinc-400">{translate(props.empty)}</p>
+    return <p className="py-3 text-sm text-zinc-500">{translate(props.empty)}</p>
   }
   return (
     <ul className="divide-y divide-zinc-100">
       {props.rows.map((row) => (
-        <li key={row.name} className="flex items-center gap-3 py-2.5">
+        <li key={row.name} className="flex flex-wrap items-start gap-x-3 gap-y-2 py-3 sm:flex-nowrap sm:items-center sm:py-2.5">
           {props.onToggle && (
-            <input type="checkbox" className="size-4 shrink-0 accent-brand-600"
+            <input type="checkbox" className="mt-1 size-4 shrink-0 accent-brand-600 sm:mt-0"
               checked={props.selected?.includes(row.name) ?? false}
               onChange={() => props.onToggle?.(row.name)}
               aria-label={t("Select {name}", { name: row.guest_name })} />
           )}
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2">
-              <span className="truncate text-sm font-medium">
+          <RoomTag title={row.room ? t("Room {n}", { n: roomNo(row) }) : t("Unassigned")}>
+            {row.room ? roomNo(row) : undefined}
+          </RoomTag>
+          <div className="min-w-0 flex-1 basis-40">
+            <div className="flex min-h-6 items-center gap-2 sm:flex-wrap sm:gap-y-1">
+              <span className="min-w-0 break-words text-sm font-medium">
                 {row.guest_name}
               </span>
-              <SourceBadge row={row} />
-              <PaymentChip row={row} />
+              {/* on a phone the tags share one column at the end */}
+              <span className="ms-auto shrink-0 sm:ms-0"><SourceBadge row={row} /></span>
               {row.precheckin_status === "Submitted" && (
                 <Badge tone="green">{t("Pre-checked-in")}</Badge>
               )}
             </div>
             <div className="mt-0.5 text-xs text-zinc-500">
-              {row.room
-                ? t("Room {n}", { n: row.room.split("-").pop() ?? "" })
-                : t("Unassigned")}{" "}
-              · {tn(row.nights, "{n} night", "{n} nights")} ·{" "}
-              {tn(row.adults, "{n} adult", "{n} adults")}
+              <PaymentState row={row} />
+              {tn(row.nights, "{n} night", "{n} nights")} ·{" "}
+              {tn(row.adults, "{n} adult", "{n} adults")}{" "}
               {row.children ? " + " + tn(row.children, "{n} child", "{n} children") : ""}
               {row.eta && translate(" · ETA {v0}", { v0: String(row.eta) })}
               {row.booked_by_name && (
@@ -297,7 +287,7 @@ function ReservationList(props: {
               {row.status === "Confirmed" && (
                 <Link
                   to={`/grc/${encodeURIComponent(row.name)}`}
-                  className="ml-2 font-medium text-brand-700 hover:underline"
+                  className="me-2 inline-block text-start font-medium text-brand-700 hover:underline"
                   onClick={(e) => e.stopPropagation()}
                 >
                   {t("GRC")}
@@ -307,7 +297,7 @@ function ReservationList(props: {
                 row.precheckin_status !== "Submitted" &&
                 row.precheckin_token && (
                   <button
-                    className="ml-2 font-medium text-brand-700 hover:underline"
+                    className="me-2 inline-block text-start font-medium text-brand-700 hover:underline"
                     onClick={(e) => {
                       e.stopPropagation()
                       navigator.clipboard.writeText(
@@ -332,7 +322,8 @@ function ReservationList(props: {
                 )}
             </div>
           </div>
-          {props.action(row)}
+          {/* a phone puts the buttons under the guest */}
+          <div className="ms-auto shrink-0">{props.action(row)}</div>
         </li>
       ))}
     </ul>
@@ -459,7 +450,8 @@ function relDay(
   const d = Math.round(
     (new Date(dateStr + "T00:00:00").getTime() - base.getTime()) / 86_400_000,
   )
-  if (d <= 0) return t("Today")
+  if (d < 0) return t("Overdue")
+  if (d === 0) return t("Today")
   if (d === 1) return t("Tomorrow")
   return t("In {n} days", { n: d })
 }
@@ -473,6 +465,7 @@ function InHouseTable({
 }) {
   const { t, tn } = useT()
   const navigate = useNavigate()
+  const late = (row: ReservationRow) => !!today && row.check_out_date < today
   if (!rows.length) {
     return (
       <p className="px-1 py-3 text-sm text-zinc-400">
@@ -499,11 +492,15 @@ function InHouseTable({
                 <span className="block text-xs text-zinc-500">
                   {row.room ? t("Room {room}", { room: row.room.split("-").pop() ?? "" }) : t("No room yet")}
                   {" · "}
-                  {t("Leaves {when}", { when: relDay(row.check_out_date, t, today) })}
+                  {late(row) ? (
+                    <span className="font-medium text-rose-700">{t("Overdue")}</span>
+                  ) : (
+                    t("Leaves {when}", { when: relDay(row.check_out_date, t, today) })
+                  )}
                 </span>
               </span>
               {due > 0 ? (
-                <span className="shrink-0 tabular-nums text-sm text-amber-700">
+                <span className="shrink-0 tabular-nums text-sm text-amber-800">
                   {cur()}
                   {inr0(due)} {t("Due")}
                 </span>
@@ -518,12 +515,12 @@ function InHouseTable({
     <div className="hidden overflow-x-auto sm:block">
       <table className="w-full min-w-[560px] text-sm">
         <thead>
-          <tr className="text-start text-[11px] font-medium uppercase tracking-wider text-zinc-400">
-            <th className="pb-2 ps-1 font-medium">{t("Guest")}</th>
-            <th className="pb-2 font-medium">{t("Room")}</th>
-            <th className="pb-2 font-medium">{t("Source")}</th>
-            <th className="pb-2 font-medium">{t("Balance")}</th>
-            <th className="pb-2 font-medium">{t("Stay")}</th>
+          <tr className="text-start text-xs text-zinc-500">
+            <th className="pb-2 ps-1 text-start font-medium">{t("Guest")}</th>
+            <th className="pb-2 pe-3 text-start font-medium">{t("Room")}</th>
+            <th className="pb-2 pe-3 text-start font-medium">{t("Source")}</th>
+            <th className="pb-2 pe-3 text-start font-medium">{t("Balance")}</th>
+            <th className="pb-2 pe-3 text-start font-medium">{t("Stay")}</th>
             <th className="pb-2 pe-1 text-end font-medium">{t("Check-out")}</th>
           </tr>
         </thead>
@@ -544,32 +541,30 @@ function InHouseTable({
                     </span>
                   </div>
                 </td>
-                <td className="py-2.5 tabular-nums text-zinc-600">
-                  {row.room ? row.room.split("-").pop() : t("No room yet")}
+                <td className="py-2.5 pe-3">
+                  <RoomTag title={row.room ? t("Room {n}", { n: roomNo(row) }) : t("No room yet")}>
+                    {row.room ? roomNo(row) : undefined}
+                  </RoomTag>
                 </td>
-                <td className="py-2.5">
+                <td className="py-2.5 pe-3">
                   <SourceBadge row={row} />
                 </td>
-                <td className="py-2.5">
+                <td className="py-2.5 pe-3">
                   {due > 0 ? (
-                    <span className="inline-flex items-center gap-1.5 tabular-nums text-zinc-700">
-                      {cur()}
-                      {inr0(due)}
-                      <Badge tone="amber">{t("Due")}</Badge>
-                    </span>
+                    <span className="tabular-nums text-amber-800">{cur()}{inr0(due)}</span>
                   ) : (
                     <span className="tabular-nums text-zinc-400">{cur()}0</span>
                   )}
                 </td>
-                <td className="py-2.5 text-zinc-500">
+                <td className="py-2.5 pe-3 text-zinc-500">
                   {tn(row.nights, "{n} night", "{n} nights")} ·{" "}
                   {tn(row.adults, "{n} adult", "{n} adults")}
                 </td>
                 <td className="py-2.5 pe-1 text-end">
                   <div className="tabular-nums text-zinc-600">
-                    {row.check_out_date}
+                    {new Date(row.check_out_date + "T00:00:00").toLocaleDateString(uiDateLocale(undefined), { day: "numeric", month: "short" })}
                   </div>
-                  <div className="text-[11px] text-zinc-400">
+                  <div className={cn("text-xs", late(row) ? "font-medium text-rose-700" : "text-zinc-500")}>
                     {relDay(row.check_out_date, t, today)}
                   </div>
                 </td>
@@ -760,8 +755,8 @@ export default function Today() {
           // stray tap used to mark a room Clean or Out of Order
           onClick={() => setRoomMenu((m) => (m === room.name ? null : room.name))}
           className={cn(
-            "w-full cursor-pointer rounded-lg border px-2 pb-1.5 pt-2 text-start transition-transform",
-            "hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600",
+            "flex h-20 w-full cursor-pointer flex-col rounded-lg border px-2 py-2 text-start transition-[filter] duration-150 hover:brightness-95",
+            "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600",
             occupied
               ? "border-brand-700 bg-brand-700 text-white"
               : blocked
@@ -770,13 +765,24 @@ export default function Today() {
           )}
         >
           <div className="flex items-center justify-between">
-            <span className="text-sm font-semibold">{room.room_number}</span>
+            <span className="flex items-center gap-1.5 text-sm font-semibold tabular-nums">
+              {/* the hole its key tag hangs by */}
+              <span className="size-1.5 rounded-full border border-current bg-white" aria-hidden />
+              {room.room_number}
+            </span>
             {occupied && <BedDouble className="size-3.5" aria-hidden />}
             {arriving && <LogIn className="size-3.5" aria-hidden />}
             {blocked && !arriving && <Lock className="size-3.5" aria-hidden />}
           </div>
+          {/* ponytail: glance balance; drawer still has full money */}
+          {stay?.balance_due != null && Number(stay.balance_due) > 0 && (
+            <div className="mt-1 truncate text-[11px] font-medium leading-4 tabular-nums">
+              {cur()}
+              {inr0(stay.balance_due)} {t("due")}
+            </div>
+          )}
           {/* room on the end side for the photo button, so it never covers the label */}
-          <div className="mt-0.5 truncate pe-6 text-[9px] font-medium uppercase tracking-wide opacity-80">
+          <div className="mt-auto truncate pe-6 text-[11px] leading-4">
             {occupied
               ? t("Occupied")
               : arriving
@@ -785,13 +791,6 @@ export default function Today() {
                   ? t("Out of service")
                   : t(room.housekeeping_status)}
           </div>
-          {/* ponytail: glance balance; drawer still has full money */}
-          {stay?.balance_due != null && Number(stay.balance_due) > 0 && (
-            <div className="mt-0.5 truncate pe-6 text-[9px] font-semibold tabular-nums">
-              {cur()}
-              {inr0(stay.balance_due)} {t("due")}
-            </div>
-          )}
         </button>
         {(occupied || (!blocked && room.housekeeping_status === "Clean")) && (
           <RoomMediaButton room={room.name} />
@@ -810,7 +809,7 @@ export default function Today() {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <span className="font-semibold text-zinc-900">{t("Room {n}", { n: room.room_number })}</span>
-                    <span className={cn("rounded-full border px-2 py-0.5 text-[11px] font-medium",
+                    <span className={cn("rounded-md border px-2 py-0.5 text-xs font-medium",
                       occupied ? "border-brand-700 bg-brand-700 text-white"
                         : blocked ? hkTone["Out of Order"] : hkTone[room.housekeeping_status])}>
                       {occupied ? t("Occupied") : blocked ? t("Out of service") : t(room.housekeeping_status)}
@@ -856,7 +855,7 @@ export default function Today() {
               )}
               {!occupied && (
                 <div className={cn("px-3 pb-3 pt-2", arriving && "border-t border-zinc-100")}>
-                  <p className="mb-2 text-[11px] font-medium uppercase tracking-wider text-zinc-400">
+                  <p className="mb-2 text-xs font-medium text-zinc-500">
                     {t("Housekeeping status")}
                   </p>
                   <div className="grid grid-cols-2 gap-1.5">
@@ -900,11 +899,11 @@ export default function Today() {
   const outstanding = Number(kpi?.finance?.outstanding ?? 0)
   const moneyTiles: { label: string; value: string; to: string; tone?: string }[] = [
     { label: t("Collected today"), value: `${cur()}${inr0(Number(kpi?.collections_today ?? 0))}`, to: "/cashier/board" },
-    { label: t("Outstanding"), value: `${cur()}${inr0(outstanding)}`, to: "/ledgers", tone: outstanding ? "text-amber-700" : undefined },
+    { label: t("Outstanding"), value: `${cur()}${inr0(outstanding)}`, to: "/ledgers", tone: outstanding ? "text-amber-800" : undefined },
     { label: t("Open folios"), value: String(kpi?.finance?.open_folios ?? 0), to: "/billing" },
-    { label: t("ADR, month to date"), value: `${cur()}${inr0(Number(kpi?.statistics?.adr ?? 0))}`, to: "/dashboard" },
-    { label: t("RevPAR, month to date"), value: `${cur()}${inr0(Number(kpi?.statistics?.revpar ?? 0))}`, to: "/dashboard" },
-    { label: t("Occupancy, month to date"), value: `${kpi?.statistics?.mtd_occupancy_pct ?? 0}%`, to: "/reports/flash" },
+    { label: t("ADR"), value: `${cur()}${inr0(Number(kpi?.statistics?.adr ?? 0))}`, to: "/dashboard" },
+    { label: t("RevPAR"), value: `${cur()}${inr0(Number(kpi?.statistics?.revpar ?? 0))}`, to: "/dashboard" },
+    { label: t("Occupancy"), value: `${kpi?.statistics?.mtd_occupancy_pct ?? 0}%`, to: "/reports/flash" },
   ]
   const hkRoom = kpi?.housekeeping?.room_status ?? {}
   const hkStats = [
@@ -917,126 +916,81 @@ export default function Today() {
       dot: "bg-rose-500",
     },
   ]
-  const hh = new Date().getHours()
-  const greeting =
-    hh < 12 ? t("Good morning") : hh < 17 ? t("Good afternoon") : t("Good evening")
   const prettyDate = snap?.date
     ? new Date(snap.date + "T00:00:00").toLocaleDateString(uiDateLocale(undefined), {
-        weekday: "short",
+        weekday: "long",
         day: "numeric",
-        month: "short",
-        year: "numeric",
+        month: "long",
       })
-    : ""
+    : t("Today")
+
+  const headline: { label: string; value: React.ReactNode; sub?: string; to: string }[] = [
+    { label: t("Arrivals"), value: arrivalsN, to: "/in-house?tab=arrivals" },
+    { label: t("Departures"), value: departuresN, to: "/in-house?tab=departures" },
+    { label: t("In-house"), value: inhouseN, to: "/in-house?tab=in-house" },
+    { label: t("Occupancy"), value: `${occupancyPct}%`, to: "/room-board",
+      sub: t("{occupied} of {total} rooms", { occupied: occupied ?? 0, total: sellableN }) },
+    ...(figures ? [{
+      label: t("Revenue"), value: <BigMoney n={revenue} />, to: "/dashboard",
+      sub: roomRevenueToday > 0 || revpar > 0
+        ? t("RevPAR {amount} · room {room}", {
+            amount: `${cur()}${inr0(revpar)}`,
+            room: `${cur()}${inr0(roomRevenueToday)}`,
+            // keep "room ₹18,480" together if the line has to wrap
+          }).replace(/ (\S+)$/, "\u00a0$1")
+        : t("RevPAR {amount} · no room charges posted today", { amount: `${cur()}${inr0(revpar)}` }),
+    }] : []),
+    { label: t("Open tasks"), value: tasksN, to: "/housekeeping",
+      sub: overdueN ? t("{n} overdue · Housekeeping", { n: overdueN }) : t("Housekeeping") },
+  ]
+  const bookings = kpi?.date ? [
+    { label: t("New bookings"), value: Number(kpi.new_bookings ?? 0), sub: t("booked today"),
+      to: `/reservations?on=creation:${kpi.date}` },
+    { label: t("Cancellations"), value: Number(kpi.cancellations ?? 0), sub: t("cancelled today"),
+      to: `/reservations?status=Cancelled&on=cancelled_on:${kpi.date}` },
+    { label: t("No-shows"), value: Number(kpi.no_shows ?? 0), sub: t("due today"),
+      to: `/reservations?status=${encodeURIComponent("No Show")}&from=${kpi.date}&to=${kpi.date}` },
+  ] : []
+  const cell = "bg-white focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600"
 
   // Today is a set of widgets; each person picks which show and in what
   // order (Customize). The built-in layout is the classic Today.
   const widgets: Record<WidgetId, React.ReactNode> = {
     kpis: (
-      <div className="mb-6 space-y-3">
-      <div className={cn("grid grid-cols-2 gap-3 md:grid-cols-3", figures ? "xl:grid-cols-6" : "xl:grid-cols-5")}>
-        <StatCard
-          icon={<LogIn className="size-4" />}
-          label={t("Arrivals")}
-          value={arrivalsN}
-          spark={mkTrend(arrivalsN)}
-          to="/in-house?tab=arrivals"
-        />
-        <StatCard
-          icon={<LogOut className="size-4" />}
-          label={t("Departures")}
-          value={departuresN}
-          spark={mkTrend(departuresN, false)}
-          sparkColor="var(--color-amber-600)"
-          to="/in-house?tab=departures"
-        />
-        <StatCard
-          icon={<Users className="size-4" />}
-          label={t("In-house")}
-          value={inhouseN}
-          spark={mkTrend(inhouseN)}
-          to="/in-house?tab=in-house"
-        />
-        <StatCard
-          icon={<PieChart className="size-4" />}
-          label={t("Occupancy")}
-          to="/room-board"
-          value={`${occupancyPct}%`}
-          progress={occupancyPct}
-          progressLabel={t("{occupied} of {total} rooms", {
-            occupied: occupied ?? 0,
-            total: sellableN,
-          })}
-        />
-        {figures && <StatCard
-          icon={<Wallet className="size-4" />}
-          label={t("Revenue")}
-          value={`${cur()}${inr0(revenue)}`}
-          sub={
-            (roomRevenueToday > 0 || revpar > 0
-              ? t("RevPAR {amount} · room {room}", {
-                  amount: `${cur()}${inr0(revpar)}`,
-                  room: `${cur()}${inr0(roomRevenueToday)}`,
-                  // keep "room ₹18,480" together if the line has to wrap
-                }).replace(/ (\S+)$/, "\u00a0$1")
-              : t("RevPAR {amount} · no room charges posted today", {
-                  amount: `${cur()}${inr0(revpar)}`,
-                }))
-          }
-          spark={mkTrend(revenue)}
-          to="/dashboard"
-        />}
-        <StatCard
-          icon={<ListChecks className="size-4" />}
-          label={t("Open tasks")}
-          value={tasksN}
-          sub={
-            (overdueN
-              ? t("{n} overdue · Housekeeping", { n: overdueN })
-              : t("Housekeeping"))
-          }
-          to={"/housekeeping"}
-        />
-      </div>
-      {kpi?.date && (
-        <div className="grid grid-cols-3 gap-3">
-          <StatCard
-            icon={<CalendarPlus className="size-4" />}
-            label={t("New bookings")}
-            value={Number(kpi.new_bookings ?? 0)}
-            sub={t("booked today")}
-            to={`/reservations?on=creation:${kpi.date}`}
-          />
-          <StatCard
-            icon={<CalendarX className="size-4" />}
-            label={t("Cancellations")}
-            value={Number(kpi.cancellations ?? 0)}
-            sub={t("cancelled today")}
-            to={`/reservations?status=Cancelled&on=cancelled_on:${kpi.date}`}
-          />
-          <StatCard
-            icon={<UserX className="size-4" />}
-            label={t("No-shows")}
-            value={Number(kpi.no_shows ?? 0)}
-            sub={t("due today")}
-            to={`/reservations?status=${encodeURIComponent("No Show")}&from=${kpi.date}&to=${kpi.date}`}
-          />
-        </div>
-      )}
-      {kpi && figures && (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
-          {moneyTiles.map((m) => (
-            <Link
-              key={m.label}
-              to={m.to}
-              className="rounded-lg border border-zinc-200 bg-white px-3 py-2 transition-colors hover:border-brand-300"
-            >
-              <div className="text-[11px] font-medium text-zinc-500">{m.label}</div>
-              <div className={cn("text-sm font-semibold tabular-nums", m.tone ?? "text-zinc-900")}>{m.value}</div>
+      <div className="mb-6 space-y-4">
+      {/* one block: the desk's counts large, the rest as three short lists.
+          Without money figures the bookings join the counts. */}
+      <div className="space-y-px overflow-hidden rounded-xl border border-zinc-200 bg-zinc-200">
+        <div className="flex flex-wrap gap-px">
+          {(figures ? headline : [...headline, ...bookings]).map((m) => (
+            <Link key={m.label} to={m.to} className={cn(cell, "flex-1 basis-32 px-5 py-3 transition-colors hover:bg-zinc-50")}>
+              <div className="text-[13px] text-zinc-500">{m.label}</div>
+              <div className="mt-1 text-2xl font-semibold tabular-nums text-zinc-900">{m.value}</div>
+              {m.sub && <div className="mt-1 text-xs text-zinc-500">{m.sub}</div>}
             </Link>
           ))}
         </div>
-      )}
+        {kpi && figures && (
+          <div className="grid gap-px sm:grid-cols-3">
+            {[
+              { name: t("Bookings"), rows: bookings },
+              { name: t("Money"), rows: moneyTiles.slice(0, 3) },
+              { name: t("Month to date"), rows: moneyTiles.slice(3) },
+            ].map((g) => (
+              <div key={g.name} className="bg-white px-3 py-3">
+                <h2 className="px-2 pb-1 text-xs font-medium text-zinc-500">{g.name}</h2>
+                {g.rows.map((m: { label: string; value: string | number; to: string; tone?: string }) => (
+                  <Link key={m.label} to={m.to}
+                    className={cn(cell, "flex h-7 items-center justify-between gap-3 rounded-md px-2 text-[13px] transition-colors hover:bg-zinc-50")}>
+                    <span className="truncate text-zinc-600">{m.label}</span>
+                    <span className={cn("shrink-0 font-medium tabular-nums", m.tone ?? "text-zinc-900")}>{m.value}</span>
+                  </Link>
+                ))}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
       {kpi?.forecast?.length > 0 && <OccupancyForecast days={kpi.forecast} />}
       </div>
     ),
@@ -1112,19 +1066,19 @@ export default function Today() {
         <CardHeader>
           <CardTitle>{t("Room board")}</CardTitle>
           <span className="flex min-w-0 items-center gap-3">
-            <span className="hidden truncate text-xs text-zinc-400 sm:inline">
+            <span className="hidden truncate text-xs text-zinc-500 sm:inline">
               {t("Click a room to change its status or open it")}
             </span>
             <Link
               to="/room-board"
-              className="shrink-0 text-sm font-medium text-brand-700 hover:underline"
+              className="shrink-0 text-xs font-medium text-brand-700 hover:underline"
             >
               {t("Open full view")}
             </Link>
           </span>
         </CardHeader>
         <CardContent>
-          <div className="mb-3 flex flex-wrap gap-1 border-b border-zinc-100">
+          <div className="mb-3 flex gap-1 overflow-x-auto whitespace-nowrap border-b border-zinc-100">
             {["All", ...floors].map((f) => (
               <button
                 key={f}
@@ -1138,18 +1092,18 @@ export default function Today() {
               >
                 {f === "All" ? t("All Floors") : ordinalFloor(f, t, lang)}
                 {floor === f && (
-                  <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-brand-600" />
+                  <span className="absolute inset-x-3 bottom-0 h-0.5 bg-brand-600" />
                 )}
               </button>
             ))}
           </div>
           <div className="space-y-3">
             {shownFloors.map((fl) => (
-              <div key={fl} className="flex items-start gap-3">
-                <div className="w-16 shrink-0 pt-2 text-xs font-medium text-zinc-500">
+              <div key={fl} className="flex flex-col gap-2 sm:flex-row sm:items-start sm:gap-3">
+                <div className="shrink-0 text-xs sm:w-16 font-medium text-zinc-500">
                   {ordinalFloor(fl, t, lang)}
                 </div>
-                <div className="grid flex-1 grid-cols-[repeat(auto-fill,minmax(6.25rem,1fr))] gap-2">
+                <div className="grid grid-cols-2 sm:flex-1 sm:grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2 border-t-2 border-zinc-300 pt-2">
                   {allRooms
                     .filter((r) => floorOf(r) === fl)
                     .map((room) => renderRoom(room))}
@@ -1157,14 +1111,12 @@ export default function Today() {
               </div>
             ))}
           </div>
-          <div className="mt-3 flex flex-wrap gap-2 text-xs text-zinc-500">
-            <Badge tone="green">{t("Clean")}</Badge>
-            <Badge tone="sky">{t("Inspected")}</Badge>
-            <Badge tone="amber">{t("Dirty")}</Badge>
-            <Badge tone="rose">{t("Out of Order")}</Badge>
-            <span className="inline-flex items-center gap-1">
-              <BedDouble className="size-3.5" aria-hidden /> {t("occupied")}
-            </span>
+          <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-500">
+            {[...hkStats, { label: t("Occupied"), dot: "bg-brand-700" }].map((s) => (
+              <span key={s.label} className="inline-flex items-center gap-1.5">
+                <span className={cn("size-2 rounded-full", s.dot)} aria-hidden /> {translate(s.label)}
+              </span>
+            ))}
           </div>
         </CardContent>
       </Card>
@@ -1223,19 +1175,8 @@ export default function Today() {
 
   return (
     <div data-keys="today">
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold text-zinc-900">
-            {t("Front Desk Overview")}
-          </h1>
-          <p className="mt-0.5 text-sm text-zinc-500">
-            {greeting}. {t("Here's what's happening today.")}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-sm font-medium tabular-nums text-zinc-600">
-            {prettyDate}
-          </div>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-lg font-semibold text-zinc-900 sm:text-xl">{prettyDate}</h1>
           <Button
             variant="outline"
             disabled={!layoutInfo}
@@ -1245,7 +1186,6 @@ export default function Today() {
             <SlidersHorizontal className="size-4" aria-hidden />
             {t("Customize")}
           </Button>
-        </div>
       </div>
 
       {error && (
@@ -1262,7 +1202,7 @@ export default function Today() {
         {left.length > 0 && (
           <div className={cn("min-w-0 space-y-4", right.length ? "lg:col-span-2" : "lg:col-span-5")}>
             {left.map((id) => (
-              <div key={id} className="min-w-0">
+              <div key={id} className="min-w-0 empty:hidden">
                 {widgets[id]}
               </div>
             ))}
@@ -1271,7 +1211,7 @@ export default function Today() {
         {right.length > 0 && (
           <div className={cn("min-w-0 space-y-4", left.length ? "lg:col-span-3" : "lg:col-span-5")}>
             {right.map((id) => (
-              <div key={id} className="min-w-0">
+              <div key={id} className="min-w-0 empty:hidden">
                 {widgets[id]}
               </div>
             ))}

@@ -5,4 +5,6 @@ from frappe.model.document import Document
 
 
 class BanquetServiceItem(Document):
-	pass
+	def validate(self):
+		from kamra.tax_split import clean_split
+		self.tax_split = clean_split(self.get("tax_split"), self.property)

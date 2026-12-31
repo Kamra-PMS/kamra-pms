@@ -103,6 +103,11 @@ does those.
 
 ## Cancel or change your plan
 
+To see your plan, price, trial end and autopay inside Kamra, a hotel admin
+opens **Settings → Plan and billing**. **Manage plan** there opens your
+account page. If you run Kamra on your own server there is no plan, so the
+page does not appear.
+
 - **Change plan or add an add-on:** on your account page, at
   [cloud.kamrapms.com/account](https://cloud.kamrapms.com/account).
 - **Stop the next payment:** on the same page. Your site stays on until the

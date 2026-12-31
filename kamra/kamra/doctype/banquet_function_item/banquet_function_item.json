@@ -28,6 +28,7 @@
   "rates_include_tax",
   "tax_exempt",
   "gst_rate",
+  "tax_split",
   "gst_amount",
   "total",
   "cost_amount",
@@ -169,6 +170,12 @@
    "fieldname": "gst_rate",
    "fieldtype": "Percent",
    "label": "GST %"
+  },
+  {
+   "fieldname": "tax_split",
+   "fieldtype": "Small Text",
+   "label": "Tax Split",
+   "read_only": 1
   },
   {
    "fieldname": "gst_amount",

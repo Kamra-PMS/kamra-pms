@@ -185,6 +185,26 @@ select:disabled {
   animation: fade-in 0.18s ease-out;
 }
 
+/* A page that takes a moment to load: shown only once it has taken a while. */
+@keyframes page-loading {
+  from {
+    opacity: 1;
+    transform: scaleX(0);
+  }
+  to {
+    opacity: 1;
+    transform: scaleX(0.9);
+  }
+}
+.page-loading {
+  opacity: 0;
+  transform-origin: left;
+  animation: page-loading 4s cubic-bezier(0.1, 0.7, 0.2, 1) 0.2s forwards;
+}
+[dir="rtl"] .page-loading {
+  transform-origin: right;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-sheet-in,
   .animate-fade-in {

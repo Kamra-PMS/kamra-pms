@@ -693,8 +693,6 @@ export interface PropertyRow {
   name: string
   property_name: string
   city: string | null
-  /** Settings → Property → Menu: show only the everyday pages (simpleItems). */
-  simple_menu?: boolean
 }
 
 export const myProperties = () =>
@@ -908,6 +906,7 @@ export interface BanquetMenu {
   rate_per_pax: number
   min_pax: number
   gst_rate: number
+  tax_split?: string | null
   rates_include_tax?: 0 | 1
   inclusions: string | null
   exclusions: string | null
@@ -920,6 +919,7 @@ export interface BanquetService {
   uom: string
   rate: number
   gst_rate: number
+  tax_split?: string | null
   rates_include_tax?: 0 | 1
   chargeable: 0 | 1
   is_alcohol: 0 | 1

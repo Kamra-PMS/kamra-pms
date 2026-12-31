@@ -14,7 +14,7 @@
     footer labels, which go through t(). Works from phone width up: the
     header scrolls sideways rather than wrapping into a wall of pills. */
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { ArrowLeft, Check, Minus, TriangleAlert } from "lucide-react"
 import { useT, t as translate } from "../lib/i18n"
 import { cn } from "../lib/utils"
@@ -171,6 +171,10 @@ export function StepFlowFooter(props: {
   ask?: { title: string; text?: string }
 }) {
   const { t } = useT()
+  const label = props.continueLabel ?? t("Continue")
+  // "Continue" becomes "Check out" in the same place: the second half of a
+  // double-click, or Enter held down, must not press what was not read yet
+  const pressed = useRef(label)
   return (
     <div className="flex w-full flex-col gap-2">
       {props.error ? (
@@ -197,9 +201,15 @@ export function StepFlowFooter(props: {
             </Button>
           )}
           {props.onContinue && (
-            <Button className={BIG} disabled={props.busy || props.continueDisabled} onClick={props.onContinue}
-              data-key="main" data-ask={props.ask?.title} data-ask-text={props.ask?.text}>
-              {props.continueLabel ?? t("Continue")}
+            <Button className={BIG} disabled={props.busy || props.continueDisabled}
+              data-key="main" data-ask={props.ask?.title} data-ask-text={props.ask?.text}
+              onKeyDown={(e) => { if (e.repeat) e.preventDefault() }}
+              onClick={(e) => {
+                if (e.detail > 1 && pressed.current !== label) return
+                pressed.current = label
+                props.onContinue?.()
+              }}>
+              {label}
             </Button>
           )}
         </div>

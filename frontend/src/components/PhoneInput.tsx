@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useT } from "../lib/i18n"
 import { PHONE_DIAL_CODES, dialForCountry, isMaskedContact, isPhoneComplete, joinPhone, phoneLengthForDial, splitPhone } from "../lib/phone"
 
@@ -21,6 +21,13 @@ export default function PhoneInput(props: {
     : (selection.country === props.country && selection.dial) || dialForCountry(props.country)
   const local = stored.local
   const { min, max } = phoneLengthForDial(dial)
+  const waiting = useRef(false)
+  useEffect(() => {
+    if (!waiting.current || !dial || !/^\d/.test(props.value)) return
+    waiting.current = false
+    props.onChange(joinPhone(dial, local))
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the code becomes known
+  }, [dial])
   const invalid = !!props.value.trim() && !isPhoneComplete(props.value, props.country)
   const outsideRange = local.length < min || local.length > max
   if (isMaskedContact(props.value)) {
@@ -44,8 +51,10 @@ export default function PhoneInput(props: {
       props.onChange(pasted.dial ? joinPhone(pasted.dial, pasted.local) : raw)
     } else {
       setSelection({ country: props.country, dial })
-      const digits = joinPhone("", raw)
-      props.onChange(dial ? joinPhone(dial, raw) : digits ? `+${digits}` : "")
+      // No code known yet (the hotel is still loading): keep the bare digits.
+      // A "+" here would read an Indian 99641… as +996 (Kyrgyzstan).
+      waiting.current = !dial
+      props.onChange(joinPhone(dial, raw))
     }
   }
   return (
@@ -65,8 +74,10 @@ export default function PhoneInput(props: {
           aria-invalid={invalid && !dial}
           title={t("Country calling code")}
           autoComplete="tel-country-code"
-          // ponytail: field-sizing fits "+91"; the w-24 fallback covers browsers without it
-          className="w-24 shrink-0 bg-transparent py-2.5 [field-sizing:content] text-base text-zinc-600 focus:outline-none"
+          // as wide as the code itself, in every browser: a fixed width cut the number's last digits
+          className="shrink-0 bg-transparent py-2.5 text-base tabular-nums text-zinc-600 focus:outline-none"
+          // inline: index.css gives every select 2.25rem for an arrow, more than the code itself
+          style={{ width: dial ? `calc(${dial.length + 1}ch + 1.1rem)` : "5rem", paddingInlineEnd: "1rem", backgroundPosition: "right center", backgroundSize: "0.8rem" }}
           value={dial}
           onChange={(e) => {
             const nextDial = e.target.value
@@ -93,7 +104,7 @@ export default function PhoneInput(props: {
           placeholder={props.placeholder ? t(props.placeholder) : dial === "91" ? "91488 69914" : t("Mobile number")}
         />
         {/* narrow boxes (check-in, booker) drop the counter; the hint below still gives the length */}
-        <span className="hidden shrink-0 pr-3.5 text-xs tabular-nums text-zinc-400 @[16rem]:inline">
+        <span className="hidden shrink-0 pr-3.5 text-xs tabular-nums text-zinc-400 @[17rem]:inline">
           {local.length}/{max}
         </span>
       </div>

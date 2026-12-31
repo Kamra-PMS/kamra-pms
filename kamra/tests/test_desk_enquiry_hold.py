@@ -9,7 +9,7 @@ from unittest.mock import patch
 import frappe
 from frappe.utils import add_to_date, get_datetime, now_datetime
 
-from kamra import api
+from kamra import api, enquiries
 from kamra.reservation_state import expire_holds
 from kamra.settings import clear_cache, get_setting
 from kamra.tests.audit_fixtures import (
@@ -121,3 +121,15 @@ class TestDeskEnquiryHold(AuditTestCase):
 		r = self.res(name)
 		self.assertEqual((r.status, float(r.amount_after_tax)), ("Confirmed", now))
 		self.assertEqual(r.night_rates[0].rate, 1500)
+
+	def test_a_hold_shows_in_the_enquiries_list(self):
+		name = self.hold(hold_hours=3)["reservation"]
+		for status in ("Open", "On hold", "all"):
+			row = next(r for r in enquiries.list_enquiries(PROP_A, status) if r.name == name)
+			self.assertEqual((row.status, row.room_number, row.phone),
+			                 ("On hold", "101", "+91 90000 60001"))
+			self.assertAlmostEqual(row.hold_seconds_left, 3 * 3600, delta=120)
+		self.assertEqual(enquiries.list_enquiries(PROP_A, "Dropped"), [])
+
+		api.confirm_pending_reservation(name)
+		self.assertEqual(enquiries.list_enquiries(PROP_A, "all"), [])

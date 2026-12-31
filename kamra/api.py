@@ -2626,6 +2626,15 @@ def add_folio_payment(folio: str, mode: str, amount: float,
 	if kind in ("Advance", "Security Deposit"):
 		from kamra.webhooks import emit_payment
 		emit_payment("deposit.received", doc, pay)
+	if kind == "Advance" and float(amount) > 0:
+		# money ahead of the bill: some countries invoice it now
+		from kamra import localization as loc
+		loc.emit_fiscal_event(
+			loc.pack_for(doc.property), "advance_received", "Folio", doc.name,
+			property=doc.property, reference=pay.name, department="Front Office",
+			amount=float(amount), mode=mode, reservation=doc.reservation,
+			reservation_status=doc.reservation and frappe.db.get_value(
+				"Reservation", doc.reservation, "status"))
 	if kind == "Advance" and doc.reservation and frappe.db.get_value(
 			"Reservation", doc.reservation, "status") == "Checked In":
 		# an advance taken from a guest already in house pays the stay
@@ -2920,6 +2929,8 @@ def _refund_folio_payment(folio: str, amount: float, mode: str, reason: str,
 		frappe.db.set_value(
 			"Reservation", doc.reservation, "advance_paid",
 			max(0.0, round(paid - float(amount), calc_digits(doc.property))))
+	if release_advance or ledger != "Deposit":  # not a security deposit
+		_tell_pack_refunded(doc, pay, refund_of)
 	if ledger != "Deposit":  # a deposit refund logs itself (kamra.deposit)
 		from kamra.localization import money_text
 		from kamra.savings import log_action
@@ -2990,6 +3001,17 @@ def payment_void_approvers(folio: str):
 	        "has_pin": bool(frappe.db.exists(
 	            "Cashier PIN", {"name": frappe.session.user, "must_reset": 0})),
 	        "approvers": supervisors_for(prop, APPROVE)}
+
+
+def _tell_pack_refunded(doc, row, refund_of: str | None) -> None:
+	"""Money went back on an open folio: a country that invoiced it when it
+	came in has a credit note to issue."""
+	from kamra import localization as loc
+	loc.emit_fiscal_event(
+		loc.pack_for(doc.property), "payment_refunded", "Folio", doc.name,
+		property=doc.property, reference=row.name, department="Front Office",
+		amount=-float(row.amount), mode=row.mode, refund_of=refund_of,
+		reason=row.reference)
 
 
 @frappe.whitelist(methods=["POST"])
@@ -3068,6 +3090,7 @@ def void_folio_payment(folio: str, payment_row: str, reason: str = "",
 		paid = float(frappe.db.get_value("Reservation", doc.reservation, "advance_paid") or 0)
 		frappe.db.set_value("Reservation", doc.reservation, "advance_paid",
 		                    max(0.0, round(paid - amount, calc_digits(doc.property))))
+	_tell_pack_refunded(doc, row, pay.name)
 	# an overseas card's surcharge goes with its payment
 	from kamra.card_surcharge import void_with_payment
 	if void_with_payment(doc.name, pay.name, why):
@@ -3308,17 +3331,23 @@ def correct_folio_charge(folio: str, charge_row: str, reason: str = "",
 	if is_alcohol and doc.folio_type in ("Company", "Group"):
 		frappe.throw(_("Alcohol cannot be billed to a company folio."))
 	rate_in = float(orig.gst_rate or 0) if gst_rate in (None, "") else float(gst_rate)
-	_check_charge_amount_and_tax(doc.property, new_amount, rate_in)
-	new_rate = _resolve_charge_gst(doc.property, new_type, new_desc,
-	                               is_alcohol, rate_in)
-	if (new_type, new_desc, round(new_amount, digits), new_rate) == (
+	# a line split across rates stays split unless its type or tax is changed
+	from kamra.tax_split import effective_rate, line_split
+	parts = line_split({"tax_split": orig.get("tax_split")})
+	split = orig.tax_split if parts and new_type == orig.charge_type \
+		and abs(rate_in - float(orig.gst_rate or 0)) < 0.001 else None
+	_check_charge_amount_and_tax(doc.property, new_amount,
+	                             float(parts[0]["rate"]) if split else rate_in)
+	new_rate = float(effective_rate(parts)) if split else _resolve_charge_gst(
+		doc.property, new_type, new_desc, is_alcohol, rate_in)
+	if (new_type, new_desc, round(new_amount, digits), round(new_rate, 6)) == (
 			orig.charge_type, orig.description, round(float(orig.amount), digits),
-			float(orig.gst_rate or 0)):
+			round(float(orig.gst_rate or 0), 6)):
 		frappe.throw(_("Nothing to correct: the line already has these values."))
 	# an extra's levy follows a changed amount, tax or type, not a rewording
 	levies = []
-	if (new_type, round(new_amount, 6), new_rate) != (
-			orig.charge_type, round(float(orig.amount), 6), float(orig.gst_rate or 0)):
+	if (new_type, round(new_amount, 6), round(new_rate, 6)) != (
+			orig.charge_type, round(float(orig.amount), 6), round(float(orig.gst_rate or 0), 6)):
 		from kamra.folio import levy_partners
 		levies = levy_partners(doc, orig)
 	from kamra.business_date import get_business_date
@@ -3336,11 +3365,12 @@ def correct_folio_charge(folio: str, charge_row: str, reason: str = "",
 		"transaction_code": orig.transaction_code, "gl_code": orig.gl_code,
 		"description": f"Reversal: {orig.description}"[:140],
 		"rate": -float(orig.amount), "amount": -float(orig.amount),
-		"gst_rate": float(orig.gst_rate or 0),
+		"gst_rate": float(orig.gst_rate or 0), "tax_split": orig.get("tax_split"),
 	})
 	doc.append("charges", {
 		**common, "charge_type": new_type, "description": new_desc,
 		"rate": new_amount, "amount": new_amount, "gst_rate": new_rate,
+		"tax_split": split,
 		"levy_link": link,
 	})
 	from kamra.folio import _recalculate
@@ -4888,6 +4918,7 @@ def folio_invoice(folio: str):
 	split = loc.tax_split(pack, prop, buyer_tax_id)
 
 	# per-line service codes + a summary of what was actually bought
+	from kamra.tax_split import line_split, split_parts
 	lines, by_rate, by_head = [], {}, {}
 	for c in doc.charges:
 		code = loc.service_code_for(pack, prop, c.charge_type)
@@ -4905,11 +4936,20 @@ def folio_invoice(folio: str):
 			"reservation": c.get("reservation"),
 			"stay_date": str(c.stay_date) if c.get("stay_date") else None,
 			"extra_bed": int(c.get("extra_bed") or 0),
+			"tax_split": c.get("tax_split"),
+			"tax_exempted_rate": c.get("tax_exempted_rate"),
 		})
-		key = float(c.gst_rate or 0)
-		slot = by_rate.setdefault(key, {"taxable": 0.0, "tax": 0.0})
-		slot["taxable"] += float(c.amount or 0)
-		slot["tax"] += float(c.gst_amount or 0)
+		parts = line_split(c)
+		if parts:
+			for rate, taxable, tax in split_parts(c.amount or 0, parts):
+				slot = by_rate.setdefault(float(rate), {"taxable": 0.0, "tax": 0.0})
+				slot["taxable"] += float(taxable)
+				slot["tax"] += float(tax)
+		else:
+			key = float(c.gst_rate or 0)
+			slot = by_rate.setdefault(key, {"taxable": 0.0, "tax": 0.0})
+			slot["taxable"] += float(c.amount or 0)
+			slot["tax"] += float(c.gst_amount or 0)
 		# the guest's bill calls an allowance what it is to them: a discount
 		head_name = "Discount" if c.charge_type == "Allowance" else (c.charge_type or "Other")
 		if c.get("extra_bed") and c.charge_type == "Room":
@@ -5855,16 +5895,12 @@ def _property_scope():
 def my_properties():
 	"""Properties the current user may work with. frappe.get_list applies
 	User Permissions, so a property-restricted user sees only theirs."""
-	from kamra.settings import get_setting
-	rows = frappe.get_list(
+	return frappe.get_list(
 		"Property",
 		filters={"disabled": 0},
 		fields=["name", "property_name", "city"],
 		order_by="property_name asc",
 	)
-	for r in rows:
-		r["simple_menu"] = bool(get_setting(r["name"], "simple_menu"))
-	return rows
 
 
 def _stay_balances(names: list) -> dict:

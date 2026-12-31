@@ -55,3 +55,4 @@ kamra.patches.v50.night_auditor_booking_secrets
 kamra.patches.v50.scrub_companion_history
 kamra.patches.v49.activity_log_rows_find_their_property
 kamra.patches.v50.seed_booking_sources
+kamra.patches.v50.split_german_meal_nights

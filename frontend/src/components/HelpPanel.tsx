@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react"
+import { useLocation } from "react-router-dom"
 import { HelpCircle, Loader2, Send, X } from "lucide-react"
 
 import { call, getCurrentProperty, postRaw } from "../lib/api"
@@ -22,9 +23,10 @@ const SUGGESTIONS = [
   "Where do I manage users?",
 ]
 
-export default function HelpPanel() {
+export default function HelpPanel({ onReady }: { onReady?: (on: boolean | undefined) => void }) {
   useUILanguage()
-  const [enabled, setEnabled] = useState(false)
+  const [enabled, setEnabled] = useState<boolean | undefined>(undefined)
+  const page = useLocation().pathname
   const [open, setOpen] = useState(false)
   const [msgs, setMsgs] = useState<Msg[]>([])
   const [input, setInput] = useState("")
@@ -33,11 +35,20 @@ export default function HelpPanel() {
   const endRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
+    if (enabled) return // asked again on the next page until a key is connected
     call<{ enabled: boolean }>("kamra.assistant.assistant_status", {
       property: getCurrentProperty(),
     })
       .then((s) => setEnabled(s.enabled))
-      .catch(() => setEnabled(false))
+      .catch(() => setEnabled(undefined))
+  }, [page, enabled])
+
+  // on a phone the menu opens help, so no button floats over the page
+  useEffect(() => { onReady?.(enabled) }, [enabled, onReady])
+  useEffect(() => {
+    const show = () => setOpen(true)
+    window.addEventListener("kamra:open-help", show)
+    return () => window.removeEventListener("kamra:open-help", show)
   }, [])
 
   useEffect(() => {
@@ -108,17 +119,21 @@ export default function HelpPanel() {
       <button
         aria-label={translate("Open help")}
         onClick={() => setOpen((o) => !o)}
-        className="fixed bottom-5 right-5 z-40 flex size-12 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-600 shadow-lg hover:text-brand-700 print:hidden"
+        className="fixed bottom-5 end-5 z-40 hidden size-12 sm:flex items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-600 shadow-lg hover:text-brand-700 print:hidden"
       >
         {open ? <X className="size-5" /> : <HelpCircle className="size-5" />}
       </button>
 
       {open && (
-        <div className="fixed bottom-20 right-5 z-40 flex h-[520px] w-[360px] max-w-[calc(100vw-2.5rem)] flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl print:hidden">
+        <div className="fixed bottom-20 end-4 sm:end-5 z-40 flex h-[min(520px,calc(100dvh-10rem))] w-[360px] max-w-[calc(100vw-2.5rem)] flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl print:hidden">
           <div className="flex items-center gap-2 border-b border-zinc-100 px-4 py-3">
             <HelpCircle className="size-4 text-brand-600" />
             <span className="text-sm font-semibold">{translate("How-to help")}</span>
-            <span className="ml-auto text-[10px] uppercase tracking-wider text-zinc-400">{translate("explains, doesn't act")}</span>
+            <span className="ms-auto text-xs text-zinc-500">{translate("explains, doesn't act")}</span>
+            <button type="button" aria-label={translate("Close")} onClick={() => setOpen(false)}
+              className="-me-2 grid size-9 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-100 sm:hidden">
+              <X className="size-4" aria-hidden />
+            </button>
           </div>
 
           <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3">

@@ -220,6 +220,8 @@ export const TIMEZONES = [
 const ZATCA_SPECS: Spec[] = [
   { field: "enabled", label: "Generate e-invoices", type: "check",
     hint: "QR code, UBL XML and hash chain on every invoice, credit note and paid outlet bill." },
+  { field: "invoice_advances", label: "Invoice advances", type: "check",
+    hint: "Makes a tax invoice when an advance on a room or a function is received, and takes it off the final invoice. Ask your accountant before you turn it on." },
   { field: "seller_name", label: "Seller name (as registered)" },
   { field: "vat_number", label: "VAT registration number", hint: "15 digits, starts and ends with 3." },
   { field: "cr_number", label: "Commercial Registration (CRN)" },
@@ -1052,7 +1054,7 @@ export function LaundryRatesCard({ property }: { property: string }) {
         ) : (
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-xs uppercase tracking-wide text-zinc-400">
+              <tr className="text-start text-xs text-zinc-500">
                 <th className="py-1.5">{translateUI("Item")}</th><th>{translateUI("Service")}</th>
                 <th className="text-right">{translateUI("Rate")}</th><th className="text-right">{translateUI("Express")}</th><th />
               </tr>
@@ -1189,7 +1191,7 @@ export function HurdleRatesCard({ property }: { property: string }) {
         ) : (
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-xs uppercase tracking-wide text-zinc-400">
+              <tr className="text-start text-xs text-zinc-500">
                 <th className="py-1.5">{translateUI("When occupancy ≥")}</th>
                 <th>{translateUI("Room type")}</th>
                 <th className="text-right">{translateUI("Premium")}</th>
@@ -1271,7 +1273,7 @@ function DemandSimulator({ property, roomTypes }: {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-xs uppercase tracking-wide text-zinc-400">
+              <tr className="text-start text-xs text-zinc-500">
                 <th className="py-1.5">{translateUI("Date")}</th>
                 <th className="text-right">{translateUI("Before tiers")}</th>
                 {sim.levels.map((l) => <th key={l} className="text-right">{translateUI("At {n}%", { n: String(l) })}</th>)}
@@ -1662,7 +1664,7 @@ export function NightAuditScheduleCard({ property }: { property: string }) {
           </div>
           <Link
             to={`/end-of-day/${encodeURIComponent(property)}`}
-            className="shrink-0 rounded-lg border border-zinc-300 px-3 py-1.5 text-sm font-medium text-zinc-700 hover:border-brand-300 hover:text-brand-700"
+            className="shrink-0 rounded-lg border border-zinc-300 px-3 py-1.5 text-sm font-medium text-zinc-700 hover:border-brand-600 hover:text-brand-700"
           >
             {t("Run night audit now")}
           </Link>

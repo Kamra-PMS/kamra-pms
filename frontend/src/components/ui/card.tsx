@@ -32,7 +32,7 @@ export function CardTitle({
   return (
     <h2
       className={cn(
-        "text-sm font-semibold tracking-wide text-zinc-700",
+        "text-sm font-semibold text-zinc-900",
         className,
       )}
       {...props}
