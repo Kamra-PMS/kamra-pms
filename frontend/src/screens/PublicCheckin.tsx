@@ -7,7 +7,8 @@ import { Button } from "../components/ui/button"
 import { SignaturePad } from "../components/SignaturePad"
 import { IdDocumentField } from "../components/IdDocumentField"
 import NationalityList from "../components/NationalityList"
-import { NATIONALITIES, normalizeNationality } from "../lib/nationalities"
+import { NATIONALITIES, isForeign, normalizeNationality } from "../lib/nationalities"
+import ForeignFormFields, { type ForeignField } from "../components/ForeignFormFields"
 import { GuestLaundryCard } from "./laundry/GuestLaundryCard"
 import { GuestSelfServiceCard } from "./GuestSelfServiceCard"
 import { adoptUiLocale } from "../lib/money"
@@ -129,6 +130,15 @@ interface Info {
   default_nationality?: string
   /** the property asks every person for the full details (#1056) */
   full_details?: boolean
+  /** asked only of a foreign guest (India: Form III); null when not asked */
+  foreign_form?: {
+    required: boolean
+    home_nationality: string[]
+    visa_types: string[]
+    visa_section: string
+    visa_number_label: string
+    fields: ForeignField[]
+  } | null
   /** how many people besides the guest this booking is for */
   max_others?: number
   /** below this age a person does not sign */
@@ -238,6 +248,8 @@ export default function PublicCheckin() {
     gender: "", date_of_birth: "", postcode: "", country: "",
   })
   const [signature, setSignature] = useState("")
+  // visa and travel answers a foreign guest gives for the country's report
+  const [travel, setTravel] = useState<Record<string, string>>({})
   const [addrImage, setAddrImage] = useState("") // data-URL of the address proof
   const [consent, setConsent] = useState(false)
   const [idUploaded, setIdUploaded] = useState(false)
@@ -275,6 +287,13 @@ export default function PublicCheckin() {
   }, [token])
 
   const full = !!info?.full_details
+  const foreignForm = info?.foreign_form && isForeign(form.nationality, info.foreign_form.home_nationality)
+    ? info.foreign_form : null
+  const travelMissing = !foreignForm?.required ? [] : [
+    !filled(travel.visa_type ?? "") ? t("Visa type") : null,
+    !filled(travel.visa_number ?? "") ? t(foreignForm.visa_number_label) : null,
+    ...foreignForm.fields.map((f) => (f.required && !filled(travel[f.key] ?? "") ? t(f.label) : null)),
+  ].filter((x): x is string => !!x)
   const arrival = info?.stay.check_in_date
   const isAdult = (o: Companion) => {
     // a desk date of birth stays on the server: use the arrival-day adult flag
@@ -346,6 +365,7 @@ export default function PublicCheckin() {
         token, ...form, nationality: normalizeNationality(form.nationality),
         signature, consent: consent ? 1 : 0,
         address_image: addrImage || "",
+        foreign_details: foreignForm ? JSON.stringify(travel) : "",
         occupants: JSON.stringify(
           others.filter((o) => (full ? `${o.first_name}${o.last_name}` : o.full_name).trim()).map((o) => ({
             row: o.row, full_name: o.full_name.trim(), age: o.age,
@@ -498,6 +518,34 @@ export default function PublicCheckin() {
                 <NationalityList id="guest-nationalities" />
               </label>
             </div>
+            {foreignForm && (
+              <div className="space-y-3 rounded-lg border border-zinc-200 p-3">
+                <div>
+                  <span className="block text-sm font-medium text-zinc-600">{t("Visa and travel")}</span>
+                  <p className="text-xs text-zinc-500">
+                    {foreignForm.required
+                      ? t("The hotel must report every foreign guest's stay to the immigration authorities.")
+                      : t("The hotel must report every foreign guest's stay to the immigration authorities. You can also give these at the desk.")}
+                  </p>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <ForeignFormFields
+                    fields={[
+                      { key: "visa_type", label: "Visa type", required: true, options: foreignForm.visa_types },
+                      { key: "visa_number", label: foreignForm.visa_number_label, required: true },
+                      ...foreignForm.fields,
+                    ]}
+                    values={travel} markRequired={foreignForm.required}
+                    inputCls={inputCls} labelCls="mb-1.5 block text-sm font-medium text-zinc-600"
+                    onChange={(k, v) => setTravel((a) => ({ ...a, [k]: v }))} />
+                </div>
+                {travelMissing.length > 0 && (
+                  <p className="text-xs text-amber-800">
+                    {t("Still needed: {fields}", { fields: travelMissing.join(", ") })}
+                  </p>
+                )}
+              </div>
+            )}
             {full && (
               <div className="grid grid-cols-2 gap-3">
                 <label className="block">
@@ -751,7 +799,7 @@ export default function PublicCheckin() {
             )}
             <Button
               className="w-full justify-center py-2.5 text-base"
-              disabled={busy || !form.id_number || !signature || !consent || unsigned || (full && !detailsReady)}
+              disabled={busy || !form.id_number || !signature || !consent || unsigned || travelMissing.length > 0 || (full && !detailsReady)}
               onClick={submit}
             >
               {busy ? t("Saving…") : t("Sign & complete check-in")}

@@ -9,7 +9,7 @@ import { call, newIdempotencyKey } from "../lib/api"
 import { serverError } from "../lib/resource"
 import { useCashierAuth } from "../lib/cashierAuth"
 import { cur, useLocale, fmtAmount, moneyStep } from "../lib/money"
-import { useT, t as translate } from "../lib/i18n"
+import { useT, t as translate, uiDateLocale } from "../lib/i18n"
 import { Button } from "./ui/button"
 import { CardNetworkPicker } from "./CardNetworkPicker"
 import { cardArgs, cardProblem, isCard } from "../lib/cardNetwork"
@@ -24,6 +24,8 @@ export interface DepositState {
   link_url: string | null
   link_amount: number | null
   can_take: boolean
+  /** automatic payment requests the guest was sent (Settings, Payment requests) */
+  requested?: { event: string; on: string }[]
 }
 
 const fmt = (n: number) =>
@@ -182,6 +184,17 @@ export default function DepositPanel(props: {
       <p className="mt-2 text-xs text-zinc-400">
         {t("Carried to the guest folio - at check-in it counts against the bill.")}
       </p>
+
+      {(deposit.requested ?? []).map((r) => {
+        const date = new Date(r.on + "T00:00:00").toLocaleDateString(uiDateLocale(undefined), { day: "numeric", month: "short" })
+        return (
+          <p key={r.event} className="mt-2 text-xs text-zinc-500">
+            {r.event === "Payment reminder"
+              ? t("Reminder sent to the guest on {date}", { date })
+              : t("Payment requested from the guest on {date}", { date })}
+          </p>
+        )
+      })}
 
       {deposit.link_url && !link && (
         <p className="mt-2 flex items-center gap-1.5 truncate text-xs text-zinc-500">

@@ -102,6 +102,20 @@ import {
   UtensilsCrossed,
   Wallet,
   Wifi,
+  BadgePercent,
+  BookMarked,
+  Building,
+  CalendarHeart,
+  FileCheck,
+  Gift,
+  Handshake,
+  LayoutGrid,
+  Library,
+  PanelsTopLeft,
+  Rocket,
+  Server,
+  Vault,
+  Wrench,
   Settings as SettingsIcon,
 } from "lucide-react"
 import { useEffect, useState } from "react"
@@ -149,6 +163,25 @@ export interface AppDef {
   /** Shown even when the property's module list does not name this app.
    *  Unit owners are not a module a hotel turns off. */
   always?: boolean
+}
+
+/** The icon of each folding group of a module's pages (AppNavItem.group). */
+export const GROUP_ICONS: Record<string, AppNavItem["icon"]> = {
+  "Room views": LayoutGrid,
+  "Groups and activities": CalendarHeart,
+  "Several properties": Building,
+  "Menu and stock": BookMarked,
+  Setup: Wrench,
+  Rates: BadgePercent,
+  Offers: Gift,
+  "Channels and partners": Handshake,
+  Cashier: Vault,
+  "Bills and audit": FileCheck,
+  Books: Library,
+  "Booking page": PanelsTopLeft,
+  "Rooms and floors": Building,
+  "Getting started": Rocket,
+  System: Server,
 }
 
 const DESK = import.meta.env.PROD ? "" : "http://localhost:8000"
@@ -404,7 +437,7 @@ export const APPS: AppDef[] = [
     ],
     items: [
       // Cashier
-      { to: "/cashier", label: "My Till", icon: Wallet, group: "Cashier" },
+      { to: "/cashier", label: "My Till", icon: Wallet, group: "Cashier", end: true },
       { to: "/cashier/board", label: "All Tills", icon: Store, group: "Cashier" },
       { to: "/cashier/sessions", label: "Sessions", icon: Timer, group: "Cashier" },
       { to: "/cashier/petty-cash", label: "Petty Cash", icon: Banknote, group: "Cashier" },
@@ -600,6 +633,21 @@ export function itemVisible(item: AppNavItem, roles: string[], can: Can = null):
   if (item.perm) return hasPerm(can, roles, item.perm[0], item.perm[1], item.roles)
   return !item.roles || item.roles.some((r) => roles.includes(r))
 }
+
+/** What the menu keeps in Simple mode (Settings, Property), besides the
+ *  everyday pages. It only shortens the menu: search and All modules still
+ *  open the rest, and who may open a page does not change. */
+const SIMPLE_PAGES = [
+  "/enquiries", "/room-board", "/housekeeping", "/kamra/hk", "/lost-found",
+  "/pos", "/kitchen", "/menu-items",
+  "/rate-calendar", "/rate-plans", "/meal-plans", "/channel-manager",
+  "/cashier", "/accounting-export",
+  "/booking-settings/links", "/booking-settings/payments", "/booking-settings/policies",
+  "/booking-settings/profile", "/booking-settings/photos", "/ical-sync",
+  "/settings/general", "/settings/staff", "/room-types", "/rooms", "/finish-setup",
+]
+export const inSimple = (item: AppNavItem) =>
+  SIMPLE_PAGES.includes(item.to ?? item.href ?? "") || EVERYDAY.desk.includes(item.to ?? "")
 
 /** The main menu by department, in the order the day uses the pages. */
 const EVERYDAY = {

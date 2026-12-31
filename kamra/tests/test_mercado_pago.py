@@ -12,7 +12,7 @@ from frappe.utils import add_days, nowdate
 
 from kamra import payments
 from kamra.folio import open_folio
-from kamra.localization import mercado_pago
+from kamra.localization.gateways import mercado_pago
 from kamra.tests.audit_fixtures import (PROP_A, PROP_B, AuditTestCase, make_guest, make_property,
                                         make_reservation, make_room_type)
 

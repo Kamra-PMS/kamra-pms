@@ -1513,9 +1513,9 @@ def normalize_night_prices(night_prices, check_in_date, check_out_date) -> dict:
 			frappe.throw(_("night_prices must be a list of {date, price}."))
 	if not isinstance(night_prices, (list, tuple)):
 		frappe.throw(_("night_prices must be a list of {date, price}."))
-	if date_diff(check_out_date, check_in_date) < 1:
-		frappe.throw(_("Nightly prices need an overnight stay; a day-use stay is priced by its time slot."))
-	first, last = getdate(check_in_date), getdate(check_out_date)
+	# a day-use stay is billed as one night, on its date
+	first = getdate(check_in_date)
+	last = max(getdate(check_out_date), getdate(add_days(first, 1)))
 	out: dict = {}
 	for row in night_prices:
 		if not isinstance(row, dict) or set(row) != {"date", "price"}:

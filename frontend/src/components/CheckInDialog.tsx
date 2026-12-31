@@ -27,7 +27,8 @@ import { IdDocumentField } from "./IdDocumentField"
 import CheckInGuests, { type GuestOccupant } from "./CheckInGuests"
 import NationalityList from "./NationalityList"
 import OtaAccountOffer, { type OtaOffer } from "./OtaAccountOffer"
-import { normalizeNationality } from "../lib/nationalities"
+import { isForeign, normalizeNationality } from "../lib/nationalities"
+import ForeignFormFields, { type ForeignField } from "./ForeignFormFields"
 import type { IdRead } from "./IdScan"
 import { SignaturePad } from "./SignaturePad"
 import DepositPanel, { type DepositState } from "./DepositPanel"
@@ -72,6 +73,13 @@ interface Room {
 }
 
 interface Flow {
+  /** the country's report on foreign guests (India: Form III), or null */
+  foreign_form: {
+    title: string
+    subtitle: string
+    fields: ForeignField[]
+    answers: Record<string, string>
+  } | null
   reservation: {
     name: string
     status: string
@@ -256,15 +264,6 @@ const BUILT_IN: Record<string, { title: string; instruction: string }> = {
   },
 }
 
-/** Not the property country's own nationality ("Indian" / "IND"); blank is not foreign.
- *  An empty home list (generic pack / no country) never marks anyone foreign.
- *  Both sides are tidied first, so "india" typed at the desk is home, not foreign. */
-function isForeign(nationality: string, home: string[]): boolean {
-  const n = normalizeNationality(nationality).toLowerCase()
-  if (!n || home.length === 0) return false
-  return !home.some((h) => normalizeNationality(h).toLowerCase() === n)
-}
-
 const PAYER_LABEL: Record<string, string> = {
   "OTA prepaid": translate("OTA has paid the room"),
   "OTA, guest pays here": translate("OTA booking, guest pays here"),
@@ -369,6 +368,7 @@ export default function CheckInDialog(props: {
     phone: "", email: "", nationality: "", id_type: "", id_number: "",
     visa_type: "", visa_number: "", visa_expiry_date: "",
   })
+  const [travel, setTravel] = useState<Record<string, string>>({})
   const [detailsDirty, setDetailsDirty] = useState(false)
   // what an ID scan read beyond the form's fields; saved with the details
   const [scanned, setScanned] = useState<IdRead | null>(null)
@@ -424,6 +424,7 @@ export default function CheckInDialog(props: {
         visa_number: f.guest.visa_number ?? "",
         visa_expiry_date: f.guest.visa_expiry_date ?? "",
       })
+      setTravel(f.foreign_form?.answers ?? {})
       setPayer((f.records.billing_check as { payer?: string } | undefined)?.payer ?? f.billing.payer)
       setKeyCount(f.keys.count || Math.max(1, Math.min(f.reservation.adults || 1, 4)))
       setKeyCards(f.keys.cards || "")
@@ -528,6 +529,7 @@ export default function CheckInDialog(props: {
       visa_type: details.visa_type,
       visa_number: details.visa_number,
       visa_expiry_date: details.visa_expiry_date || undefined,
+      foreign_details: flow?.foreign_form && foreign ? travel : undefined,
     }, false)
     if (f) {
       setDetailsDirty(false)
@@ -653,6 +655,8 @@ export default function CheckInDialog(props: {
   }
 
   const r = flow?.reservation
+  const foreign = !!flow &&
+    (isForeign(details.nationality, flow.guest.home_nationality) || !!flow.guest.visa_type)
   const title = r ? t("Check in {name}", { name: r.guest_name }) : t("Check in")
   const description = r
     ? `${flow?.room.room_type_name ?? ""} · ${r.check_in_date} → ${r.check_out_date} · ${tn(r.adults, "{n} adult", "{n} adults")}${r.children ? ` + ${r.children}` : ""}`
@@ -675,6 +679,16 @@ export default function CheckInDialog(props: {
             >
               <Printer className="size-4" aria-hidden /> {t("Print registration card")}
             </a>
+            {foreign && flow.foreign_form && (
+              <a
+                href={toFullPath(`/foreign-guest-form/${flow.reservation.name}`)}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-4 py-2.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
+              >
+                <Printer className="size-4" aria-hidden /> {t(flow.foreign_form.title)}
+              </a>
+            )}
             <Button className="ms-auto px-6 py-2.5 text-base" onClick={props.onDone}>
               {t("Done")}
             </Button>
@@ -938,7 +952,7 @@ export default function CheckInDialog(props: {
                 label={t("Photograph the guest's ID")}
                 camera
               />
-              {(isForeign(details.nationality, flow.guest.home_nationality) || !!flow.guest.visa_type) && (
+              {foreign && (
                 <div className="space-y-3 rounded-xl border border-zinc-200 bg-white p-4">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
@@ -1017,6 +1031,22 @@ export default function CheckInDialog(props: {
                       onUploaded={load}
                       label={t(flow.vocabulary.visa_photo_label)}
                     />
+                  )}
+                  {flow.foreign_form && (
+                    <div className="space-y-3 border-t border-zinc-100 pt-3">
+                      <p className="text-xs text-zinc-500">
+                        <span className="font-semibold text-zinc-700">{t(flow.foreign_form.title)}</span>
+                        {" · "}{t(flow.foreign_form.subtitle)}
+                      </p>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <ForeignFormFields fields={flow.foreign_form.fields} values={travel} markRequired
+                          inputCls={inputCls} labelCls="mb-1 block text-xs font-medium text-zinc-500"
+                          onChange={(k, v) => {
+                            setTravel((a) => ({ ...a, [k]: v }))
+                            setDetailsDirty(true)
+                          }} />
+                      </div>
+                    </div>
                   )}
                 </div>
               )}

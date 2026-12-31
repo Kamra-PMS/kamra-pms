@@ -13,6 +13,9 @@ sell it. Instead:
   (`mark_enquiry_booked`) or drops it (`drop_enquiry`);
 - an enquiry whose arrival date has passed expires (`expire_past_enquiries`).
 
+The Enquiries list also shows the enquiry holds (`_holds`), as "On hold": the
+desk saves both from New booking and looks for both in one place.
+
 An enquiry names a room type and, optionally, a room. One with a room is
 taken when that room is booked for an overlapping night; one without is
 taken when the type has no room left for its dates.
@@ -30,6 +33,7 @@ GIVEN_AWAY = "Room given away"
 BOOKED = "Booked"
 DROPPED = "Dropped"
 EXPIRED = "Expired"
+ON_HOLD = "On hold"  # listed only: a Reservation with status Held
 SOURCES = ("Phone", "Walk-in", "Email", "WhatsApp", "Website", "Other")
 # stays that take a room: a booking, a guest in house, a hold, an online
 # booking waiting for its payment
@@ -149,22 +153,54 @@ def enquiry_clashes(property: str, room_type: str, check_in_date: str,
 	return {"clashes": clashes, "free": free}
 
 
+def _holds(property: str) -> list:
+	"""The enquiry holds (reservations with status Held) as rows of the
+	Enquiries list. `name` is the reservation."""
+	from kamra.api import _hold_seconds_left
+
+	if not frappe.has_permission("Reservation", "read"):
+		return []
+	rows = frappe.get_all(
+		"Reservation", filters={"property": property, "status": "Held"},
+		fields=["name", "status", "guest", "guest_name", "booked_by_phone as phone",
+		        "booked_by_email as email", "source", "room_type", "room",
+		        "check_in_date", "check_out_date", "adults", "children",
+		        "special_requests as note", "hold_expires_on", "creation", "owner"],
+		order_by="check_in_date asc, creation asc", limit=500)
+	guests = {g.name: g for g in frappe.get_all(
+		"Guest", filters={"name": ("in", [r.guest for r in rows])},
+		fields=["name", "phone", "email"])} if rows else {}
+	for r in rows:
+		r["hold_seconds_left"] = _hold_seconds_left(r)
+		g = guests.get(r.pop("guest")) or {}
+		r["phone"], r["email"] = r.phone or g.get("phone"), r.email or g.get("email")
+		r["status"] = ON_HOLD
+		r.pop("hold_expires_on")
+	return rows
+
+
 @frappe.whitelist()
 @require_perm("Room Enquiry", "read")
 def list_enquiries(property: str, status: str = OPEN) -> list:
 	"""The property's enquiries, soonest arrival first: Open (default), one
-	other status, or "all". A given-away one says who got the room."""
+	other status, or "all". A given-away one says who got the room.
+
+	Open and "all" include the enquiry holds, and "On hold" lists only them:
+	`name` is then the reservation, and `hold_seconds_left` says when the room
+	goes back on sale."""
 	assert_property_access(property)
 	filters = {"property": property}
 	if status != "all":
 		filters["status"] = status
-	rows = frappe.get_all(
+	rows = [] if status == ON_HOLD else frappe.get_all(
 		"Room Enquiry", filters=filters,
 		fields=["name", "status", "guest_name", "phone", "email", "source",
 		        "room_type", "room", "check_in_date", "check_out_date", "adults",
 		        "children", "note", "given_away_to", "booked_as", "drop_reason",
 		        "creation", "owner"],
 		order_by="check_in_date asc, creation asc", limit=500)
+	if status in (OPEN, ON_HOLD, "all"):
+		rows = sorted(rows + _holds(property), key=lambda r: (r.check_in_date, r.creation))
 	numbers = _room_numbers(r.room for r in rows)
 	types = {t.name: t.room_type_name for t in frappe.get_all(
 		"Room Type", filters={"property": property}, fields=["name", "room_type_name"])}
@@ -203,8 +239,9 @@ def drop_enquiry(enquiry: str, reason: str | None = None) -> dict:
 @require_perm("Room Enquiry", "write", scope={"enquiry": "Room Enquiry", "reservation": "Reservation"})
 def mark_enquiry_booked(enquiry: str, reservation: str) -> dict:
 	"""The guest booked: link the enquiry to their reservation. Called after
-	New booking saves a booking opened from the enquiry; booking it may
-	already have marked it Room given away to that same reservation."""
+	New booking saves a booking or a hold opened from the enquiry; saving it
+	may already have marked it Room given away to that same reservation. A
+	hold that is released or runs out opens the enquiry again (_reopen)."""
 	doc = frappe.get_doc("Room Enquiry", enquiry)
 	assert_property_access(doc.property)
 	res = frappe.db.get_value("Reservation", reservation, ["property"], as_dict=True)
@@ -226,7 +263,12 @@ def mark_enquiry_booked(enquiry: str, reservation: str) -> dict:
 
 def on_reservation_change(doc, method=None):
 	"""A stay took a room: mark the open enquiries it took it from as Room
-	given away. Never breaks the booking - a failure is only logged."""
+	given away. A hold that ends without a booking opens its enquiry again.
+	Never breaks the booking - a failure is only logged."""
+	before = doc.get_doc_before_save()
+	if doc.status == "Cancelled" and before and before.status == "Held":
+		_reopen(doc.name)
+		return
 	if doc.status not in HOLDS_A_ROOM or not doc.room_type \
 			or not doc.check_in_date or not doc.check_out_date:
 		return
@@ -235,6 +277,13 @@ def on_reservation_change(doc, method=None):
 	except Exception:
 		frappe.log_error(title="Room enquiry check failed",
 		                 reference_doctype="Reservation", reference_name=doc.name)
+
+
+def _reopen(reservation: str) -> None:
+	"""The guest never confirmed the hold: they are an open enquiry again, so
+	the desk can still call them. A past arrival expires as usual."""
+	frappe.db.set_value("Room Enquiry", {"booked_as": reservation, "status": BOOKED}, {
+		"status": OPEN, "booked_as": None, "closed_by": None, "closed_on": None})
 
 
 def _give_away(doc) -> None:

@@ -33,6 +33,10 @@ class BookingSource(Document):
 			self.ar_account = None
 		if not 0 <= flt(self.commission_pct) <= 100:
 			frappe.throw(_("Commission must be between 0 and 100%."))
+		if self.payment_request != "Ask for a share":
+			self.payment_request_pct = 0
+		elif not 0 < flt(self.payment_request_pct) <= 100:
+			frappe.throw(_("Type the share of the stay to ask for, from 1 to 100%."))
 		before = self.get_doc_before_save()
 		if self.ar_account and self.ar_account != (before.ar_account if before else None):
 			self._check_account()

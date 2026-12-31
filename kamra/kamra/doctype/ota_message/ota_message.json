@@ -11,6 +11,8 @@
   "connection",
   "reservation",
   "guest",
+  "guest_name",
+  "channel",
   "cb_a",
   "direction",
   "sender",
@@ -18,6 +20,8 @@
   "sent_at",
   "sb_body",
   "content",
+  "attachments",
+  "details",
   "error",
   "external_id",
   "thread_id",
@@ -52,6 +56,19 @@
    "fieldtype": "Link",
    "label": "Guest",
    "options": "Guest"
+  },
+  {
+   "fieldname": "guest_name",
+   "fieldtype": "Data",
+   "label": "Guest Name",
+   "read_only": 1,
+   "description": "As the booking site gives it, for a conversation without a stay."
+  },
+  {
+   "fieldname": "channel",
+   "fieldtype": "Data",
+   "label": "Channel",
+   "read_only": 1
   },
   {
    "fieldname": "cb_a",
@@ -93,6 +110,18 @@
    "fieldname": "content",
    "fieldtype": "Text",
    "label": "Message"
+  },
+  {
+   "fieldname": "attachments",
+   "fieldtype": "Small Text",
+   "label": "Attachment Links",
+   "read_only": 1
+  },
+  {
+   "fieldname": "details",
+   "fieldtype": "Small Text",
+   "label": "Enquiry Details",
+   "read_only": 1
   },
   {
    "fieldname": "error",
@@ -178,7 +207,7 @@
  "actions": [],
  "states": [],
  "allow_rename": 0,
- "modified": "2026-12-12 10:00:00.000000",
+ "modified": "2026-12-31 12:00:00.000000",
  "owner": "Administrator",
  "creation": "2026-12-12 10:00:00.000000"
 }

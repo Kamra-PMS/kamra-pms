@@ -1,8 +1,10 @@
 /** Room enquiries (kamra.enquiries): a guest's details kept without holding
-    the room. New booking reads the clashes before booking it to someone else. */
+    the room, listed together with the enquiry holds. New booking reads the clashes before booking it to someone else. */
 import { call, getCurrentProperty } from "./api"
 
-export type EnquiryStatus = "Open" | "Room given away" | "Booked" | "Dropped" | "Expired"
+/** "On hold": a reservation that keeps its room until the hold ends; its
+    `name` is the reservation */
+export type EnquiryStatus = "Open" | "On hold" | "Room given away" | "Booked" | "Dropped" | "Expired"
 
 export interface EnquiryClash {
   name: string
@@ -36,6 +38,8 @@ export interface Enquiry {
   given_away: { reservation: string; guest_name: string; room_number: string | null } | null
   booked_as: string | null
   drop_reason: string | null
+  /** On hold only: seconds until the room goes back on sale */
+  hold_seconds_left?: number | null
   creation: string
 }
 

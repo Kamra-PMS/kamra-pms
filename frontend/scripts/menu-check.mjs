@@ -29,4 +29,11 @@ for (const [who, list] of Object.entries(everyday)) {
   // an open module lists its pages between the others
   for (const m of modules) unique(`${who}, ${m.label} open`, [...list.map((to) => pageOf.get(to)), ...m.rows.filter((r) => !list.includes(r.to))])
 }
+// every page Simple mode keeps is a real page
+const simple = src.match(/const SIMPLE_PAGES = \[([\s\S]*?)\n\]/)[1].match(/"[^"]+"/g).map((x) => x.slice(1, -1))
+for (const to of simple) assert.ok(pageOf.has(to), `Simple: ${to} is not a page`)
+assert.ok(simple.includes("/settings/general"), "Simple must keep Settings: it switches back to Advanced")
+// every folding group has an icon (AppShell draws it without a fallback)
+const groupIcons = src.match(/GROUP_ICONS[^{]*\{([\s\S]*?)\n\}/)[1]
+for (const [, g] of src.matchAll(/group: "([^"]+)"/g)) assert.ok(groupIcons.includes(`"${g}":`) || groupIcons.includes(`\n  ${g}:`), `group "${g}" has no icon`)
 console.log(`Menu checks passed: ${pageOf.size} pages, ${modules.length} modules`)

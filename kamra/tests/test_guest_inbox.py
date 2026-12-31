@@ -29,7 +29,7 @@ class FakeChannex:
 	def __init__(self, pid, ref):
 		self.pid, self.ref = pid, ref
 		self.calls, self.status = [], 200
-		self.reviews, self.threads, self.messages = [], [], {}
+		self.reviews, self.threads, self.messages = [], {}, {}  # threads: {id: (attributes, booked)}
 
 	def __call__(self, method, url, params=None, json=None, headers=None, **kwargs):
 		self.calls.append((method, url.split("/api/v1/")[-1], json))
@@ -43,8 +43,9 @@ class FakeChannex:
 		if method == "POST" and path.startswith("reviews/") and path.endswith("/reply"):
 			return FakeResponse(200, {"data": {"id": path.split("/")[1], "attributes": {"reply": json["reply"]["reply"]}}})
 		if method == "GET" and path == "message_threads":
-			return FakeResponse(200, {"data": [{"id": t, "attributes": {"message_count": len(m)}, "relationships": dict(
-				prop, booking={"data": {"id": "bk-1"}})} for t, m in self.messages.items()], "meta": {"total": 1}})
+			return FakeResponse(200, {"data": [self.thread(t) for t in self.messages], "meta": {"total": len(self.messages)}})
+		if method == "GET" and path.startswith("message_threads/") and path.count("/") == 1:
+			return FakeResponse(200, {"data": self.thread(path.split("/")[1])})
 		if method == "GET" and path.startswith("message_threads/") and path.endswith("/messages"):
 			msgs = self.messages[path.split("/")[1]]
 			return FakeResponse(200, {"data": [{"id": m["id"], "attributes": m} for m in msgs], "meta": {"total": len(msgs)}})
@@ -57,6 +58,14 @@ class FakeChannex:
 		if method == "GET" and path == "bookings/bk-1":
 			return FakeResponse(200, {"data": {"id": "bk-1", "attributes": {"ota_reservation_code": self.ref}}})
 		raise AssertionError(f"unexpected call {method} {path}")
+
+
+	def thread(self, tid):
+		attrs, booked = self.threads.get(tid, ({}, True))
+		rel = {"property": {"data": {"id": self.pid, "type": "property"}}}
+		if booked:
+			rel["booking"] = {"data": {"id": "bk-1"}}
+		return {"id": tid, "attributes": dict(attrs, message_count=len(self.messages.get(tid, []))), "relationships": rel}
 
 
 class GuestInboxTestCase(IntegrationTestCase):
@@ -129,7 +138,7 @@ class GuestInboxTestCase(IntegrationTestCase):
 		self.pull()
 		name = frappe.db.get_value("Guest Review", {"connection": self.conn.name})
 		with patch("frappe.get_roles", return_value=["Kamra Agent"]), \
-		     patch.object(frappe.session, "user", "agent@test.local"), \
+		     patch.dict(frappe.session, {"user": "agent@test.local"}), \
 		     patch("kamra.webhooks.safe_request", self.api), self.assertRaises(frappe.PermissionError):
 			gi.send_review_reply.__wrapped__(name, "Thanks")
 
@@ -159,9 +168,10 @@ class GuestInboxTestCase(IntegrationTestCase):
 			gi.apply_inbox_event(self.conn.name, payload)
 		self.assertEqual(frappe.db.get_value("OTA Message", {"external_id": "m-9"}, "reservation"), self.stay)
 		# through the connection's webhook: no booking pull is queued
-		frappe.local.request = None
-		with patch("frappe.enqueue") as enqueue:
-			cm.webhook(connection=self.conn.name, secret="s", **payload)
+		request = frappe._dict(data=frappe.as_json(payload).encode(), args={"connection": self.conn.name})
+		with patch("frappe.enqueue") as enqueue, patch.object(frappe.local, "request", request, create=True), \
+		     patch("frappe.get_request_header", return_value="s"):
+			cm.webhook(connection=self.conn.name)
 		self.assertEqual([c.args[0] for c in enqueue.call_args_list], ["kamra.guest_inbox.apply_inbox_event"])
 
 	def test_without_the_app_channex_403_is_reported(self):
@@ -174,8 +184,78 @@ class GuestInboxTestCase(IntegrationTestCase):
 		self.assertFalse(frappe.get_all("Error Log", filters={"method": f"OTA inbox pull failed: {self.conn.name}"}))
 		with patch("frappe.enqueue") as enqueue:
 			gi.pull_all_inbox()  # tried again tomorrow, not every 15 minutes
-		self.assertNotIn(self.conn.name, [c.kwargs.get("connection") for c in enqueue.call_args_list])
+		self.assertNotIn(self.conn.name, [n for c in enqueue.call_args_list for n in c.kwargs["connections"]])
 		frappe.cache.delete_value(gi._no_app_key(self.conn.name))
+
+	def test_the_wait_after_a_403_ends_early(self):
+		key = gi._no_app_key(self.conn.name)
+		frappe.cache.set_value(key, 1)
+		self.conn.save(ignore_permissions=True)
+		self.assertIsNone(frappe.cache.get_value(key))
+		frappe.cache.set_value(key, 1)
+		with patch("frappe.enqueue"):
+			gi.route_webhook(self.conn, channex, {"event": "review", "payload": {"id": "rv-9", "property_id": self.pid}})
+		self.assertIsNone(frappe.cache.get_value(key))
+
+	def test_a_photo_without_text_is_kept_and_shown(self):
+		self.api.messages["th-1"] = [{"id": "m-1", "message": "", "sender": "guest",
+		                              "attachments": ["attachments/a1"], "inserted_at": "2026-12-01T10:00:00Z"}]
+		self.pull()
+		msg = gi.reservation_messages(reservation=self.stay)[0]
+		self.assertEqual(msg["attachments"], 1)
+		self.assertTrue(gi.message_threads(self.property)[0]["has_attachment"])
+		for kind, shown in (("image/jpeg", "inline"), ("text/html", "attachment"), ("image/svg+xml", "attachment")):
+			with patch.object(channex, "fetch_attachment", return_value=(b"x", kind)):
+				gi.message_attachment(msg["name"])
+			self.assertEqual(frappe.response["display_content_as"], shown, kind)
+		with self.assertRaises(frappe.DoesNotExistError):
+			gi.message_attachment(msg["name"], 1)
+		# the privacy clean-up reaches a message that is only a photo
+		frappe.db.set_value("Property", self.property, "message_retention_days", 1)
+		frappe.db.set_value("OTA Message", msg["name"], "creation", add_days(nowdate(), -5))
+		with patch.object(frappe.db, "commit"):
+			privacy.apply_message_retention()
+		self.assertFalse(frappe.db.get_value("OTA Message", msg["name"], "attachments"))
+
+	def test_an_enquiry_keeps_its_details_and_joins_the_stay(self):
+		self.api.threads["th-1"] = ({"title": "Amina", "provider": "AirBNB"}, False)
+		self.api.messages["th-1"] = [
+			{"id": "m-1", "message": "inquiry", "sender": "system", "inserted_at": "2026-12-01T10:00:00Z",
+			 "meta": {"booking_details": {"checkin_date": "2027-01-10", "checkout_date": "2027-01-12", "nights": 2,
+			                              "number_of_adults": 2, "number_of_pets": 0, "currency": "EUR",
+			                              "expected_payout_amount_accurate": "180.00", "guest_name": "Amina"}}},
+			{"id": "m-2", "message": "Is it quiet?", "sender": "guest", "inserted_at": "2026-12-01T10:01:00Z"}]
+		self.pull()
+		thread = gi.message_threads(self.property)[0]
+		self.assertEqual((thread["reservation"], thread["guest_name"], thread["channel"]), (None, "Amina", "Airbnb"))
+		notice = gi.reservation_messages(thread_id="th-1", property=self.property)[0]
+		self.assertEqual((notice["sender"], notice["direction"]), ("system", "Inbound"))
+		self.assertEqual(notice["details"], {"check_in": "2027-01-10", "check_out": "2027-01-12", "nights": 2,
+		                                     "adults": 2, "payout": "180.00", "currency": "EUR"})
+		# the guest books: the webhook moves both messages to the stay
+		assigned = {"event": "message_thread_booking_assigned", "property_id": self.pid,
+		            "payload": {"booking_id": "bk-1", "message_thread_id": "th-1"}}
+		with patch("kamra.webhooks.safe_request", self.api):
+			gi.apply_inbox_event(self.conn.name, assigned)
+		self.assertEqual(len(gi.reservation_messages(reservation=self.stay)), 2)
+		self.assertEqual([t["reservation"] for t in gi.message_threads(self.property)], [self.stay])
+
+	def test_a_lost_webhook_is_made_good_by_the_next_pull(self):
+		self.api.threads["th-1"] = ({"title": "Amina", "provider": "Airbnb"}, False)
+		self.api.messages["th-1"] = [{"id": "m-1", "message": "Hi", "sender": "guest", "inserted_at": "2026-12-01T10:00:00Z"}]
+		self.pull()
+		self.assertFalse(gi.reservation_messages(reservation=self.stay))
+		self.api.threads["th-1"] = (self.api.threads["th-1"][0], True)
+		self.pull()  # no new message, but the thread has a booking now
+		self.assertEqual(len(gi.reservation_messages(reservation=self.stay)), 1)
+
+	def test_a_webhook_message_before_a_booking_gets_its_name(self):
+		self.api.threads["th-7"] = ({"title": "Bo", "provider": "Airbnb"}, False)
+		with patch("kamra.webhooks.safe_request", self.api):
+			gi.apply_inbox_event(self.conn.name, {"event": "message", "payload": {
+				"id": "m-7", "message": "Hello", "sender": "guest", "property_id": self.pid, "message_thread_id": "th-7"}})
+		thread = gi.message_threads(self.property)[0]
+		self.assertEqual((thread["guest_name"], thread["channel"]), ("Bo", "Airbnb"))
 
 	def test_a_time_without_an_offset_is_utc(self):
 		with patch("frappe.utils.get_system_timezone", return_value="Asia/Kolkata"):
@@ -201,3 +281,60 @@ class GuestInboxTestCase(IntegrationTestCase):
 		                          ["content", "guest", "guest_name"], as_dict=True)
 		self.assertEqual((rev.content, rev.guest), ("[erased]", None))
 		self.assertNotEqual(rev.guest_name, "Amina")
+
+	def bell(self):
+		return frappe.get_all("Kamra Notification", filters={"property": self.property},
+		                      pluck="subject", order_by="creation")
+
+	def test_a_new_message_rings_and_an_old_one_does_not(self):
+		self.api.messages["th-1"] = [
+			{"id": "m-1", "message": "Old", "sender": "guest", "inserted_at": "2025-01-01T10:00:00Z"},
+			{"id": "m-2", "message": "Now", "sender": "guest", "inserted_at": None}]
+		self.pull()
+		self.assertEqual(len([s for s in self.bell() if s.startswith("New message")]), 1)
+
+	def test_one_account_is_read_once_for_all_its_properties(self):
+		second = frappe.get_doc({"doctype": "Property", "property_name": "TEST INBOX 2 " + self.pid,
+		                         "country": "Uganda", "currency": "UGX"}).insert(ignore_permissions=True).name
+		other = frappe.get_doc({"doctype": "Channel Manager Connection", "property": second,
+		                        "provider": "Channex", "active": 1, "external_property_id": self.pid + "-b",
+		                        "api_key": "k", "webhook_secret": "s"}).insert(ignore_permissions=True)
+		with patch("kamra.webhooks.safe_request", self.api), patch.object(frappe.db, "commit"):
+			gi.pull_account([self.conn.name, other.name])
+		listed = [path for method, path, _ in self.api.calls if path in ("message_threads", "reviews")]
+		self.assertEqual(sorted(listed), ["message_threads", "reviews"])
+
+	def test_staff_can_write_before_the_guest_has(self):
+		self.assertIsNone(gi.conversation(self.stay))
+		cm._keep_channel_booking(self.conn, [{"channel_booking_id": "bk-1", "booking_id": self.ref}])
+		self.assertEqual(gi.conversation(self.stay)["reservation"], self.stay)
+		sent = {"data": {"id": "m-9", "attributes": {"id": "m-9", "message": "Welcome", "sender": "property"},
+		                 "relationships": {"message_thread": {"data": {"id": "th-9"}}}}}
+		with patch("kamra.webhooks.safe_request", return_value=FakeResponse(200, sent)) as api:
+			gi.send_reservation_message("Welcome", reservation=self.stay)
+		self.assertTrue(api.call_args.args[1].endswith("bookings/bk-1/messages"))
+		self.assertEqual(gi.reservation_messages(reservation=self.stay)[0]["content"], "Welcome")
+		# the site refuses it later: the message says so, and the bell
+		gi.apply_inbox_event(self.conn.name, {"event": "message_failed", "property_id": self.pid,
+		                                      "payload": {"id": "m-9", "error_code": "not_supported"}})
+		msg = gi.reservation_messages(reservation=self.stay)[0]
+		self.assertEqual((msg["status"], msg["error"]), ("Failed", "not_supported"))
+		self.assertTrue([s for s in self.bell() if "not delivered" in s])
+
+	def test_a_refused_review_reply_is_not_shown_as_replied(self):
+		self.review()
+		with patch("kamra.webhooks.safe_request", self.api):
+			gi.apply_inbox_event(self.conn.name, {"event": "updated_review", "property_id": self.pid, "payload": {
+				"id": "rv-1", "reply": "Thanks", "is_replied": True, "reply_error": "too_long"}})
+		row = frappe.db.get_value("Guest Review", {"external_id": "rv-1", "connection": self.conn.name},
+		                          ["reply_status", "reply_error", "draft"], as_dict=True)
+		self.assertEqual((row.reply_status, row.reply_error), ("Failed", "too_long"))
+		self.assertTrue(row.draft)
+
+	def test_all_properties_lists_only_what_the_user_may_see(self):
+		self.api.messages["th-1"] = [{"id": "m-1", "message": "Hi", "sender": "guest", "inserted_at": None}]
+		self.pull()
+		self.assertIn(self.stay, [t["reservation"] for t in gi.message_threads(all_properties=1)])
+		with patch("kamra.authz.restricted_properties", return_value=set()):
+			self.assertEqual(gi.message_threads(all_properties=1), [])
+

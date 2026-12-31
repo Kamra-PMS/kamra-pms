@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react"
 import { Inbox, Mail, Send, Star } from "lucide-react"
+import { useSearchParams } from "react-router-dom"
 import { call, getCurrentProperty } from "../lib/api"
 import { serverError } from "../lib/resource"
 import { toFullPath } from "../lib/routing"
@@ -15,6 +16,8 @@ import { t, useT, uiDateLocale } from "../lib/i18n"
 
 interface Support { connection: string; provider: string; active: number; reviews: boolean; messages: boolean; error: string | null }
 interface Thread {
+  /** set on booking-channel rows: with "All properties" they can differ */
+  property?: string
   medium?: "Email"
   address?: string | null
   subject?: string
@@ -26,6 +29,13 @@ interface Thread {
   last_message: string
   last_direction: "Inbound" | "Outbound"
   last_at: string
+  last_sender?: string
+  has_attachment?: boolean
+}
+/** what a guest asks for before booking (an Airbnb enquiry) */
+interface Enquiry {
+  check_in?: string; check_out?: string; nights?: number; adults?: number; children?: number
+  infants?: number; pets?: number; listing?: string; payout?: string | number; currency?: string
 }
 interface Msg {
   name: string
@@ -37,6 +47,8 @@ interface Msg {
   sent_at: string
   subject?: string
   has_attachment?: boolean
+  attachments?: number
+  details?: Enquiry | null
 }
 interface Review {
   name: string
@@ -71,10 +83,48 @@ function StayLink({ reservation }: { reservation: string | null }) {
   )
 }
 
+/** A guest's photo; a file that is not a picture (or cannot be read) is a link. */
+function Attachment({ message, n }: { message: string; n: number }) {
+  const [plain, setPlain] = useState(false)
+  const url = `/api/method/kamra.guest_inbox.message_attachment?message=${encodeURIComponent(message)}&n=${n}`
+  return (
+    <a href={url} target="_blank" rel="noreferrer" className="mt-1 block text-xs underline">
+      {plain ? t("Attachment {n}", { n: n + 1 }) : (
+        <img src={url} alt={t("Attachment {n}", { n: n + 1 })} loading="lazy" onError={() => setPlain(true)}
+          className="max-h-64 max-w-full rounded-lg" />
+      )}
+    </a>
+  )
+}
+
+/** News from the booking site itself: an enquiry with its dates, guests and payout. */
+function Notice({ m }: { m: Msg }) {
+  const d = m.details
+  const rows: [string, string | number | undefined][] = d ? [
+    [t("Listing"), d.listing], [t("Check-in"), d.check_in], [t("Check-out"), d.check_out], [t("Nights"), d.nights],
+    [t("Adults"), d.adults], [t("Children"), d.children], [t("Infants"), d.infants], [t("Pets"), d.pets],
+    [t("Payout"), d.payout && `${d.payout} ${d.currency ?? ""}`],
+  ] : []
+  return (
+    <div className="mx-auto max-w-[78%] rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-sm text-zinc-800">
+      <p className="font-semibold">{d ? t("Enquiry") : m.content}</p>
+      {d && (
+        <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 text-xs">
+          {rows.filter(([, v]) => v).map(([label, v]) => (
+            <div key={label} className="contents"><dt className="text-zinc-500">{label}</dt><dd>{v}</dd></div>
+          ))}
+        </dl>
+      )}
+      <p className="mt-1 text-right text-[10px] text-zinc-500">{fmtTime(m.sent_at)}</p>
+    </div>
+  )
+}
+
 export default function GuestInbox() {
   const { t } = useT()
   const property = getCurrentProperty()
-  const [tab, setTab] = useState<"messages" | "reviews">("messages")
+  const [params] = useSearchParams() // the bell opens ?stay=… or ?tab=reviews
+  const [tab, setTab] = useState<"messages" | "reviews">(params.get("tab") === "reviews" ? "reviews" : "messages")
   const [support, setSupport] = useState<Support[]>([])
   const [error, setError] = useState<string | null>(null)
 
@@ -116,42 +166,68 @@ export default function GuestInbox() {
         ))}
       </div>
       {error && <p className="text-xs text-rose-600">{t(error)}</p>}
-      {tab === "messages" ? <Messages property={property} /> : <Reviews property={property} />}
+      {tab === "messages" ? <Messages property={property} stay={params.get("stay")} /> : <Reviews property={property} />}
     </div>
   )
 }
 
-function Messages({ property }: { property: string }) {
+function Messages({ property, stay }: { property: string; stay: string | null }) {
   const [threads, setThreads] = useState<Thread[]>([])
   const [active, setActive] = useState<Thread | null>(null)
   const [msgs, setMsgs] = useState<Msg[]>([])
   const [text, setText] = useState("")
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [all, setAll] = useState(false)
+  const [several, setSeveral] = useState(false)
+  const [loaded, setLoaded] = useState(false)
+  const [sentCount, setSentCount] = useState(0)
+
+  useEffect(() => {
+    call<unknown[]>("kamra.api.my_properties").then((p) => setSeveral(p.length > 1)).catch(() => {})
+  }, [])
 
   const loadThreads = useCallback(() => {
     Promise.all([
-      call<Thread[]>("kamra.guest_inbox.message_threads", { property }),
+      call<Thread[]>("kamra.guest_inbox.message_threads", all ? { all_properties: 1 } : { property }),
       call<Thread[]>("kamra.guest_email.email_threads", { property }),
+      // a stay opened from its booking or the bell, maybe before anyone wrote
+      stay ? call<Thread | null>("kamra.guest_inbox.conversation", { reservation: stay }) : null,
     ])
-      .then(([ota, email]) => {
+      .then(([ota, email, wanted]) => {
         const rows = [...ota, ...email].sort((a, b) => b.last_at.localeCompare(a.last_at))
+        const found = rows.find((r) => r.medium !== "Email" && r.reservation === stay)
+        if (wanted && !found) rows.unshift(wanted)
         setThreads(rows)
-        setActive((a) => a ?? rows[0] ?? null)
+        setLoaded(true)
+        setActive((a) => a ?? found ?? wanted ?? rows[0] ?? null)
       })
       .catch((e) => setError(serverError(e)))
-  }, [property])
-  const loadThread = useCallback(() => {
+  }, [property, all, stay])
+  useEffect(() => {
+    loadThreads()
+    const timer = setInterval(loadThreads, 15_000)
+    return () => clearInterval(timer)
+  }, [loadThreads])
+  useEffect(() => {
     if (!active) return
-    const req = active.medium === "Email"
-      ? call<Msg[]>("kamra.guest_email.email_messages", active.reservation
-        ? { property, reservation: active.reservation } : { property, address: active.address })
-      : call<Msg[]>("kamra.guest_inbox.reservation_messages",
-        active.reservation ? { reservation: active.reservation } : { thread_id: active.thread_id, property })
-    req.then(setMsgs).catch((e) => setError(serverError(e)))
-  }, [active, property])
-  useEffect(loadThreads, [loadThreads])
-  useEffect(loadThread, [loadThread])
+    let live = true // a late reply must not show under another conversation
+    const at = active.property ?? property
+    const load = () => {
+      const req = active.medium === "Email"
+        ? call<Msg[]>("kamra.guest_email.email_messages", active.reservation
+          ? { property: at, reservation: active.reservation } : { property: at, address: active.address })
+        : call<Msg[]>("kamra.guest_inbox.reservation_messages",
+          active.reservation ? { reservation: active.reservation } : { thread_id: active.thread_id, property: at })
+      req.then((m) => live && setMsgs(m)).catch((e) => live && setError(serverError(e)))
+    }
+    load()
+    const timer = setInterval(load, 10_000)
+    return () => {
+      live = false
+      clearInterval(timer)
+    }
+  }, [active, property, sentCount])
 
   async function send() {
     if (!active || !text.trim()) return
@@ -165,37 +241,54 @@ function Messages({ property }: { property: string }) {
       else
         await call("kamra.guest_inbox.send_reservation_message", active.reservation
           ? { reservation: active.reservation, text: text.trim() }
-          : { thread_id: active.thread_id, property, text: text.trim() })
+          : { thread_id: active.thread_id, property: active.property ?? property, text: text.trim() })
       setText("")
     } catch (e) {
       setError(serverError(e))
     } finally {
       setBusy(false)
-      loadThread()
+      setSentCount((n) => n + 1)
     }
   }
 
-  if (threads.length === 0) return <p className="text-sm text-zinc-500">{t("No guest messages yet.")}</p>
+  const toggle = several && (
+    <label className="flex w-fit items-center gap-2 text-sm text-zinc-600">
+      <input type="checkbox" checked={all} onChange={(e) => { setAll(e.target.checked); setActive(null); setMsgs([]) }} />
+      {t("All properties")}
+    </label>
+  )
+  if (threads.length === 0) {
+    return (
+      <div className="space-y-3">
+        {toggle}
+        {loaded && <p className="text-sm text-zinc-500">{t("No guest messages yet.")}</p>}
+      </div>
+    )
+  }
   const key = (th: Thread) => `${th.medium ?? "OTA"}:${th.reservation || th.thread_id || th.address || ""}`
   return (
+    <div className="space-y-3">
+    {toggle}
     <div className="grid gap-4 lg:grid-cols-3">
       <ul className="max-h-[70vh] divide-y divide-zinc-100 overflow-y-auto rounded-2xl border border-zinc-200 bg-white">
         {threads.map((th) => (
           <li key={key(th)}>
-            <button onClick={() => setActive(th)}
+            <button onClick={() => { setActive(th); setMsgs([]); setText("") }}
               className={cn("w-full px-4 py-3 text-left hover:bg-zinc-50", active && key(active) === key(th) && "bg-brand-50/60")}>
               <div className="flex items-baseline justify-between gap-2">
                 <span className="truncate text-sm font-semibold text-zinc-800">{th.guest_name || t("Guest")}</span>
-                <span className="shrink-0 text-[11px] text-zinc-400">{fmtTime(th.last_at)}</span>
+                <span className="shrink-0 text-[11px] text-zinc-400">{th.last_at && fmtTime(th.last_at)}</span>
               </div>
               <p className="flex items-center gap-1 text-[11px] text-zinc-400">
                 {th.medium === "Email" && <Mail className="size-3" aria-hidden />}
-                {th.medium === "Email" ? t("Email") : th.channel}{th.reservation ? ` · ${th.reservation}` : ""}
+                {th.medium === "Email" ? t("Email") : th.channel}{th.reservation ? ` · ${th.reservation}` : ""}{all && th.property ? ` · ${th.property}` : ""}
                 {th.medium === "Email" && !th.reservation && ` · ${th.address ?? ""}`}
               </p>
               {th.subject && <p className="truncate text-xs text-zinc-600">{th.subject}</p>}
               <p className="mt-0.5 truncate text-xs text-zinc-500">
-                {th.last_direction === "Outbound" && `${t("You")}: `}{th.last_message}
+                {th.last_sender === "system" && th.last_message === "inquiry" ? t("Enquiry") : (
+                  <>{th.last_direction === "Outbound" && `${t("You")}: `}{th.last_message || (th.has_attachment && t("Photo"))}</>
+                )}
               </p>
             </button>
           </li>
@@ -212,11 +305,12 @@ function Messages({ property }: { property: string }) {
           </div>
         )}
         <div className="flex-1 space-y-2 overflow-y-auto bg-zinc-50/60 p-4">
-          {msgs.map((m) => (
+          {msgs.map((m) => m.sender === "system" ? <Notice key={m.name} m={m} /> : (
             <div key={m.name} className={cn("max-w-[78%] rounded-2xl px-3.5 py-2 text-sm shadow-sm",
               m.direction === "Outbound" ? "ml-auto rounded-br-md bg-brand-600 text-white" : "rounded-bl-md border border-zinc-200 bg-white text-zinc-800")}>
               {m.subject && active?.medium === "Email" && <p className="mb-1 text-xs font-semibold">{m.subject}</p>}
-              <p className="whitespace-pre-wrap break-words">{m.content}</p>
+              {m.content && <p className="whitespace-pre-wrap break-words">{m.content}</p>}
+              {Array.from({ length: m.attachments ?? 0 }, (_, n) => <Attachment key={n} message={m.name} n={n} />)}
               {m.has_attachment && (
                 <p className="mt-1 text-[11px] italic opacity-80">{t("This email has attachments. They are not shown here yet.")}</p>
               )}
@@ -239,6 +333,7 @@ function Messages({ property }: { property: string }) {
           </div>
         </div>
       </div>
+    </div>
     </div>
   )
 }

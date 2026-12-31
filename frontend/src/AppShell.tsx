@@ -1,4 +1,4 @@
-import { Fragment, lazy, Suspense, useEffect, useRef, useState } from "react"
+import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type FocusEvent, type MouseEvent as ReactMouseEvent } from "react"
 import {
   ChevronDown,
   ChevronRight,
@@ -7,6 +7,7 @@ import {
   Globe,
   IndianRupee,
   KeyRound,
+  LayoutGrid,
   LockKeyhole,
   ExternalLink,
   LogOut,
@@ -21,7 +22,7 @@ import {
   UserRound,
   X,
 } from "lucide-react"
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom"
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom"
 import UpdateNag from "./components/UpdateNag"
 import AutopayBanner from "./components/AutopayBanner"
 import ErrorBoundary from "./components/ErrorBoundary"
@@ -31,15 +32,18 @@ import { Avatar } from "./components/ui/avatar"
 import { Button } from "./components/ui/button"
 import {
   appForPath,
+  GROUP_ICONS,
+  inSimple,
   itemVisible,
   everydayItems,
   useConnectedApps,
   visibleApps,
+  type AppDef,
   type AppNavItem,
 } from "./lib/apps"
 import {
-  call,
   enabledModules,
+  hotelMode,
   getCurrentProperty,
   myProperties,
   setCurrentProperty,
@@ -52,7 +56,7 @@ import { subscribeRealtime } from "./lib/realtime"
 import { getTheme, setTheme } from "./lib/theme"
 import { setLang } from "./lib/dir"
 import { useOfferedLanguages, useT } from "./lib/i18n"
-import { loadLocale } from "./lib/money"
+import { locale, loadLocale } from "./lib/money"
 import { cn } from "./lib/utils"
 import { useKiosk } from "./lib/kiosk"
 import { getSiteInfo, versionLabel } from "./lib/siteInfo"
@@ -328,14 +332,72 @@ function savedRail(): boolean {
   return window.innerWidth < 1024
 }
 
+const MODULES_KEY = "kamra:modules:"
+function savedModules(property: string): string[] | undefined {
+  try {
+    const v = JSON.parse(localStorage.getItem(MODULES_KEY + property) || "null")
+    return Array.isArray(v) ? v : undefined
+  } catch {
+    return undefined
+  }
+}
+
+const MODE_KEY = "kamra:mode:"
+function savedSimple(property: string): boolean {
+  try {
+    return localStorage.getItem(MODE_KEY + property) === "Simple"
+  } catch {
+    return false
+  }
+}
+
 /** The phone's bottom bar, in this order; the Menu button is always last. */
 const BAR_PAGES = ["/", "/reservations", "/calendar", "/housekeeping-board"]
+
+/** The name of the rail icon under the mouse or the keyboard focus, beside it.
+ *  Fixed to the window: the rail scrolls, and would cut off a label inside it. */
+function useRailTip() {
+  const [at, setAt] = useState<{ text: string; top: number; side: number; rtl: boolean } | null>(null)
+  const show = (e: ReactMouseEvent | FocusEvent) => {
+    const el = (e.target as HTMLElement).closest<HTMLElement>("[data-tip]")
+    const text = el?.dataset.tip
+    if (!el || !text || (e.type === "focus" && !el.matches(":focus-visible"))) return setAt(null)
+    const r = el.getBoundingClientRect()
+    const rtl = document.documentElement.dir === "rtl"
+    const side = rtl ? window.innerWidth - r.left + 10 : r.right + 10
+    setAt((was) => (was?.text === text && was.top === r.top + r.height / 2 ? was : { text, top: r.top + r.height / 2, side, rtl }))
+  }
+  const hide = () => setAt(null)
+  return {
+    on: { onMouseOver: show, onFocus: show, onMouseLeave: hide, onBlur: hide, onClick: hide, onWheel: hide },
+    label: at && (
+      <span
+        aria-hidden
+        style={{ top: at.top, [at.rtl ? "right" : "left"]: at.side }}
+        className="pointer-events-none fixed -translate-y-1/2 whitespace-nowrap rounded-md bg-zinc-900 px-2 py-1 text-xs font-medium text-zinc-50 shadow-lg"
+      >
+        {at.text}
+      </span>
+    ),
+  }
+}
 
 export default function AppShell() {
   const { user, roles, can, allowed, signOut } = useAuth()
   const { t } = useT()
   const location = useLocation()
   const navigate = useNavigate()
+  // The router keeps the old page up until the next one has loaded. The menu
+  // does not wait for it: it moves to the page clicked at once. A click counts
+  // only from the address it was made on, so arriving anywhere ends it.
+  const [clicked, setClicked] = useState<{ path: string; app?: string; from: string } | null>(null)
+  const going = clicked?.from === location.key && clicked.path !== location.pathname ? clicked : null
+  const path = going?.path ?? location.pathname
+  const open = (to: string, app?: string) => (e: ReactMouseEvent) => {
+    // a new tab or window leaves this page where it is
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
+    setClicked({ path: to, app, from: location.key })
+  }
   const [booking, setBooking] = useState<BookingInitial | null>(null)
   const [refreshKey, setRefreshKey] = useState(0)
   const [properties, setProperties] = useState<PropertyRow[]>([])
@@ -352,15 +414,10 @@ export default function AppShell() {
     getSiteInfo().then((info) => {
       setBuild(versionLabel(info))
       setBrand({ name: info.brand_name ?? null, logo: info.brand_logo ?? null })
+      setDemoMode(info.demo_mode)
       document.title = info.brand_name ? `${info.brand_name} · Kamra PMS` : "Kamra PMS"
     })
   }, [])
-
-  // Phone drawer: close when the route changes (tap a nav link).
-  useEffect(() => {
-    setNavOpen(false)
-    setOpenModule(null)
-  }, [location.pathname])
 
   useEffect(() => {
     if (!navOpen) return
@@ -375,17 +432,17 @@ export default function AppShell() {
     }
   }, [navOpen])
 
+  // read again only around the pages that can change it, not on every click
+  // (`navigate` is a new function on every page, so it is held in a ref)
+  const nav = useRef(navigate)
+  useEffect(() => { nav.current = navigate }, [navigate])
+  const area = /^\/(setup|settings|all-properties)(\/|$)/.exec(location.pathname)?.[1]
   useEffect(() => {
     myProperties().then((props) => {
       setProperties(props)
       if (props.length === 0) {
         // Fresh install / Frappe Cloud: force setup wizard, not empty Desk.
-        if (
-          location.pathname !== "/setup" &&
-          !location.pathname.startsWith("/setup/")
-        ) {
-          navigate("/setup", { replace: true })
-        }
+        if (area !== "setup") nav.current("/setup", { replace: true })
         return
       }
       if (!props.some((p) => p.name === getCurrentProperty())) {
@@ -393,16 +450,16 @@ export default function AppShell() {
         setProperty(props[0].name)
       }
     })
-    call<{ demo_mode: boolean }>("kamra.public_api.site_info")
-      .then((info) => setDemoMode(info.demo_mode))
-      .catch(() => setDemoMode(false))
-  }, [location.pathname, navigate])
+  }, [area])
 
   useEffect(() => subscribeRealtime(() => setRefreshKey((k) => k + 1)), [])
 
   // currency symbol + number locale follow the property's country pack
   useEffect(() => {
-    loadLocale().then(() => setRefreshKey((k) => k + 1))
+    const was = JSON.stringify(locale())
+    loadLocale().then((now) => {
+      if (JSON.stringify(now) !== was) setRefreshKey((k) => k + 1)
+    })
   }, [property])
 
   function switchProperty(name: string) {
@@ -423,16 +480,37 @@ export default function AppShell() {
     return () => window.removeEventListener("kamra:property", on)
   }, [])
 
-  // which parts of the product this property runs - undefined until it
-  // answers, so nothing flashes in and then disappears
-  const [modules, setModules] = useState<string[] | undefined>(undefined)
+  // which parts of the product this property runs. Until it answers, what it
+  // ran last time on this device, so nothing flashes in and then disappears
+  const [modules, setModules] = useState<string[] | undefined>(() => savedModules(property))
+  const [simpleMode, setSimpleMode] = useState(() => savedSimple(property))
   useEffect(() => {
-    const load = () =>
+    setModules(savedModules(property))
+    setSimpleMode(savedSimple(property))
+    const load = () => {
+      hotelMode()
+        .then((now) => {
+          setSimpleMode(now === "Simple")
+          try {
+            localStorage.setItem(MODE_KEY + property, now)
+          } catch {
+            /* private window */
+          }
+        })
+        .catch(() => undefined)
       enabledModules()
-        .then(setModules)
+        .then((now) => {
+          setModules(now)
+          try {
+            localStorage.setItem(MODULES_KEY + property, JSON.stringify(now))
+          } catch {
+            /* private window */
+          }
+        })
         .catch(() => setModules(undefined))
+    }
     load()
-    // Settings → Modules switches one on or off without a reload
+    // Settings switches a module or the mode without a reload
     window.addEventListener("kamra:modules-changed", load)
     return () => window.removeEventListener("kamra:modules-changed", load)
   }, [property])
@@ -455,8 +533,8 @@ export default function AppShell() {
   )
   // the menu / launcher / palette name the app they open (state.app)
   const routeApp = appForPath(
-    location.pathname, apps,
-    (location.state as { app?: string } | null)?.app ?? lastApp.current,
+    path, apps,
+    (going ? going.app : (location.state as { app?: string } | null)?.app) ?? lastApp.current,
   )
   const currentApp = apps.some((a) => a.id === routeApp.id) ? routeApp : apps[0]
   useEffect(() => {
@@ -472,21 +550,43 @@ export default function AppShell() {
   const { on: kiosk } = useKiosk()
   const canBook = allowed("Reservation", "handle_stays", BOOKING_ROLES)
 
+  // the same object until something in it changes: the open page is not drawn
+  // again for a click in the menu
+  const openBooking = useCallback((initial: BookingInitial) => {
+    if (canBook) setBooking(initial)
+  }, [canBook])
+  const shell = useMemo<ShellContext>(
+    () => ({ refreshKey, canBook, modules, openBooking }),
+    [refreshKey, canBook, modules, openBooking],
+  )
+  const railTip = useRailTip()
+
   // One menu, the same rows in the same order on every page: the everyday
   // pages, then the modules. On a module's page it narrows to its icons and
   // that module's own pages stand beside it. A page is listed once.
-  const under = (to?: string) => !!to && (location.pathname === to || (to !== "/" && location.pathname.startsWith(to + "/")))
+  const under = (to?: string) => !!to && (path === to || (to !== "/" && path.startsWith(to + "/")))
   const everyday = everydayItems(apps, roles, can)
+  // Simple shortens the desk's and the managers' menu. A cook's or a
+  // housekeeper's own app is their whole job and stays whole, and so does the
+  // module of a page opened from search or All modules.
+  const simple = simpleMode && everyday.some((i) => i.to === "/housekeeping-board" || i.to === "/in-house")
+  const offMenu = (app: AppDef) =>
+    app.id === currentApp?.id && !everyday.some((i) => under(i.to)) && !app.items.some((i) => inSimple(i) && under(i.to))
   const modulesMenu = apps
     .map((app) => ({
       app,
-      items: app.items.filter((i) => itemVisible(i, roles, can) && !everyday.some((e) => e.to && e.to === i.to)),
+      items: app.items
+        .filter((i) => itemVisible(i, roles, can) && !everyday.some((e) => e.to && e.to === i.to) && (!simple || inSimple(i) || offMenu(app)))
+        // so few pages need no folding
+        .map((i) => (simple && !offMenu(app) ? { ...i, group: undefined } : i)),
     }))
     .filter((m) => m.items.length > 0)
   const isEveryday = everyday.some((i) => under(i.to)) && !modulesMenu.some((m) => m.items.some((i) => under(i.to)))
-  const hereId = isEveryday || location.pathname === "/apps" ? undefined : currentApp?.id
+  const hereId = isEveryday || path === "/apps" ? undefined : currentApp?.id
+  // a new page closes the phone's drawer, which next opens at that page's module
   useEffect(() => {
-    if (hereId) setOpenModule(hereId)
+    setNavOpen(false)
+    setOpenModule(hereId ?? null)
   }, [hereId, location.pathname])
   function resize(small: boolean) {
     setRail(small)
@@ -499,7 +599,7 @@ export default function AppShell() {
   // a page far down a long section is still in view after a reload or a search
   useEffect(() => {
     document.querySelector("aside nav a[aria-current=page]")?.scrollIntoView({ block: "nearest" })
-  }, [location.pathname, hereId])
+  }, [path, hereId])
   /** `touch`: the phone's drawer, with rows a thumb can hit. */
   const rowCls = (touch: boolean) =>
     cn(
@@ -509,32 +609,44 @@ export default function AppShell() {
     )
   const quiet = "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
 
-  /** `plain`: a module's page, named without an icon. */
-  const renderItem = (item: AppNavItem, o: { app?: string; touch?: boolean; plain?: boolean }) => {
-    const { app, touch = false, plain = false } = o
+  // one module is the whole job (a housekeeper, a cook): its pages are the menu
+  const only = everyday.length === 0 && modulesMenu.length === 1 ? modulesMenu[0] : undefined
+  // desktop: the open module's pages, beside the menu
+  const beside = only ? undefined : modulesMenu.find((m) => m.app.id === hereId)
+  /** Is this row the page that is open (or was just clicked)? */
+  const here = (i: AppNavItem) => (i.end ? path === i.to : under(i.to))
+  // the icon rail shows its own label, so the browser's does not come up too
+  const small = rail || !!beside
+  const tip = (label: string, wide: boolean) => (small && !wide ? undefined : label)
+
+  /** `page`: a module's page, always shown with its name. */
+  const renderItem = (item: AppNavItem, o: { app?: string; touch?: boolean; page?: boolean }) => {
+    const { app, touch = false, page = false } = o
     const label = t(item.label)
     const body = (
       <>
-        {!plain && <item.icon className="size-4 shrink-0" aria-hidden />}
+        <item.icon className={cn("size-4 shrink-0", page && !here(item) && "text-zinc-400")} aria-hidden />
         <span data-label className="min-w-0 flex-1 break-words">{label}</span>
       </>
     )
     return item.href ? (
-      <a key={item.href} href={item.href} target="_blank" rel="noreferrer" title={label} className={cn(rowCls(touch), quiet)}>
+      <a key={item.href} href={item.href} target="_blank" rel="noreferrer" title={tip(label, touch || page)} data-tip={label} className={cn(rowCls(touch), quiet)}>
         {body}
       </a>
     ) : (
-      <NavLink
+      <Link
         key={item.to}
         to={item.to!}
         state={app ? { app } : undefined}
-        end={item.to === "/" || !!item.end}
-        title={label}
+        onClick={open(item.to!, app)}
+        aria-current={here(item) ? "page" : undefined}
+        title={tip(label, touch || page)}
+        data-tip={label}
         data-tour={`nav-${item.to!.slice(1).replace(/\//g, "-")}`}
-        className={({ isActive }) => cn(rowCls(touch), isActive ? "bg-brand-50 text-brand-700" : quiet)}
+        className={cn(rowCls(touch), here(item) ? "bg-brand-50 text-brand-700" : quiet)}
       >
         {body}
-      </NavLink>
+      </Link>
     )
   }
 
@@ -544,33 +656,31 @@ export default function AppShell() {
     const at = items.filter((i) => under(i.to)).sort((a, b) => b.to!.length - a.to!.length)[0]?.group
     return items.map((item, i) => {
       const g = item.group
-      if (!g) return renderItem(item, { app, touch, plain: true })
+      if (!g) return renderItem(item, { app, touch, page: true })
       if (items.findIndex((x) => x.group === g) !== i) return null // drawn with the group's first page
+      const GroupIcon = GROUP_ICONS[g]
       return (
         <details key={`${g}-${at === g}`} open={at === g} className="group/fold">
           <summary className={cn(rowCls(touch), quiet, "cursor-pointer list-none [&::-webkit-details-marker]:hidden")}>
+            <GroupIcon className="size-4 shrink-0 text-zinc-400" aria-hidden />
             <span className="min-w-0 flex-1 break-words">{t(g)}</span>
             <ChevronDown className="size-3.5 shrink-0 -rotate-90 text-zinc-400 transition-transform group-open/fold:rotate-0 rtl:rotate-90 rtl:group-open/fold:rotate-0" aria-hidden />
           </summary>
           <div className="ms-2.5 flex flex-col gap-0.5 border-s border-zinc-200 ps-1.5">
-            {items.filter((x) => x.group === g).map((x) => renderItem(x, { app, touch, plain: true }))}
+            {items.filter((x) => x.group === g).map((x) => renderItem(x, { app, touch, page: true }))}
           </div>
         </details>
       )
     })
   }
 
-  // one module is the whole job (a housekeeper, a cook): its pages are the menu
-  const only = everyday.length === 0 && modulesMenu.length === 1 ? modulesMenu[0] : undefined
-  // desktop: the open module's pages, beside the menu
-  const beside = only ? undefined : modulesMenu.find((m) => m.app.id === hereId)
   const agent = everyday.find((i) => i.to === "/assistant")
 
   const navMenu = (touch: boolean) => {
     if (only) return only.items.map((i) => renderItem(i, { app: only.app.id, touch }))
     const label = "px-2.5 pb-1.5 text-xs font-medium text-zinc-500"
     // four modules, the rest one tap away; the one you are in always shows
-    const listed = modulesMenu.filter((m, i) => m.app.id !== "admin" && (allModules || i < 4 || m.app.id === hereId))
+    const listed = modulesMenu.filter((m, i) => m.app.id !== "admin" && (simple || allModules || i < 4 || m.app.id === hereId))
     const hidden = modulesMenu.filter((m) => m.app.id !== "admin").length - listed.length
     const renderModule = ({ app, items }: (typeof modulesMenu)[number]) => {
       const first = items.find((i) => i.to)
@@ -583,19 +693,19 @@ export default function AppShell() {
       )
       if (!touch && first)
         return (
-          <NavLink key={app.id} to={first.to!} state={{ app: app.id }} title={t(app.name)} className={row}>
+          <Link key={app.id} to={first.to!} state={{ app: app.id }} onClick={open(first.to!, app.id)} title={tip(t(app.name), touch)} data-tip={t(app.name)} className={row}>
             {body}
             <ChevronRight data-label className="size-3.5 shrink-0 text-zinc-400 rtl:rotate-180" aria-hidden />
-          </NavLink>
+          </Link>
         )
-      const open = (openModule ?? hereId) === app.id
+      const unfolded = (openModule ?? hereId) === app.id
       return (
         <Fragment key={app.id}>
-          <button type="button" aria-expanded={open} onClick={() => setOpenModule(open ? "" : app.id)} className={row}>
+          <button type="button" aria-expanded={unfolded} onClick={() => setOpenModule(unfolded ? "" : app.id)} className={row}>
             {body}
-            <ChevronDown className={cn("size-3.5 shrink-0 text-zinc-400 transition-transform", !open && "-rotate-90 rtl:rotate-90")} aria-hidden />
+            <ChevronDown className={cn("size-3.5 shrink-0 text-zinc-400 transition-transform", !unfolded && "-rotate-90 rtl:rotate-90")} aria-hidden />
           </button>
-          {open && <div className="mb-2 ms-[18px] flex flex-col gap-0.5 border-s border-zinc-200 ps-2">{renderPages(items, app.id, touch)}</div>}
+          {unfolded && <div className="mb-2 ms-[18px] flex flex-col gap-0.5 border-s border-zinc-200 ps-2">{renderPages(items, app.id, touch)}</div>}
         </Fragment>
       )
     }
@@ -603,27 +713,31 @@ export default function AppShell() {
     return (
       <>
         {agent && (
-          <NavLink
+          <Link
             to="/assistant"
-            title={t(agent.label)}
+            onClick={open("/assistant")}
+            aria-current={here(agent) ? "page" : undefined}
+            title={tip(t(agent.label), touch)}
+            data-tip={t(agent.label)}
             data-tour="nav-assistant"
-            className={({ isActive }) => cn(rowCls(touch), "mb-2 border border-brand-600/30 text-brand-700", isActive ? "bg-brand-100" : "bg-brand-50 hover:bg-brand-100")}
+            className={cn(rowCls(touch), "mb-2 border border-brand-600/30 text-brand-700", here(agent) ? "bg-brand-100" : "bg-brand-50 hover:bg-brand-100")}
           >
             <agent.icon className="size-4 shrink-0" aria-hidden />
             <span data-label className="min-w-0 flex-1 break-words">{t(agent.label)}</span>
             {aiOn === false && <span data-label className="shrink-0 rounded-md bg-amber-100 px-1.5 py-0.5 text-[11px] leading-4 text-amber-900">{t("Connect AI")}</span>}
-          </NavLink>
+          </Link>
         )}
         {everyday.filter((i) => i !== agent).map((i) => renderItem(i, { touch }))}
         <div className={cn("flex flex-col gap-0.5", everyday.length > 0 && "mt-2 border-t border-zinc-200 pt-3")}>
-          {everyday.length > 0 && <div data-label className={label}>{t("Modules")}</div>}
+          {everyday.length > 0 && <div className={cn(label, small && !touch && "invisible whitespace-nowrap")}>{t("Modules")}</div>}
           {listed.map(renderModule)}
-          {(hidden > 0 || allModules) && (
-            <button type="button" aria-expanded={allModules} onClick={() => setAllModules(!allModules)} className={cn(rowCls(touch), quiet)}>
+          {!simple && (hidden > 0 || allModules) && (
+            <button type="button" aria-expanded={allModules} onClick={() => setAllModules(!allModules)} data-tip={allModules ? t("Show less") : t("{n} more", { n: hidden })} className={cn(rowCls(touch), quiet)}>
               <ChevronDown className={cn("size-4 shrink-0 transition-transform", allModules && "rotate-180")} aria-hidden />
               <span data-label>{allModules ? t("Show less") : t("{n} more", { n: hidden })}</span>
             </button>
           )}
+          {simple && renderItem({ to: "/apps", label: "All modules", icon: LayoutGrid }, { touch })}
           {/* add-ons on their own site, paired in Marketplace */}
           {connected.map((c) => renderItem({ href: c.url, label: c.name, icon: ExternalLink }, { touch }))}
         </div>
@@ -643,6 +757,7 @@ export default function AppShell() {
     <NavLink
       to="/"
       end
+      onClick={open("/")}
       aria-label={t("Home")}
       className="flex items-center gap-2 rounded-lg px-1 outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
     >
@@ -723,24 +838,25 @@ export default function AppShell() {
       {!kiosk && !demoMode && <WhatsNewTour />}
       <div className="flex min-h-0 flex-1">
       {!kiosk && (
-      // shrunk (by hand, or beside a module's pages) it shows icons, and its names on hover or keyboard focus
-      <div className={cn("relative z-[45] hidden shrink-0 sm:sticky sm:top-0 sm:block sm:h-screen print:hidden", rail || beside ? "w-14" : "w-60")}>
-        <aside className={cn(
-          "h-full overflow-hidden border-e border-zinc-200 bg-white",
-          rail || beside
-            ? "group/rail w-14 transition-[width] delay-75 duration-150 hover:w-60 hover:shadow-lg has-[:focus-visible]:w-60 [&_[data-label]]:overflow-hidden [&_[data-label]]:whitespace-nowrap [&_[data-label]]:opacity-0 hover:[&_[data-label]]:opacity-100 has-[:focus-visible]:[&_[data-label]]:opacity-100"
-            : "w-60",
-        )}>
+      // Two fixed widths and no opening on hover: shrunk (by hand, or beside a
+      // module's pages) it shows icons, each named by a label next to it.
+      <aside
+        className={cn(
+          "relative z-[45] hidden shrink-0 border-e border-zinc-200 bg-white sm:sticky sm:top-0 sm:block sm:h-screen print:hidden",
+          small ? "w-14 [&_[data-label]]:sr-only" : "w-60",
+        )}
+        {...(small ? railTip.on : undefined)}
+      >
           <div className="flex h-full flex-col px-2 py-4">
-            <div className="mb-3 flex h-9 items-center gap-1">
+            <div className={cn("mb-3 flex items-center gap-1", small ? "flex-col" : "h-9")}>
               <div className="min-w-0 flex-1">{navBrand}</div>
               {!beside && (
                 <button
                   type="button"
-                  data-label
+                  data-tip={rail ? t("Expand menu") : undefined}
                   onClick={() => resize(!rail)}
                   aria-label={rail ? t("Expand menu") : t("Shrink menu")}
-                  title={rail ? t("Expand menu") : t("Shrink menu")}
+                  title={rail ? undefined : t("Shrink menu")}
                   className="grid size-8 shrink-0 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800"
                 >
                   {rail ? <PanelLeftOpen className="size-4 rtl:rotate-180" aria-hidden /> : <PanelLeftClose className="size-4 rtl:rotate-180" aria-hidden />}
@@ -748,13 +864,13 @@ export default function AppShell() {
               )}
             </div>
             <nav aria-label={t("Navigation")} className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain [scrollbar-width:none] [&_svg]:stroke-[1.75]">{navMenu(false)}</nav>
-            <div data-label>{navFooter}</div>
+            {!small && navFooter}
           </div>
-        </aside>
-      </div>
+          {small && railTip.label}
+      </aside>
       )}
       {!kiosk && beside && (
-        <aside className="hidden w-48 shrink-0 flex-col border-e border-zinc-200 bg-white px-3 py-4 sm:sticky sm:top-0 sm:flex sm:h-screen print:hidden">
+        <aside className="hidden w-54 shrink-0 flex-col border-e border-zinc-200 bg-white px-3 py-4 sm:sticky sm:top-0 sm:flex sm:h-screen print:hidden">
           <h2 className="mb-3 flex h-9 items-center px-2.5 text-sm font-semibold text-zinc-900">{t(beside.app.name)}</h2>
           <nav aria-label={t(beside.app.name)} className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain">{renderPages(beside.items, beside.app.id, false)}</nav>
         </aside>
@@ -850,6 +966,7 @@ export default function AppShell() {
         </header>
         )}
 
+        {going && <div role="progressbar" aria-label={t("Loading…")} className="page-loading fixed inset-x-0 top-0 z-50 h-0.5 bg-brand-600 print:hidden" />}
         <main
           key={property}
           id="main"
@@ -867,18 +984,7 @@ export default function AppShell() {
           }
         >
           <ErrorBoundary>
-          <Outlet
-            context={
-              {
-                refreshKey,
-                canBook,
-                modules,
-                openBooking: (initial) => {
-                  if (canBook) setBooking(initial)
-                },
-              } satisfies ShellContext
-            }
-          />
+          <Outlet context={shell} />
           </ErrorBoundary>
         </main>
       </div>
@@ -890,24 +996,23 @@ export default function AppShell() {
           className="fixed inset-x-0 bottom-0 z-40 flex border-t border-zinc-200 bg-white pb-[env(safe-area-inset-bottom)] sm:hidden print:hidden"
         >
           {bar.map((i) => (
-            <NavLink
+            <Link
               key={i.to}
               to={i.to!}
-              end={i.to === "/"}
-              className={({ isActive }) =>
-                cn("flex min-w-0 flex-auto flex-col items-center gap-0.5 px-1 py-2 text-[11px] font-medium", isActive ? "text-brand-700" : "text-zinc-500")
-              }
+              onClick={open(i.to!)}
+              aria-current={here(i) ? "page" : undefined}
+              className={cn("flex min-w-0 flex-auto flex-col items-center gap-0.5 px-1 py-2 text-[11px] font-medium", here(i) ? "text-brand-700" : "text-zinc-500")}
             >
               {/* named Rooms here, so it gets a door, not the menu's cleaning spray */}
               {i.to === "/housekeeping-board" ? <DoorOpen className="size-5" aria-hidden /> : <i.icon className="size-5" aria-hidden />}
               <span className="w-full break-words text-center leading-4">{i.to === "/housekeeping-board" ? t("Rooms") : t(i.label)}</span>
-            </NavLink>
+            </Link>
           ))}
           <button
             type="button"
             onClick={() => setNavOpen(true)}
             aria-expanded={navOpen}
-            className={cn("flex min-w-0 flex-auto flex-col items-center gap-0.5 px-1 py-2 text-[11px] font-medium", bar.some((i) => i.to === location.pathname) ? "text-zinc-500" : "text-brand-700")}
+            className={cn("flex min-w-0 flex-auto flex-col items-center gap-0.5 px-1 py-2 text-[11px] font-medium", bar.some((i) => i.to === path) ? "text-zinc-500" : "text-brand-700")}
           >
             <Menu className="size-5" aria-hidden />
             <span className="w-full break-words text-center leading-4">{t("Menu")}</span>

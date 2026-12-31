@@ -92,11 +92,13 @@ def _property_layout(property: str | None):
 
 
 def _built_in(property: str | None) -> dict:
-	"""The classic Today. With the property's short Today on, the figures
-	strip starts hidden: arrivals, departures and rooms come first."""
+	"""The classic Today. With the property's short Today on, or in Simple
+	mode, the figures strip starts hidden: arrivals, departures and rooms
+	come first."""
 	from kamra.settings import get_setting
 	layout = normalize(DEFAULT_LAYOUT)
-	if property and get_setting(property, "simple_menu"):
+	if property and (get_setting(property, "simple_menu")
+	                 or get_setting(property, "hotel_mode") == "Simple"):
 		layout["hidden"] = ["kpis", *layout["hidden"]]
 	return layout
 
