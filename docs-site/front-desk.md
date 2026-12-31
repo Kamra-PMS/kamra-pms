@@ -214,6 +214,27 @@ camera** reads the QR with the camera instead. Always compare what was
 read with the person at the desk, and still take the **ID picture** where
 your register needs a copy.
 
+### ID pictures: the guest's profile and each stay
+
+An ID picture can be added on the check-in screen, on the booking, on the
+registration card, by the guest in online check-in, or on the guest's
+profile. When the guest is checked in, the picture is kept in two places:
+
+- **On the stay**, for good. An old stay always shows the ID used then.
+- **On the guest's profile**, which holds the latest one. The next check-in
+  shows **ID photo received**, so there is nothing to take again.
+
+If the guest brings another ID, press **Replace**: the new picture takes
+over on the profile and the old stays keep the old one. A picture added on
+the profile page is not copied to earlier stays.
+
+Deleting the picture on a booking also deletes that same picture from the
+profile. Only a Hotel Admin can delete one, unless you change **Delete id
+picture** in the permissions.
+
+If your property is on **Verify & Discard**, nothing is copied to the
+profile and the picture is deleted at check-out.
+
 ### Check in a whole group
 
 Open the group under **Front Desk → Groups & Blocks**. Under **What to do
@@ -400,7 +421,8 @@ in-house guest, or with **Registration card** on the booking.
    file**, **Address proof** (optional), **Occupants registered** and
    **Signature**.
 2. Under **Documents**, click **Capture** next to **Guest ID** or
-   **Address proof**. On a tablet or phone this opens the camera.
+   **Address proof**. On a tablet or phone this opens the camera. The ID is
+   kept on this stay and on the guest's profile.
 3. To correct the guest's nationality, click **edit** next to
    **Nationality**.
 4. If the guest arrived or left at a different time than planned, click
@@ -665,7 +687,11 @@ nothing to add first.
 The profile shows the guest's journey (every stay and event), with:
 
 - **Book a stay** to start a booking already attached to this guest,
-- **Documents**: the ID, its scan and the address proof,
+- **Documents**: the ID, its scan and the address proof. If a guest asks
+  you to remove their ID picture, a Hotel Admin presses **Delete from all
+  stays** here: it goes from the profile and from every stay. The name, the
+  stays, the bills, the typed ID number and the ID pictures of other people
+  in the room are kept,
 - **Notes & preferences** and the **VIP** tick (VIP guests get a star on
   every screen),
 - **Profile actions**: **Blacklist guest**, **Merge a duplicate**,

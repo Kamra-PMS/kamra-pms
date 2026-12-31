@@ -8423,5 +8423,14 @@
   "Delete picture: {name}": "Hapus foto: {name}",
   "Delete this picture?": "Hapus foto ini?",
   "This can't be undone.": "Tindakan ini tidak bisa dibatalkan.",
-  "It is also deleted from the guest's profile. This can't be undone.": "Foto ini juga dihapus dari profil tamu. Tindakan ini tidak bisa dibatalkan."
+  "It is also deleted from the guest's profile. This can't be undone.": "Foto ini juga dihapus dari profil tamu. Tindakan ini tidak bisa dibatalkan.",
+  "Delete from all stays": "Hapus dari semua masa menginap",
+  "Delete {name}'s ID picture everywhere?": "Hapus foto identitas {name} dari semua tempat?",
+  "Delete all": "Hapus semua",
+  "It is deleted from the guest's profile and from 1 stay.": "Foto dihapus dari profil tamu dan dari 1 masa menginap.",
+  "It is deleted from the guest's profile and from {n} stays.": "Foto dihapus dari profil tamu dan dari {n} masa menginap.",
+  "The guest is staying now. Their ID picture for this stay is deleted too.": "Tamu sedang menginap. Foto identitas untuk masa menginap ini juga dihapus.",
+  "The name, stays and bills are kept. This can't be undone.": "Nama, riwayat menginap, dan tagihan tetap disimpan. Tindakan ini tidak bisa dibatalkan.",
+  "That booking is for another guest.": "Reservasi itu milik tamu lain.",
+  "This guest also stayed at a property you don't manage. Ask an admin with access to every property to delete these pictures.": "Tamu ini juga pernah menginap di properti yang tidak Anda kelola. Minta admin yang punya akses ke semua properti untuk menghapus foto-foto ini."
 }

@@ -95,7 +95,9 @@ interface Grc {
     nationality: string | null
     id_type: string | null
     id_number: string | null
+    /** the ID of this stay, or the profile's when the stay holds none */
     id_file?: string | null
+    id_on_profile?: boolean
     address_proof_file?: string | null
     guest_id?: string
     gender?: string | null
@@ -613,6 +615,7 @@ export default function RegistrationCard() {
         guest: d.guest.guest_id,
         kind,
         image: await fileToDataUrl(f),
+        reservation: d.reservation.name,
       })
       load()
     } catch (e) {
@@ -933,7 +936,7 @@ export default function RegistrationCard() {
                   />
                 </label>
               ))}
-              {d.guest.id_file && d.guest.guest_id && loc.integrations.verify_guest_id && (
+              {d.guest.id_on_profile && d.guest.guest_id && loc.integrations.verify_guest_id && (
                 <ReadIdButton guest={d.guest.guest_id} idType={d.guest.id_type}
                               idTypes={loc.id_types} onDone={load} />
               )}

@@ -2179,6 +2179,8 @@ export interface ReservationDetail {
   id_document_source: string | null
   id_document_on: string | null
   id_document_discarded: 0 | 1
+  /** the guest's profile shows this same picture */
+  id_on_profile: boolean
   precheckin_verified_by: string | null
   precheckin_verified_on: string | null
   /** typed at self check-in on a stay booked on a matched profile (kept off the profile) */
@@ -2234,6 +2236,9 @@ export const saveGuestFile = (guest: string, kind: GuestFileKind, data: string) 
   call<{ ok: boolean }>("kamra.guest_documents.save_guest_file", { guest, kind, data })
 export const removeGuestFile = (guest: string, kind: GuestFileKind) =>
   call<{ ok: boolean }>("kamra.guest_documents.remove_guest_file", { guest, kind })
+/** The ID picture, from the profile and from every stay of this guest. */
+export const removeAllIdPictures = (guest: string) =>
+  call<{ ok: boolean; stays: number }>("kamra.guest_documents.remove_all_id_pictures", { guest })
 
 export const verifyPrecheckin = (reservation: string) =>
   call<{ ok: boolean; status: string }>("kamra.api.verify_precheckin", { reservation })

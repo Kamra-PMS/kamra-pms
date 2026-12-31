@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **754 endpoints**, generated from the source
+the UI and the AI use. **755 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -1683,7 +1683,8 @@ every role the app actually grants.
 
 Delete the booking's ID scan for good: the wrong card, or a picture
 that should not be kept. The booking then has no ID picture, as if none
-had been taken. Also needs Guest: delete_id_picture.
+had been taken, and the same picture goes from the guest's profile. Also
+needs Guest: delete_id_picture.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -1873,13 +1874,15 @@ about them stays. An ID picture also needs Guest: delete_id_picture.
 
 The desk captures or replaces a guest's document while preparing
 the GRC - walk-ins, or a newer copy over last visit's. kind is 'id'
-or 'address'; stored privately, one current copy per slot.
+or 'address'; stored privately, one current copy per slot. An ID picture
+taken on a stay's card (`reservation`) is kept on that stay too.
 
 | Param | Required | Default |
 | --- | --- | --- |
 | `guest` | yes |  |
 | `kind` | yes |  |
 | `image` | yes |  |
+| `reservation` | no | `None` |
 
 ### `kamra.api.cancellation_preview`
 
@@ -4562,6 +4565,18 @@ delete_id_picture.
 | --- | --- | --- |
 | `guest` | yes |  |
 | `kind` | yes |  |
+
+### `kamra.guest_documents.remove_all_id_pictures`
+
+**POST** · permission: `Guest: handle_guests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+Delete the guest's ID picture for good, from the profile and from every
+stay of theirs (a guest who asks for it to be removed). The name, the stays,
+the bills and the other pictures stay. Also needs Guest: delete_id_picture.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `guest` | yes |  |
 
 
 ## Kitchen printers (routing, print stations, print queue)

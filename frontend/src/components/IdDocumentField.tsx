@@ -122,7 +122,7 @@ export function IdDocumentField({
           </div>
           {saved && have && (
             <SavedPicture label={translate("Picture of the ID")} fresh={preview ?? undefined} load={saved.load}
-              onProfile={saved.onProfile && !preview}
+              onProfile={saved.onProfile}
               onDelete={saved.remove && (async () => {
                 await saved.remove?.()
                 await onUploaded()

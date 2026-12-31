@@ -98,6 +98,8 @@ interface Flow {
     id_on_file: boolean
     /** where the ID picture on file hangs: this stay, or the guest's profile */
     id_picture: "stay" | "profile" | null
+    /** the profile shows this same picture */
+    id_on_profile: boolean
     /** what the profile already holds: warnings for the desk, never a block */
     id_status: "none" | "valid" | "expiring" | "expired"
     id_expiry_date: string | null
@@ -929,7 +931,7 @@ export default function CheckInDialog(props: {
                 uploaded={!!flow.guest.id_picture}
                 onUploaded={refresh}
                 saved={{
-                  onProfile: flow.guest.id_picture === "profile",
+                  onProfile: flow.guest.id_on_profile,
                   load: () => flow.guest.id_picture === "profile" && flow.guest.name
                     ? guestFile(flow.guest.name, "id") : idDocumentImage(r.name),
                   remove: mayDeleteId ? () => flow.guest.id_picture === "profile" && flow.guest.name

@@ -601,7 +601,7 @@ export default function GuestJourney() {
           {/* key on the saved values so the form resets after a save */}
           <GuestDocuments
             key={`${guest.id_type}|${guest.id_number}|${guest.id_place_of_issue}|${guest.id_issue_date}|${guest.id_expiry_date}`}
-            guestId={guest.name} docs={data.documents} onSaved={load} />
+            guestId={guest.name} guestName={guest.full_name} docs={data.documents} onSaved={load} />
           <Card>
             <CardHeader>
               <CardTitle>{translate("Notes & preferences")}</CardTitle>

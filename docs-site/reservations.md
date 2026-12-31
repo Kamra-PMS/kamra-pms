@@ -191,7 +191,8 @@ screen.
 - **Stay**: the dates (editable), **Late arrival**, nights, guests and the
   confirmed rate per night.
 - **Identity**: the online check-in status and the guest's ID photo, with
-  **Verify identity** after the guest checks in online.
+  **Verify identity** after the guest checks in online. Each stay keeps the
+  ID it was checked in with, also when the profile later gets a newer one.
 - **Room**, **Guest** (with **Guest journey →**) and **Booked by**.
 - **Special requests**: type and **Save note**.
 - At the bottom: **Check in**, **Check out**, **Registration card** and

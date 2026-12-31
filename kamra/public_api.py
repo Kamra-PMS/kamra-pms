@@ -1329,6 +1329,9 @@ def _save_id_image(guest: str, data_url: str,
 	from kamra.id_documents import _decode, _sanitise
 
 	content = _sanitise(_decode(data_url))
+	if field == "id_file":
+		from kamra.id_carry import keep_for_its_stay
+		keep_for_its_stay(guest)
 	# replace, never accumulate: one current ID document per guest
 	for f in frappe.get_all("File", filters={
 			"attached_to_doctype": "Guest", "attached_to_name": guest,

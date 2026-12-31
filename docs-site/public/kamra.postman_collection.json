@@ -3963,7 +3963,7 @@
         "kamra.api.remove_id_document"
        ]
       },
-      "description": "Delete the booking's ID scan for good: the wrong card, or a picture\nthat should not be kept. The booking then has no ID picture, as if none\nhad been taken. Also needs Guest: delete_id_picture.",
+      "description": "Delete the booking's ID scan for good: the wrong card, or a picture\nthat should not be kept. The booking then has no ID picture, as if none\nhad been taken, and the same picture goes from the guest's profile. Also\nneeds Guest: delete_id_picture.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"reservation\": \"RES-2026-00001\"\n}",
@@ -4259,10 +4259,10 @@
         "kamra.api.upload_guest_document"
        ]
       },
-      "description": "The desk captures or replaces a guest's document while preparing\nthe GRC - walk-ins, or a newer copy over last visit's. kind is 'id'\nor 'address'; stored privately, one current copy per slot.",
+      "description": "The desk captures or replaces a guest's document while preparing\nthe GRC - walk-ins, or a newer copy over last visit's. kind is 'id'\nor 'address'; stored privately, one current copy per slot. An ID picture\ntaken on a stay's card (`reservation`) is kept on that stay too.",
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"guest\": \"G-00001\",\n  \"kind\": \"<kind>\",\n  \"image\": \"<image>\"\n}",
+       "raw": "{\n  \"guest\": \"G-00001\",\n  \"kind\": \"<kind>\",\n  \"image\": \"<image>\",\n  \"reservation\": \"RES-2026-00001\"\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -10266,6 +10266,43 @@
       "body": {
        "mode": "raw",
        "raw": "{\n  \"guest\": \"G-00001\",\n  \"kind\": \"<kind>\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "remove_all_id_pictures",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.guest_documents.remove_all_id_pictures",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.guest_documents.remove_all_id_pictures"
+       ]
+      },
+      "description": "Delete the guest's ID picture for good, from the profile and from every\nstay of theirs (a guest who asks for it to be removed). The name, the stays,\nthe bills and the other pictures stay. Also needs Guest: delete_id_picture.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"guest\": \"G-00001\"\n}",
        "options": {
         "raw": {
          "language": "json"

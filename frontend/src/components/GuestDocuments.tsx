@@ -6,8 +6,8 @@
     check-in. Data from kamra.api.guest_journey (documents). */
 
 import { useEffect, useRef, useState } from "react"
-import { Camera, FileX2, ImageOff, ShieldCheck, Upload, UserRound } from "lucide-react"
-import { guestFile, idDocumentImage, removeGuestFile, removeIdDocument, saveGuestFile, type GuestFileKind } from "../lib/api"
+import { Camera, FileX2, ImageOff, ShieldCheck, Trash2, Upload, UserRound } from "lucide-react"
+import { guestFile, idDocumentImage, removeAllIdPictures, removeGuestFile, removeIdDocument, saveGuestFile, type GuestFileKind } from "../lib/api"
 import { useAuth } from "../lib/auth"
 import { DELETE_ID } from "../lib/can"
 import { serverError, updateResource } from "../lib/resource"
@@ -18,7 +18,7 @@ import { Badge } from "./ui/badge"
 import { Button } from "./ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card"
 import CameraCapture from "./CameraCapture"
-import DeletePicture from "./DeletePicture"
+import DeletePicture, { ConfirmDelete } from "./DeletePicture"
 
 
 export interface GuestDocs {
@@ -32,6 +32,9 @@ export interface GuestDocs {
     on_file: boolean
     scan_reservation: string | null
     scan_on: string | null
+    /** how many stays hold an ID picture, and whether the guest is in house on one */
+    scans: number
+    scan_in_house: boolean
     /** an image kept on the profile itself */
     file: boolean
   }
@@ -45,8 +48,9 @@ const label = "mb-1 block text-xs font-medium uppercase tracking-wider text-zinc
 const input =
   "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
-export default function GuestDocuments({ guestId, docs, onSaved }: {
+export default function GuestDocuments({ guestId, guestName, docs, onSaved }: {
   guestId: string
+  guestName: string
   docs: GuestDocs
   onSaved: () => void
 }) {
@@ -154,29 +158,35 @@ export default function GuestDocuments({ guestId, docs, onSaved }: {
           <ImageTile guestId={guestId} kind="photo" has={docs.photo} facing="user"
             label={t("Photo")} empty={<><UserRound className="size-6" aria-hidden />{t("No photo (optional)")}</>}
             onChanged={onSaved} />
-          {!docs.id.file && id.scan_reservation ? (
-            scan ? (
-              <div className="relative h-fit">
-                <img src={scan} alt={t("ID scan")} className="h-28 rounded-lg border border-zinc-200 object-cover" />
-                {mayDeleteId && <DeletePicture label={t("ID scan")} onDelete={async () => {
-                  await removeIdDocument(id.scan_reservation ?? "")
-                  setScan(null)
-                  onSaved()
-                }} />}
-              </div>
+          <div>
+            {!docs.id.file && id.scan_reservation ? (
+              scan ? (
+                <div className="relative h-fit">
+                  <img src={scan} alt={t("ID scan")} className="h-28 rounded-lg border border-zinc-200 object-cover" />
+                  {mayDeleteId && <DeletePicture label={t("ID scan")} onDelete={async () => {
+                    await removeIdDocument(id.scan_reservation ?? "")
+                    setScan(null)
+                    onSaved()
+                  }} />}
+                </div>
+              ) : (
+                <button type="button" onClick={viewScan} disabled={scanBusy}
+                  className="flex h-28 w-44 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-brand-400 bg-brand-50/40 text-xs font-medium text-brand-700 hover:bg-brand-50">
+                  <ShieldCheck className="size-6" aria-hidden />
+                  {scanBusy ? t("Opening…") : t("View ID scan")}
+                  {id.scan_on ? <span className="font-normal text-zinc-500">{id.scan_on.slice(0, 10)}</span> : null}
+                </button>
+              )
             ) : (
-              <button type="button" onClick={viewScan} disabled={scanBusy}
-                className="flex h-28 w-44 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-brand-400 bg-brand-50/40 text-xs font-medium text-brand-700 hover:bg-brand-50">
-                <ShieldCheck className="size-6" aria-hidden />
-                {scanBusy ? t("Opening…") : t("View ID scan")}
-                {id.scan_on ? <span className="font-normal text-zinc-500">{id.scan_on.slice(0, 10)}</span> : null}
-              </button>
-            )
-          ) : (
-            <ImageTile guestId={guestId} kind="id" has={docs.id.file} facing="environment" canStore={keepsIds}
-              label={t("ID proof")} empty={<><ImageOff className="size-6" aria-hidden />{t("No ID proof")}</>}
-              onChanged={onSaved} />
-          )}
+              <ImageTile guestId={guestId} kind="id" has={docs.id.file} facing="environment" canStore={keepsIds}
+                label={t("ID proof")} empty={<><ImageOff className="size-6" aria-hidden />{t("No ID proof")}</>}
+                onChanged={onSaved} />
+            )}
+            {mayDeleteId && id.scans > 0 && (
+              <DeleteFromStays guestId={guestId} name={guestName} stays={id.scans} inHouse={id.scan_in_house}
+                onDeleted={() => { setScan(null); onSaved() }} />
+            )}
+          </div>
           <ImageTile guestId={guestId} kind="address" has={docs.address_proof.on_file} facing="environment" canStore={keepsIds}
             label={t("Address proof")} empty={<><FileX2 className="size-6" aria-hidden />{t("No address proof")}</>}
             onChanged={onSaved} />
@@ -193,6 +203,44 @@ export default function GuestDocuments({ guestId, docs, onSaved }: {
         </Button>
       </CardContent>
     </Card>
+  )
+}
+
+/** The guest asked for their ID picture to be removed: it goes from the
+ *  profile and from every stay, in one step. */
+function DeleteFromStays({ guestId, name, stays, inHouse, onDeleted }: {
+  guestId: string
+  name: string
+  stays: number
+  inHouse: boolean
+  onDeleted: () => void
+}) {
+  const { t } = useT()
+  const [asking, setAsking] = useState(false)
+  return (
+    <>
+      <button type="button" onClick={() => setAsking(true)}
+        className="mt-1 inline-flex w-44 items-center gap-1 rounded-md px-1.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50">
+        <Trash2 className="size-3.5" aria-hidden />{t("Delete from all stays")}
+      </button>
+      {asking && (
+        <ConfirmDelete title={t("Delete {name}'s ID picture everywhere?", { name })} keep={t("Cancel")}
+          remove={t("Delete all")} onClose={() => setAsking(false)}
+          onDelete={async () => { await removeAllIdPictures(guestId); onDeleted() }}>
+          <p>
+            {stays === 1
+              ? t("It is deleted from the guest's profile and from 1 stay.")
+              : t("It is deleted from the guest's profile and from {n} stays.", { n: stays })}
+          </p>
+          {inHouse && (
+            <p className="font-medium text-amber-800">
+              {t("The guest is staying now. Their ID picture for this stay is deleted too.")}
+            </p>
+          )}
+          <p>{t("The name, stays and bills are kept. This can't be undone.")}</p>
+        </ConfirmDelete>
+      )}
+    </>
   )
 }
 

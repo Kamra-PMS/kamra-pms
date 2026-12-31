@@ -175,7 +175,7 @@ function IdentityCard({ d, reload }: { d: Detail; reload: () => void }) {
         <div className="relative w-fit">
           <img src={img} alt={translate("Guest ID document")}
             className="max-h-56 w-auto rounded-lg border border-zinc-200" />
-          {mayDeleteId && <DeletePicture label={translate("Picture of the ID")}
+          {mayDeleteId && <DeletePicture label={translate("Picture of the ID")} onProfile={d.id_on_profile}
             onDelete={async () => {
               await removeIdDocument(d.name)
               setImg(null)

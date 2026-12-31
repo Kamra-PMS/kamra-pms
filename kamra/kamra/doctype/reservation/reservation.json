@@ -684,7 +684,7 @@
    "fieldname": "id_document_source",
    "fieldtype": "Select",
    "label": "ID Captured By",
-   "options": "\nGuest\nDesk",
+   "options": "\nGuest\nDesk\nProfile",
    "read_only": 1,
    "no_copy": 1
   },
@@ -1088,7 +1088,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-29 12:00:00.000000",
+ "modified": "2026-12-31 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Reservation",

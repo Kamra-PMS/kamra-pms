@@ -1384,7 +1384,7 @@ def registration_card(reservation: str):
 		},
 		"money": _stay_money(res),
 		"readiness": {
-			"id_on_file": bool(guest.get("id_file") or guest.get("id_number")),
+			"id_on_file": bool(res.get("id_document") or guest.get("id_file") or guest.get("id_number")),
 			"address_on_file": bool(guest.get("address_proof_file")),
 			# the main guest is on the register too: companions alone made a
 			# full room read "1 of 2"
@@ -1464,7 +1464,9 @@ def _registration_guest(res, guest) -> dict:
 		"full_name": guest.full_name, "phone": guest.phone,
 		"email": guest.email, "nationality": guest.nationality,
 		"id_type": guest.id_type, "id_number": guest.id_number,
-		"id_file": guest.get("id_file"),
+		# the ID this stay was checked in with; the profile's may be a newer one
+		"id_file": res.get("id_document") or guest.get("id_file"),
+		"id_on_profile": bool(guest.get("id_file")),
 		"address_proof_file": guest.get("address_proof_file"),
 		"guest_id": guest.name,
 		"gender": guest.get("gender"),
@@ -5493,16 +5495,16 @@ def change_booking_guest(reservation: str, guest: str | None = None,
 	# the ID scan the old guest uploaded for this booking leaves with them: the
 	# file and its fields (the scan hangs off the booking, so it would otherwise
 	# stay on the new person's stay)
-	from kamra.id_documents import DOC_FIELD, _existing, discard_id_document
+	from kamra.id_carry import FROM_PROFILE, drop_from_profile
+	from kamra.id_documents import DOC_FIELD, _existing, delete_id_document
 	if res.get(DOC_FIELD) or _existing(res.name):
-		discard_id_document(res.name)
-		if _existing(res.name):  # discard_id_document logs and carries on; here the move must not
+		# taken here, for the person who is here: not the old guest's ID. One that
+		# came from their profile is, and stays there.
+		if res.get("id_document_source") != FROM_PROFILE:
+			drop_from_profile(old, res.get(DOC_FIELD))
+		if not delete_id_document(res.name):
 			frappe.throw(_("The old guest's ID scan could not be removed, so the guest was not "
 			               "changed. Try again."))
-		# not "discarded after verification": the new guest has no scan yet
-		frappe.db.set_value("Reservation", res.name, {
-			"id_document_source": None, "id_document_on": None, "id_document_discarded": 0,
-		}, update_modified=False)
 
 	moved = {}
 	for doctype in _BOOKING_GUEST_DOCS if old else ():
@@ -6441,6 +6443,9 @@ def reservation_detail(reservation: str):
 		"id_document_source": res.get("id_document_source"),
 		"id_document_on": str(res.get("id_document_on") or "") or None,
 		"id_document_discarded": res.get("id_document_discarded") or 0,
+		# the profile shows this same picture, so deleting it here takes both
+		"id_on_profile": bool(res.get("id_document") and res.guest and res.id_document
+		                      == frappe.db.get_value("Guest", res.guest, "id_file")),
 		"precheckin_verified_by": res.get("precheckin_verified_by"),
 		"precheckin_verified_on": str(res.get("precheckin_verified_on") or "") or None,
 		# typed at self check-in on a stay booked on a matched profile: kept
@@ -6499,6 +6504,8 @@ def upload_id_document(reservation: str, data: str):
 
 	res = frappe.get_doc("Reservation", reservation)
 	store_id_document(res, data, source="Desk")
+	from kamra.id_carry import carry
+	carry(res.reload())  # already in house: the profile takes it now
 	from kamra.savings import log_action
 	log_action("id_document_capture", "Reservation", res.name, res.property,
 	           minutes_saved=1,
@@ -6545,21 +6552,19 @@ def id_document_image(reservation: str):
 def remove_id_document(reservation: str):
 	"""Delete the booking's ID scan for good: the wrong card, or a picture
 	that should not be kept. The booking then has no ID picture, as if none
-	had been taken. Also needs Guest: delete_id_picture."""
+	had been taken, and the same picture goes from the guest's profile. Also
+	needs Guest: delete_id_picture."""
 	from kamra.guest_documents import check_may_delete_id
-	from kamra.id_documents import DOC_FIELD, _existing, discard_id_document
+	from kamra.id_carry import drop_from_profile
+	from kamra.id_documents import DOC_FIELD, _existing, delete_id_document
 
 	check_may_delete_id()
 	res = frappe.get_doc("Reservation", reservation)
 	if not (res.get(DOC_FIELD) or _existing(res.name)):
 		return {"ok": True}
-	discard_id_document(res.name)
-	if _existing(res.name):  # discard_id_document logs and carries on; here it must not
+	drop_from_profile(res.guest, res.get(DOC_FIELD))
+	if not delete_id_document(res.name):
 		frappe.throw(_("The picture could not be deleted. Try again."))
-	# deleted by hand, not "discarded at checkout"
-	frappe.db.set_value("Reservation", res.name, {
-		"id_document_source": None, "id_document_on": None, "id_document_discarded": 0,
-	}, update_modified=False)
 	from kamra.savings import log_action
 	log_action("id_document_delete", "Reservation", res.name, res.property,
 	           rationale=f"ID picture of {res.guest_name} deleted")
@@ -6584,6 +6589,9 @@ def verify_precheckin(reservation: str):
 		"precheckin_verified_by": frappe.session.user,
 		"precheckin_verified_on": frappe.utils.now_datetime(),
 	})
+	# sent online after check-in, and now checked
+	from kamra.id_carry import carry
+	carry(res)
 	from kamra.savings import log_action
 	log_action("verify_precheckin", "Reservation", res.name, res.property,
 	           minutes_saved=2,
@@ -6953,7 +6961,7 @@ def upload_occupant_id(reservation: str, row: str, image: str, kind: str = "id")
 		             f"{adult_age(pack)}; their ID and photo are not kept.")
 	if kind == "photo":
 		content = _sanitise(_decode(image))
-		old_photo = occ.get("photo")
+		old_photo = _occupant_picture(res.name, occ.name, "photo")[2]
 		fdoc = frappe.get_doc({
 			"doctype": "File",
 			"file_name": f"occupant-photo-{res.name}-{occ.idx}.jpg",
@@ -6965,8 +6973,8 @@ def upload_occupant_id(reservation: str, row: str, image: str, kind: str = "id")
 		frappe.db.set_value("Stay Occupant", occ.name, "photo", fdoc.file_url,
 		                    update_modified=False)
 		if old_photo:  # only once the new one is safely stored
-			from kamra.privacy import _delete_files
-			_delete_files("Reservation", res.name, url=old_photo)
+			frappe.delete_doc("File", old_photo, force=True, ignore_permissions=True,
+			                  delete_permanently=True)
 		from kamra.savings import log_action
 		log_action("occupant_photo_capture", "Reservation", res.name, res.property,
 		           rationale=f"Photo taken for occupant {occ.full_name}")
@@ -7049,18 +7057,25 @@ def remove_occupant_picture(reservation: str, row: str, kind: str = "id"):
 
 @frappe.whitelist(methods=["POST"])
 @require_perm("Guest", "handle_guests", scope={"guest": "Guest"})
-def upload_guest_document(guest: str, kind: str, image: str):
+def upload_guest_document(guest: str, kind: str, image: str, reservation: str | None = None):
 	"""The desk captures or replaces a guest's document while preparing
 	the GRC - walk-ins, or a newer copy over last visit's. kind is 'id'
-	or 'address'; stored privately, one current copy per slot."""
+	or 'address'; stored privately, one current copy per slot. An ID picture
+	taken on a stay's card (`reservation`) is kept on that stay too."""
 	if kind not in ("id", "address"):
 		frappe.throw("kind must be 'id' or 'address'.")
 	if not frappe.db.exists("Guest", guest):
 		frappe.throw("Guest not found.")
+	res = frappe.get_doc("Reservation", reservation) if reservation and kind == "id" else None
+	if res and res.guest != guest:
+		frappe.throw(_("That booking is for another guest."))
 	field = "id_file" if kind == "id" else "address_proof_file"
 	from kamra.public_api import _save_id_image
 	url = _save_id_image(guest, image, field)
 	frappe.db.set_value("Guest", guest, field, url, update_modified=False)
+	if res and frappe.has_permission("Reservation", "handle_stays", ignore_share_permissions=True):
+		from kamra.id_carry import keep_on_stay
+		keep_on_stay(res)
 	log_row("guest_file_saved", "Guest", guest, None, "ID scan" if kind == "id" else "Proof of address")
 	return {"ok": True, "file": url}
 
