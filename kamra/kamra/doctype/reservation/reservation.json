@@ -94,6 +94,7 @@
   "precheckin_signature",
   "precheckin_consent",
   "precheckin_details",
+  "foreign_guest_details",
   "id_document",
   "id_document_source",
   "id_document_on",
@@ -672,6 +673,15 @@
    "permlevel": 1
   },
   {
+   "fieldname": "foreign_guest_details",
+   "fieldtype": "Small Text",
+   "label": "Foreign Guest Details",
+   "read_only": 1,
+   "no_copy": 1,
+   "permlevel": 1,
+   "description": "Answers for the country's report on foreign guests (India: Form III), typed at self check-in or at the desk."
+  },
+  {
    "fieldname": "id_document",
    "fieldtype": "Attach",
    "label": "ID Document",
@@ -1088,7 +1098,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-29 12:00:00.000000",
+ "modified": "2026-12-30 21:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Reservation",

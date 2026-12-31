@@ -946,6 +946,7 @@ def precheckin_info(token: str):
 			"id_type": mine.get("id_type"), "nationality": mine.get("nationality"),
 			"has_id_file": False, "has_address_file": False,
 		}
+	from kamra.foreign_guests import online_block
 	from kamra.localization import adult_age, front_desk_vocabulary, pack_for
 	pack = pack_for(res.property)
 	vocab = front_desk_vocabulary(pack)
@@ -958,6 +959,8 @@ def precheckin_info(token: str):
 		# the property's choice: ask every person for the full details
 		"full_details": _full_details(res.property),
 		"max_others": _others_allowed(res),
+		# asked only of a foreign guest (India: Form III), as the property chose
+		"foreign_form": online_block(res.property),
 		"adult_age": adult_age(pack),
 		"property": {
 			"property_name": prop.property_name,
@@ -1360,7 +1363,7 @@ def precheckin_submit(token: str, id_type: str, id_number: str,
                       id_image: str = "", address_image: str = "",
                       occupants: str = "", gender: str = "",
                       date_of_birth: str = "", postcode: str = "",
-                      country: str = ""):
+                      country: str = "", foreign_details: str = ""):
 	"""Retry a MariaDB snapshot conflict (1020), as create_booking does."""
 	attempt = 0
 	while True:
@@ -1369,7 +1372,7 @@ def precheckin_submit(token: str, id_type: str, id_number: str,
 			return _precheckin_submit(
 				token, id_type, id_number, email, nationality, address_line, city,
 				eta, special_requests, signature, consent, id_image, address_image,
-				occupants, gender, date_of_birth, postcode, country)
+				occupants, gender, date_of_birth, postcode, country, foreign_details)
 		except frappe.QueryDeadlockError:
 			frappe.db.rollback()
 			if attempt == 6:
@@ -1386,7 +1389,7 @@ def _precheckin_submit(token: str, id_type: str, id_number: str,
                       id_image: str = "", address_image: str = "",
                       occupants: str = "", gender: str = "",
                       date_of_birth: str = "", postcode: str = "",
-                      country: str = ""):
+                      country: str = "", foreign_details: str = ""):
 	"""Guest completes pre-arrival check-in and signs the registration card
 	(PRD FR-20 - details + declaration + e-signature; the signed card becomes
 	the paperless GRC the desk views at arrival). The guest can attach a
@@ -1434,6 +1437,8 @@ def _precheckin_submit(token: str, id_type: str, id_number: str,
 	home = {"address_line": address_line, "city": city,
 	        "postcode": extra.get("postcode", ""), "country": extra.get("country", "")}
 	people = _clean_precheckin_occupants(res, occupants, full, home) if occupants else None
+	from kamra import foreign_guests
+	visa, travel = foreign_guests.read_online(res.property, nationality, foreign_details)
 
 	if owns:
 		id_file = _save_id_image(res.guest, id_image) if id_image else None
@@ -1449,7 +1454,7 @@ def _precheckin_submit(token: str, id_type: str, id_number: str,
 			"city": city or None,
 			**({"id_file": id_file} if id_file else {}),
 			**({"address_proof_file": addr_file} if addr_file else {}),
-			**extra,
+			**extra, **visa,
 		})
 	else:
 		# a stay booked on a matched profile: what is typed here stays on
@@ -1461,7 +1466,7 @@ def _precheckin_submit(token: str, id_type: str, id_number: str,
 			"nationality": (nationality or "")[:140] or None,
 			"address_line": (address_line or "")[:500] or None,
 			"city": (city or "")[:140] or None,
-			**extra,
+			**extra, **visa,
 		}, indent=None))
 		if id_image:
 			# the stay's own scan slot, as precheckin_upload_id
@@ -1479,6 +1484,9 @@ def _precheckin_submit(token: str, id_type: str, id_number: str,
 	})
 	if people is not None:
 		_apply_precheckin_occupants(res, people)
+	if travel:
+		from kamra.localization import foreign_guest_form, pack_for
+		foreign_guests.store(res, foreign_guest_form(pack_for(res.property)), travel)
 
 	from kamra.savings import log_action
 	log_action(
