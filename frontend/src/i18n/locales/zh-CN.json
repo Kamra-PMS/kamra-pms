@@ -8001,5 +8001,15 @@
   "Details for the form": "表格信息",
   "Save the details first": "请先保存信息",
   "No foreign guest is staying on this booking.": "此预订没有外籍客人入住。",
+  "Simple": "简洁",
+  "Advanced": "高级",
+  "Simple or Advanced": "简洁或高级",
+  "All modules": "所有模块",
+  "How much of Kamra do you need?": "您需要 Kamra 的多少功能？",
+  "For a small hotel, guesthouse or villa. A short menu: bookings, housekeeping, billing, night audit and basic reports.": "适合小型酒店、民宿或别墅。精简菜单：预订、客房部、账单、夜审和基本报表。",
+  "For a bigger hotel. The full menu: groups, banquets, revenue, finance and every report. Switch off what you do not use.": "适合较大的酒店。完整菜单：团队、宴会、收益、财务和所有报表。不用的功能可以关闭。",
+  "You can change this any time in Settings, under Property.": "您可以随时在“设置”的“酒店”中更改。",
+  "How do you want to set up?": "您想如何设置？",
+  "Simple: a short menu for a small hotel, with bookings, housekeeping, billing, the night audit and basic reports. Advanced: the full menu. Nothing is deleted when you change it, and search still finds every page.": "简洁：适合小型酒店的精简菜单，包含预订、客房部、账单、夜审和基本报表。高级：完整菜单。切换时不会删除任何内容，搜索仍可找到所有页面。",
   "Foreign guests: the law makes the hotel keep your passport and visa numbers for one year, then they are cut.": "外籍宾客：法律要求酒店将您的护照号和签证号保留一年，之后仅保留部分数字。"
 }

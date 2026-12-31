@@ -99,6 +99,16 @@ def enabled_modules(property: str) -> list:
 	return running_modules(property)
 
 
+@frappe.whitelist()
+@require_perm("Property", "view_modules")
+def hotel_mode(property: str) -> str:
+	"""Simple (a short menu for a small hotel) or Advanced (the full menu).
+	It only shapes the menu and Today: access and data stay the same.
+	Changed in Settings, Property."""
+	from kamra.settings import get_setting
+	return get_setting(property, "hotel_mode")
+
+
 @frappe.whitelist(methods=["POST"])
 @require_perm("Property", "configure")
 def set_enabled_modules(property: str, modules) -> dict:
@@ -1112,7 +1122,8 @@ def setup_property(payload):
 	migration agent's tool. payload = {property:{property_name, city,
 	gstin?, phone?, ...}, room_types:[{code,name,base_price,adults?,
 	extra_adult_price?,tax_percent?}], rooms:[{room_type_code,
-	numbers:["101","102"]}], meal_plans:[{code,label?,price_per_adult}]}"""
+	numbers:["101","102"]}], meal_plans:[{code,label?,price_per_adult}],
+	mode?: "Simple"|"Advanced" (Advanced when left out)}"""
 	if isinstance(payload, str):
 		payload = json.loads(payload)
 	frappe.only_for(("System Manager", "Hotel Admin"))
@@ -1125,6 +1136,11 @@ def setup_property(payload):
 	topology = (payload.get("inventory_topology") or "rooms").strip()
 	if topology not in ("rooms", "whole_property"):
 		frappe.throw(f"Unknown inventory_topology '{topology}'")
+
+	from kamra.settings import HOTEL_MODES, clear_cache, write_kv
+	hotel_mode = payload.get("mode")
+	if hotel_mode and hotel_mode not in HOTEL_MODES:
+		frappe.throw(_("Unknown mode: {0}").format(hotel_mode))
 
 	if frappe.db.exists("Property", p["property_name"]):
 		frappe.throw(f"Property '{p['property_name']}' already exists.")
@@ -1153,6 +1169,13 @@ def setup_property(payload):
 	# What the owner switched on (guided setup). Empty keeps the default:
 	# every module, exactly as before.
 	picked_modules = payload.get("modules")
+	if hotel_mode:
+		write_kv(prop.name, "hotel_mode", hotel_mode)
+		clear_cache(prop.name)
+	if hotel_mode == "Simple" and not picked_modules:
+		# no restaurant, banquets or request desk until they are switched on
+		from kamra.property_presets import STR_MODULES
+		picked_modules = STR_MODULES
 	if picked_modules:
 		unknown = [m for m in picked_modules if m not in ALL_MODULES]
 		if unknown:

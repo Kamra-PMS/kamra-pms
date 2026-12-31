@@ -8095,5 +8095,15 @@
   "Details for the form": "படிவத்திற்கான விவரங்கள்",
   "Save the details first": "முதலில் விவரங்களைச் சேமிக்கவும்",
   "No foreign guest is staying on this booking.": "இந்த முன்பதிவில் வெளிநாட்டு விருந்தினர் யாரும் இல்லை.",
+  "Simple": "எளிய",
+  "Advanced": "மேம்பட்ட",
+  "Simple or Advanced": "எளிய அல்லது மேம்பட்ட",
+  "All modules": "அனைத்து தொகுதிகள்",
+  "How much of Kamra do you need?": "உங்களுக்கு Kamra-வில் எவ்வளவு தேவை?",
+  "For a small hotel, guesthouse or villa. A short menu: bookings, housekeeping, billing, night audit and basic reports.": "சிறிய ஹோட்டல், விருந்தினர் இல்லம் அல்லது வில்லாவுக்கு. குறுகிய மெனு: முன்பதிவுகள், ஹவுஸ்கீப்பிங், பில்லிங், இரவு ஆடிட், அடிப்படை அறிக்கைகள்.",
+  "For a bigger hotel. The full menu: groups, banquets, revenue, finance and every report. Switch off what you do not use.": "பெரிய ஹோட்டலுக்கு. முழு மெனு: குழுக்கள், விருந்துகள், வருவாய், நிதி மற்றும் அனைத்து அறிக்கைகளும். பயன்படுத்தாதவற்றை அணைக்கலாம்.",
+  "You can change this any time in Settings, under Property.": "இதை எப்போது வேண்டுமானாலும் செட்டிங்ஸில், ஹோட்டல் பகுதியில் மாற்றலாம்.",
+  "How do you want to set up?": "எப்படி அமைக்க விரும்புகிறீர்கள்?",
+  "Simple: a short menu for a small hotel, with bookings, housekeeping, billing, the night audit and basic reports. Advanced: the full menu. Nothing is deleted when you change it, and search still finds every page.": "எளிய: சிறிய ஹோட்டலுக்கான குறுகிய மெனு; முன்பதிவுகள், ஹவுஸ்கீப்பிங், பில்லிங், இரவு ஆடிட், அடிப்படை அறிக்கைகள் உள்ளன. மேம்பட்ட: முழு மெனு. மாற்றும்போது எதுவும் நீக்கப்படாது, தேடலில் எல்லா பக்கங்களும் கிடைக்கும்.",
   "Foreign guests: the law makes the hotel keep your passport and visa numbers for one year, then they are cut.": "வெளிநாட்டு விருந்தினர்கள்: சட்டப்படி ஹோட்டல் உங்கள் பாஸ்போர்ட் மற்றும் விசா எண்களை ஒரு வருடம் வைத்திருக்க வேண்டும், பின்னர் அவை சுருக்கப்படும்."
 }

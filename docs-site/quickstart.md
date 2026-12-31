@@ -100,7 +100,8 @@ DNS + TLS).
 | Email | the admin email you entered |
 | Password | the password you set |
 
-Then open **`/kamra/setup`** and create your property. Product UI is
+Then open **`/kamra/setup`**, choose Simple or Advanced (you can
+[change it later](/settings#simple-or-advanced)) and create your property. Product UI is
 `/kamra`; Frappe Desk at `/app` is an admin escape hatch (accounting apps,
 etc.) - not the hotel.
 

@@ -455,6 +455,11 @@ export const enabledModules = () =>
     property: getCurrentProperty(),
   })
 
+/** Simple: a short menu for a small hotel. Advanced: the full menu. */
+export type HotelMode = "Simple" | "Advanced"
+export const hotelMode = () =>
+  call<HotelMode>("kamra.api.hotel_mode", { property: getCurrentProperty() })
+
 export interface ReservationRow {
   name: string
   guest_name: string

@@ -8095,5 +8095,15 @@
   "Details for the form": "ಫಾರ್ಮ್‌ಗಾಗಿ ವಿವರಗಳು",
   "Save the details first": "ಮೊದಲು ವಿವರಗಳನ್ನು ಉಳಿಸಿ",
   "No foreign guest is staying on this booking.": "ಈ ಬುಕಿಂಗ್‌ನಲ್ಲಿ ವಿದೇಶಿ ಅತಿಥಿ ಇಲ್ಲ.",
+  "Simple": "ಸರಳ",
+  "Advanced": "ಸುಧಾರಿತ",
+  "Simple or Advanced": "ಸರಳ ಅಥವಾ ಸುಧಾರಿತ",
+  "All modules": "ಎಲ್ಲಾ ಮಾಡ್ಯೂಲ್‌ಗಳು",
+  "How much of Kamra do you need?": "ನಿಮಗೆ Kamra ದ ಎಷ್ಟು ಭಾಗ ಬೇಕು?",
+  "For a small hotel, guesthouse or villa. A short menu: bookings, housekeeping, billing, night audit and basic reports.": "ಸಣ್ಣ ಹೋಟೆಲ್, ಅತಿಥಿಗೃಹ ಅಥವಾ ವಿಲ್ಲಾಗೆ. ಚಿಕ್ಕ ಮೆನು: ಬುಕಿಂಗ್, ಹೌಸ್‌ಕೀಪಿಂಗ್, ಬಿಲ್ಲಿಂಗ್, ನೈಟ್ ಆಡಿಟ್ ಮತ್ತು ಮೂಲ ವರದಿಗಳು.",
+  "For a bigger hotel. The full menu: groups, banquets, revenue, finance and every report. Switch off what you do not use.": "ದೊಡ್ಡ ಹೋಟೆಲ್‌ಗೆ. ಪೂರ್ಣ ಮೆನು: ಗುಂಪುಗಳು, ಔತಣಕೂಟಗಳು, ಆದಾಯ, ಹಣಕಾಸು ಮತ್ತು ಎಲ್ಲಾ ವರದಿಗಳು. ಬಳಸದಿರುವುದನ್ನು ಆಫ್ ಮಾಡಿ.",
+  "You can change this any time in Settings, under Property.": "ಇದನ್ನು ಯಾವಾಗ ಬೇಕಾದರೂ ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ, ಪ್ರಾಪರ್ಟಿ ಅಡಿಯಲ್ಲಿ ಬದಲಾಯಿಸಬಹುದು.",
+  "How do you want to set up?": "ನೀವು ಹೇಗೆ ಸೆಟಪ್ ಮಾಡಲು ಬಯಸುತ್ತೀರಿ?",
+  "Simple: a short menu for a small hotel, with bookings, housekeeping, billing, the night audit and basic reports. Advanced: the full menu. Nothing is deleted when you change it, and search still finds every page.": "ಸರಳ: ಸಣ್ಣ ಹೋಟೆಲ್‌ಗೆ ಚಿಕ್ಕ ಮೆನು, ಬುಕಿಂಗ್, ಹೌಸ್‌ಕೀಪಿಂಗ್, ಬಿಲ್ಲಿಂಗ್, ನೈಟ್ ಆಡಿಟ್ ಮತ್ತು ಮೂಲ ವರದಿಗಳೊಂದಿಗೆ. ಸುಧಾರಿತ: ಪೂರ್ಣ ಮೆನು. ಬದಲಾಯಿಸಿದಾಗ ಏನೂ ಅಳಿಸುವುದಿಲ್ಲ, ಹುಡುಕಾಟದಲ್ಲಿ ಎಲ್ಲಾ ಪುಟಗಳು ಸಿಗುತ್ತವೆ.",
   "Foreign guests: the law makes the hotel keep your passport and visa numbers for one year, then they are cut.": "ವಿದೇಶಿ ಅತಿಥಿಗಳು: ಕಾನೂನಿನ ಪ್ರಕಾರ ಹೋಟೆಲ್ ನಿಮ್ಮ ಪಾಸ್‌ಪೋರ್ಟ್ ಮತ್ತು ವೀಸಾ ಸಂಖ್ಯೆಗಳನ್ನು ಒಂದು ವರ್ಷ ಇಟ್ಟುಕೊಳ್ಳಬೇಕು, ನಂತರ ಅವುಗಳನ್ನು ಕಡಿತಗೊಳಿಸಲಾಗುತ್ತದೆ."
 }
