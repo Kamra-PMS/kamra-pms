@@ -69,6 +69,9 @@ links to the deeper guide.
   any CSV) and run the **[migration importer](/features#switching-from-another-pms)**  - 
   preview first, then import; past stays land as history so returning
   guests are recognised
+- [ ] Check the amounts in the preview. Kamra reads `1.250` the way the rest
+  of the file writes its amounts. If the file does not show it, `1.250` is
+  1250, or 1.25 where the currency has three decimals (a dinar)
 - [ ] Bring **companies** (credit terms) and **opening balances**
   (in-house folios, city ledger, advance deposits) over from Kamra's CSV
   templates, and reconcile to the old system's last close - the

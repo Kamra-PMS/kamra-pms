@@ -115,15 +115,44 @@ def _status(raw: str) -> str | None:
 	return STATUS_MAP.get(key)
 
 
-def parse_amount(v: str):
+# one separator before exactly three digits: 1.250 is 1250 or 1.25
+_LONE = re.compile(r"[1-9]\d{0,2}([.,])\d{3}")
+
+
+def file_amounts(values, digits: int):
+	"""parse_amount for one file's amounts, reading a lone 1.250 as the rest
+	of the file does: a 980,50 in it makes the comma the decimal, so 1.250 is
+	1250. A file that does not say goes by the hotel's currency (`digits`):
+	only one with three decimals (a dinar) has 1.250 as one and a quarter."""
+	marks = set()
+	for v in values:
+		seps = [c for c in v or "" if c in ".,"]
+		n = "".join(re.findall(r"[\d.,]", v or "")).strip(".,")
+		if not seps or _LONE.fullmatch(n):
+			continue
+		last = max(n.rfind("."), n.rfind(","))
+		if last < 0:
+			continue
+		if n.count(n[last]) == 1:
+			# 1.250,50 and 980,5 and 0.500 and 1250.000: the last one is the
+			# decimal; 12,50,000 or 1.250.000 has it twice, a thousands mark
+			marks.add(n[last])
+		elif len(set(re.sub(r"\d", "", n))) == 1:
+			marks.add("," if n[last] == "." else ".")
+	mark = marks.pop() if len(marks) == 1 else "." if digits == 3 else ""
+	return lambda v: parse_amount(v, mark)
+
+
+def parse_amount(v: str, mark: str | None = None):
 	"""A money cell as a float, None if blank. Reads both conventions:
 	1,250.50 and 1.250,50 (also 1 250,50 and 1'250.50), a currency before or
 	after, and a minus or brackets for negative. Raises ValueError rather
 	than guess at anything else.
 
 	With both separators the last one is the decimal. A lone comma before
-	exactly three digits is a thousands comma (1,250); a lone dot is always
-	a decimal point, so a dinar's 12.345 survives."""
+	exactly three digits is a thousands comma (1,250) and a lone dot a decimal
+	point, so a dinar's 12.345 survives, unless the file's own decimal `mark`
+	is given (file_amounts; "" = neither)."""
 	v = (v or "").strip()
 	if not v:
 		return None
@@ -135,10 +164,12 @@ def parse_amount(v: str):
 		raise bad
 	n = re.sub(r"['\u2019\s]", "", numbers[0])
 	dot, comma = n.rfind("."), n.rfind(",")
-	if dot >= 0 and comma >= 0:
+	if mark is not None and _LONE.fullmatch(n):
+		decimal = mark if mark and mark in n else None
+	elif dot >= 0 and comma >= 0:
 		decimal = "." if dot > comma else ","
 	elif comma >= 0:
-		decimal = None if re.fullmatch(r"\d{1,3}(,\d{2,3})*,\d{3}", n) else ","
+		decimal = None if re.fullmatch(r"[1-9]\d{0,2}(,\d{2,3})*,\d{3}", n) else ","
 	else:
 		decimal = None if re.fullmatch(r"\d{1,3}(\.\d{3}){2,}", n) else "."
 	if decimal is None:
@@ -276,6 +307,9 @@ def _normalize(property: str, csv_text: str, preset: str):
 	            else False if preset == "cloudbeds"
 	            else _detect_dayfirst(
 		[r.get(mapping.get("check_in", ""), "") for r in raw]))
+	from kamra.ledger import calc_digits
+	amount_of = file_amounts([r.get(mapping.get("amount_after_tax", ""), "") for r in raw],
+	                         calc_digits(property))
 	resolve, available = _room_type_resolver(property)
 	room_of = _room_resolver(property)
 
@@ -312,7 +346,7 @@ def _normalize(property: str, csv_text: str, preset: str):
 		amount = None
 		if re.search(r"\d", get("amount_after_tax")):  # "-" or "n/a" is blank
 			try:
-				amount = parse_amount(get("amount_after_tax"))
+				amount = amount_of(get("amount_after_tax"))
 				if amount < 0:
 					problems.append(f"negative total '{get('amount_after_tax')}'")
 			except ValueError as e:
