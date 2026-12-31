@@ -476,12 +476,12 @@ export function BookingDialog(props: {
 
   // Nights the desk priced by hand (date -> price, in the basis the rates
   // screen shows). Only a Revenue Manager / Hotel Admin may; an OTA total
-  // already sets the price, and a day-use stay is priced by its slot.
+  // already sets the price. A day-use stay is billed as one night, on its date.
   const [nightPrices, setNightPrices] = useState<Record<string, number>>({})
-  const canSetPrice = !!options?.can_set_rate && otaTotal <= 0 && !dayUse
-  const stayNights = badDate || dayUse
+  const canSetPrice = !!options?.can_set_rate && otaTotal <= 0
+  const stayNights = badDate
     ? []
-    : Array.from({ length: Math.max(1, form.nights) }, (_, i) => shiftDate(form.check_in_date, i))
+    : Array.from({ length: dayUse ? 1 : Math.max(1, form.nights) }, (_, i) => shiftDate(form.check_in_date, i))
   const nightPricesArg = canSetPrice ? typedNights(nightPrices, stayNights) : []
   // a night that is no longer in the stay is dropped with the date change
   const stayKey = stayNights.join(",")
@@ -1723,6 +1723,7 @@ export function BookingDialog(props: {
                       role="radio"
                       aria-checked={dayUse === du}
                       onClick={() => {
+                        if (du !== dayUse) setNightPrices({}) // a day's price is not a night's
                         setDayUse(du)
                         if (du) setMoreRooms([])
                       }}

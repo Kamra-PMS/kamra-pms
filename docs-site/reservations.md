@@ -52,9 +52,13 @@ time slot. The guest checks in and out the same day.
 Under **Rates for these dates**, a Revenue Manager or Hotel Admin can
 type a price on a night. The quote uses that price. A typed night does
 not combine with a rate plan or a voucher, and the fields stay locked
-when the booking already has an OTA sold total or is day use. **Back to
-BAR** returns that night to the rate card. Front Desk cannot set these
-prices.
+when the booking already has an OTA sold total. **Back to BAR** returns
+that night to the rate card. Front Desk cannot set these prices.
+
+For **Day use**, type the price of the stay the same way. That price is
+billed as it is, however long the guest stays that day. If you sell day use
+at fixed prices, a rate plan with **Hourly** or **Block** billing sets them
+for you.
 
 ## Add company, add-ons and arrival details
 
