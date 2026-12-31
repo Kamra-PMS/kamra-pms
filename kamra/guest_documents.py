@@ -144,12 +144,14 @@ def _retention(guest: str, stays=None) -> str | None:
 
 def _drop(guest: str, field: str) -> None:
 	"""Delete the field's files, including older uploads that recorded only
-	their URL and not the field."""
+	their URL and not the field. The same photo may also be another document of
+	the guest's (one picture as ID and address proof): that one stays."""
 	from kamra.privacy import _delete_files
 
+	urls = frappe.db.get_value("Guest", guest, list(GUEST_FILES.values()), as_dict=True) or {}
+	url = urls.pop(field, None)
 	_delete_files("Guest", guest, field)
-	url = frappe.db.get_value("Guest", guest, field)
-	if url:
+	if url and url not in urls.values():
 		_delete_files("Guest", guest, url=url)
 
 

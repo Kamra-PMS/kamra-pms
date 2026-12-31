@@ -77,8 +77,9 @@ class _CarryCase(AuditTestCase):
 		return res
 
 	def leave(self, res):
-		"""Out of the way of the next stay; the check-out itself is not under test."""
-		frappe.db.set_value("Reservation", res.name, {"status": "Checked Out", "room": None})
+		"""Over, and before the next stay; the check-out itself is not under test."""
+		frappe.db.set_value("Reservation", res.name, {
+			"status": "Checked Out", "room": None, "check_in_date": d(-9), "check_out_date": d(-7)})
 		frappe.db.set_value("Room", self.rooms[res.property], "occupancy_status", "Vacant")
 
 	def past_stay(self, taken=None, shade=None, status="Checked Out", start=-30, prop=PROP_A, guest=None):
@@ -174,14 +175,53 @@ class AtCheckInTestCase(_CarryCase):
 		self.arrive(res)
 		self.assertEqual((self.on_profile(), self.on_stay(res)), (200, 20))
 
-	def test_two_rooms_leave_the_latest_picture_whichever_is_checked_in_last(self):
-		early, late = self.booking(), self.booking(prop=PROP_B)
-		api.upload_id_document(early.name, _picture(20))
-		frappe.db.set_value("Reservation", early.name, "id_document_on", add_to_date(now_datetime(), minutes=-5))
-		api.upload_id_document(late.name, _picture(200))
-		self.arrive(late)
-		self.arrive(early)
-		self.assertEqual((self.on_profile(), self.on_stay(early), self.on_stay(late)), (200, 20, 200))
+	def test_two_rooms_at_once_never_mix_up_their_pictures(self):
+		"""One person books two rooms: both stays are on that person's profile,
+		and nobody knows whose card was taken for which room."""
+		first, second = self.booking(), self.booking(prop=PROP_B)
+		api.upload_id_document(second.name, _picture(200))
+		self.arrive(second)
+		self.arrive(first)
+		self.assertEqual((self.on_profile(), self.on_stay(first), self.on_stay(second)), (None, None, 200))
+
+	def test_a_profile_picture_is_not_given_to_either_of_two_rooms(self):
+		self.profile_picture(20)
+		first, second = self.booking(), self.booking(prop=PROP_B)
+		self.arrive(first)
+		self.arrive(second)
+		self.assertEqual((self.on_profile(), self.on_stay(first), self.on_stay(second)), (20, None, None))
+
+	def test_a_cancelled_second_room_does_not_count(self):
+		res = self.booking()
+		frappe.db.set_value("Reservation", self.booking(prop=PROP_B).name, "status", "Cancelled")
+		api.upload_id_document(res.name, _picture(20))
+		self.arrive(res)
+		self.assertEqual(self.on_profile(), 20)
+
+	def test_a_guest_who_left_early_and_came_back_is_on_one_stay(self):
+		old = self.past_stay(start=-1)  # booked until tomorrow
+		frappe.db.set_value("Reservation", old.name, "actual_check_out", add_to_date(now_datetime(), hours=-1))
+		res = self.booking()
+		api.upload_id_document(res.name, _picture(20))
+		self.arrive(res)
+		self.assertEqual(self.on_profile(), 20)
+
+	def test_a_guest_who_checks_in_again_the_same_day_is_on_one_stay(self):
+		first = self.arrive(self.booking())
+		frappe.db.set_value("Reservation", first.name, {
+			"status": "Checked Out", "room": None, "actual_check_out": now_datetime()})
+		frappe.db.set_value("Room", self.rooms[PROP_A], "occupancy_status", "Vacant")
+		res = self.booking()
+		api.upload_id_document(res.name, _picture(20))
+		self.arrive(res)
+		self.assertEqual(self.on_profile(), 20)
+
+	def test_the_next_stay_may_start_the_day_the_last_one_ends(self):
+		make_reservation(PROP_B, self.types[PROP_B], d(2), d(4), "Confirmed", room=self.rooms[PROP_B], guest=self.guest)
+		res = self.booking()
+		api.upload_id_document(res.name, _picture(20))
+		self.arrive(res)
+		self.assertEqual(self.on_profile(), 20)
 
 	def test_a_replaced_profile_picture_stays_with_the_stay_it_was_taken_on(self):
 		old = self.past_stay()
@@ -237,6 +277,26 @@ class AtCheckInTestCase(_CarryCase):
 
 
 class OnlineCheckInTestCase(_CarryCase):
+	def test_an_unchecked_online_picture_does_not_reach_the_profile(self):
+		self.profile_picture(200, saved="2026-05-02 10:00")
+		res, token = self.booking(), frappe.generate_hash(length=32)
+		frappe.db.set_value("Reservation", res.name, "precheckin_token", token)
+		public_api.precheckin_upload_id(token, _picture(20))
+		frappe.db.set_value("Reservation", res.name, "precheckin_status", "Submitted")
+		self.arrive(res)
+		self.assertEqual((self.on_stay(res), self.on_profile()), (20, 200))
+		api.verify_precheckin(res.name)
+		self.assertEqual(self.on_profile(), 20)
+
+	def test_one_checked_before_arrival_reaches_the_profile_at_check_in(self):
+		res, token = self.booking(), frappe.generate_hash(length=32)
+		frappe.db.set_value("Reservation", res.name, "precheckin_token", token)
+		public_api.precheckin_upload_id(token, _picture(20))
+		frappe.db.set_value("Reservation", res.name, "precheckin_status", "Submitted")
+		api.verify_precheckin(res.name)
+		self.arrive(res)
+		self.assertEqual(self.on_profile(), 20)
+
 	def test_a_picture_sent_online_after_check_in_waits_for_the_desk(self):
 		res, token = self.arrive(self.booking()), frappe.generate_hash(length=32)
 		frappe.db.set_value("Reservation", res.name, "precheckin_token", token)
@@ -249,9 +309,35 @@ class OnlineCheckInTestCase(_CarryCase):
 
 class RegistrationCardTestCase(_CarryCase):
 	def test_a_picture_taken_on_the_card_is_kept_on_that_stay_too(self):
-		res = self.booking()
+		res = self.arrive(self.booking())
 		api.upload_guest_document(self.guest, "id", _picture(20), reservation=res.name)
 		self.assertEqual((self.on_profile(), self.on_stay(res)), (20, 20))
+
+	def test_before_arrival_it_waits_for_the_check_in(self):
+		res = self.booking()
+		api.upload_guest_document(self.guest, "id", _picture(20), reservation=res.name)
+		self.assertEqual((self.on_profile(), self.on_stay(res)), (20, None))
+		self.arrive(res)
+		self.assertEqual(self.on_stay(res), 20)
+
+	def test_a_booking_that_moves_on_leaves_the_first_guest_their_picture(self):
+		res = self.booking()
+		api.upload_guest_document(self.guest, "id", _picture(20), reservation=res.name)
+		api.change_booking_guest(res.name, guest=make_guest("UT Right One"))
+		self.assertEqual((self.on_profile(), self.on_stay(res)), (20, None))
+
+	def test_a_checked_out_stay_keeps_the_picture_it_had(self):
+		res = self.booking()
+		api.upload_id_document(res.name, _picture(20))
+		self.leave(self.arrive(res))
+		api.upload_guest_document(self.guest, "id", _picture(200), reservation=res.name)
+		self.assertEqual((self.on_profile(), self.on_stay(res)), (200, 20))
+
+	def test_a_checked_out_stay_without_one_is_filled(self):
+		res = self.arrive(self.booking())
+		self.leave(res)
+		api.upload_guest_document(self.guest, "id", _picture(20), reservation=res.name)
+		self.assertEqual(self.on_stay(res), 20)
 
 	def test_an_address_proof_stays_on_the_profile_only(self):
 		res = self.booking()
@@ -318,6 +404,74 @@ class DeletedOnABookingTestCase(_CarryCase):
 		self.assertEqual(self.on_stay(res), 20)
 		self.wrong_guest(res)
 		self.assertEqual((self.on_stay(res), self.on_profile()), (None, 20))
+
+
+class OneRuleEachTestCase(_CarryCase):
+	"""PROP_B stores IDs, PROP_A verifies and discards them."""
+
+	def setUp(self):
+		super().setUp()
+		frappe.db.set_value("Property", PROP_A, "id_retention", "Verify & Discard")
+		self.waiting_stay = make_reservation(PROP_A, self.types[PROP_A], d(10), d(12), "Confirmed", guest=self.guest)
+
+	def sent_online(self):
+		url = public_api._save_id_image(self.guest, _picture(20))
+		frappe.db.set_value("Guest", self.guest, "id_file", url)
+
+	def test_a_picture_due_to_be_discarded_is_not_copied_to_another_stay(self):
+		self.sent_online()
+		res = self.booking(prop=PROP_B)
+		self.arrive(res)
+		self.assertEqual((self.on_profile(), self.on_stay(res)), (20, None))
+		api._scrub_stay_ids(frappe.get_doc("Reservation", self.waiting_stay.name))
+		self.assertEqual((self.on_profile(), self.on_stay(res)), (None, None))
+
+	def test_nor_when_it_is_replaced_on_the_profile(self):
+		res = self.arrive(self.booking(prop=PROP_B))
+		frappe.db.set_value("Reservation", res.name, "actual_check_in", now_datetime())
+		self.sent_online()
+		public_api._save_id_image(self.guest, _picture(200))
+		self.assertIsNone(self.on_stay(res))
+
+	def test_once_that_stay_is_cancelled_the_picture_is_used_again(self):
+		self.sent_online()
+		frappe.db.set_value("Reservation", self.waiting_stay.name, "status", "Cancelled")
+		res = self.arrive(self.booking(prop=PROP_B))
+		self.assertEqual(self.on_stay(res), 20)
+
+
+class SamePhotoTwiceTestCase(_CarryCase):
+	"""One photo is both the ID and the address proof: deleting the ID leaves the other."""
+
+	def setUp(self):
+		super().setUp()
+		self.res = self.booking()
+		api.upload_id_document(self.res.name, _picture(20))
+		self.arrive(self.res)
+		save_guest_file(self.guest, "address", _picture(20))
+		self.assertEqual(*frappe.db.get_value("Guest", self.guest, ["id_file", "address_proof_file"]))
+
+	def left(self):
+		return self.on_profile(), self.shown("Guest", self.guest, "address_proof_file")
+
+	def test_deleted_on_the_booking(self):
+		api.remove_id_document(self.res.name)
+		self.assertEqual(self.left(), (None, 20))
+
+	def test_deleted_on_the_profile(self):
+		remove_guest_file(self.guest, "id")
+		self.assertEqual(self.left(), (None, 20))
+
+	def test_deleted_from_all_stays(self):
+		remove_all_id_pictures(self.guest)
+		self.assertEqual(self.left(), (None, 20))
+
+	def test_an_older_upload_that_recorded_only_its_address_still_goes(self):
+		remove_guest_file(self.guest, "address")
+		frappe.db.set_value("File", {"attached_to_doctype": "Guest", "attached_to_name": self.guest},
+		                    "attached_to_field", None)
+		remove_guest_file(self.guest, "id")
+		self.assertFalse(frappe.db.exists("File", {"attached_to_name": self.guest}))
 
 
 class DeleteFromAllStaysTestCase(_CarryCase):
@@ -413,6 +567,19 @@ class UpdateTestCase(_CarryCase):
 	def test_a_property_that_discards_ids_is_left_alone(self):
 		self.past_stay("2026-10-02 10:00", 200)
 		frappe.db.set_value("Property", PROP_A, "id_retention", "Verify & Discard")
+		update_profiles()
+		self.assertIsNone(self.on_profile())
+
+	def test_two_rooms_at_once_are_left_alone(self):
+		self.past_stay("2026-10-02 10:00", 200)
+		self.past_stay("2026-10-02 10:05", 90, prop=PROP_B)
+		self.past_stay("2026-05-02 10:00", 20, start=-90)
+		update_profiles()
+		self.assertEqual(self.on_profile(), 20)
+
+	def test_an_unchecked_online_picture_is_left_alone(self):
+		stay = self.past_stay("2026-10-02 10:00", 200)
+		frappe.db.set_value("Reservation", stay.name, {"id_document_source": "Guest", "precheckin_status": "Submitted"})
 		update_profiles()
 		self.assertIsNone(self.on_profile())
 

@@ -232,8 +232,17 @@ Deleting the picture on a booking also deletes that same picture from the
 profile. Only a Hotel Admin can delete one, unless you change **Delete id
 picture** in the permissions.
 
+Nothing is copied when the picture could be someone else's:
+
+- **Two rooms at the same time.** If one person books both, each stay keeps
+  only the ID taken for it, and the profile is left as it is.
+- **Sent online, not checked yet.** Press **Verify identity** first: the
+  picture then goes on the profile.
+
 If your property is on **Verify & Discard**, nothing is copied to the
-profile and the picture is deleted at check-out.
+profile and the picture is deleted at check-out. If you run several
+properties, one that stores IDs does not copy the profile's picture while the
+guest still has a stay at one that discards them.
 
 ### Check in a whole group
 
@@ -422,7 +431,8 @@ in-house guest, or with **Registration card** on the booking.
    **Signature**.
 2. Under **Documents**, click **Capture** next to **Guest ID** or
    **Address proof**. On a tablet or phone this opens the camera. The ID is
-   kept on this stay and on the guest's profile.
+   kept on the guest's profile, and on this stay once the guest is checked
+   in. A stay that is over keeps the ID it already had.
 3. To correct the guest's nationality, click **edit** next to
    **Nationality**.
 4. If the guest arrived or left at a different time than planned, click

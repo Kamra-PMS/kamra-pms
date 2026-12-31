@@ -6589,9 +6589,9 @@ def verify_precheckin(reservation: str):
 		"precheckin_verified_by": frappe.session.user,
 		"precheckin_verified_on": frappe.utils.now_datetime(),
 	})
-	# sent online after check-in, and now checked
+	# in house already, and now checked: the profile takes the picture
 	from kamra.id_carry import carry
-	carry(res)
+	carry(res.reload())
 	from kamra.savings import log_action
 	log_action("verify_precheckin", "Reservation", res.name, res.property,
 	           minutes_saved=2,

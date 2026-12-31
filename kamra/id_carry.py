@@ -10,16 +10,21 @@ taken. Until then the booking may still move to someone else ("Not the right
 guest?"), and what a guest sends online must not replace a picture on a
 matched profile before the desk has seen it (public_api._precheckin_submit).
 
-A property on Verify & Discard keeps no ID pictures, so nothing is carried.
+Nothing is carried where the picture may be someone else's, or may not be kept:
+- the guest has another stay at the same time (one person booked two rooms, and
+  nobody knows whose card was taken for which);
+- the guest sent it online and the desk has not pressed Verify identity yet;
+- a property on Verify & Discard keeps no ID pictures, and one on the profile
+  goes when the guest leaves such a property, so no other stay copies it before.
 """
 
 from __future__ import annotations
 
 import frappe
-from frappe.utils import get_datetime, getdate
+from frappe.utils import add_days, get_datetime, getdate
 
 from kamra.authz import act_as
-from kamra.id_documents import DOC_FIELD
+from kamra.id_documents import ACTIVE_STATUSES, DOC_FIELD
 
 PROFILE_FIELD = "id_file"
 # Reservation.id_document_source of a picture nobody took on that stay
@@ -31,22 +36,65 @@ def _kept(property: str) -> bool:
 	return frappe.db.get_value("Property", property, "id_retention") != "Verify & Discard"
 
 
-def _file(doctype: str, name: str, url: str | None):
-	"""The File record behind the picture a record shows, if there is one."""
-	row = url and frappe.db.get_value("File", {
+def _due_to_go(guest: str) -> bool:
+	"""Will the profile's picture be discarded when the guest leaves a property
+	on Verify & Discard?"""
+	return any(not _kept(p) for p in frappe.get_all(
+		"Reservation", filters={"guest": guest, "status": ["in", ACTIVE_STATUSES]},
+		pluck="property", distinct=True))
+
+
+def _unchecked(stay) -> bool:
+	"""Sent by the guest online, and not verified by the desk yet."""
+	return stay.id_document_source == "Guest" and stay.precheckin_status != "Verified"
+
+
+def _nights(stay) -> tuple:
+	"""The first day, and the day the guest leaves; a day-use stay takes its day."""
+	start = getdate(stay.check_in_date)
+	return start, max(getdate(stay.check_out_date), getdate(add_days(start, 1)))
+
+
+def _left_before(a, b) -> bool:
+	"""Had the guest checked out of `a` when they checked in to `b`? Then it is
+	one stay after the other, whatever the booked dates say."""
+	return bool(a.status == "Checked Out" and a.actual_check_out and b.actual_check_in
+	            and get_datetime(a.actual_check_out) <= get_datetime(b.actual_check_in))
+
+
+def _shares_nights(stay, stays) -> bool:
+	"""Is the same guest on another stay at the same time?"""
+	start, end = _nights(stay)
+	return any(s.name != stay.name and start < _nights(s)[1] and _nights(s)[0] < end
+	           and not _left_before(s, stay) and not _left_before(stay, s) for s in stays)
+
+
+def _guest_stays(guest: str, *fields) -> list:
+	return frappe.get_all("Reservation", filters={"guest": guest, "status": ["in", ("Confirmed", *STAYED)]},
+	                      fields=["name", "status", "check_in_date", "check_out_date",
+	                              "actual_check_in", "actual_check_out", *fields])
+
+
+def _file(doctype: str, name: str, url: str | None, field: str):
+	"""The File record behind the picture a record shows, if there is one. An
+	older upload recorded only its address, not the field."""
+	if not url:
+		return None
+	rows = frappe.get_all("File", fields=["name", "attached_to_field"], filters={
 		"attached_to_doctype": doctype, "attached_to_name": name, "file_url": url})
-	return frappe.get_doc("File", row) if row else None
+	row = next((r for f in (field, None, "") for r in rows if r.attached_to_field == f), None)
+	return frappe.get_doc("File", row.name) if row else None
 
 
 def _profile_picture(guest: str):
-	return _file("Guest", guest, frappe.db.get_value("Guest", guest, PROFILE_FIELD))
+	return _file("Guest", guest, frappe.db.get_value("Guest", guest, PROFILE_FIELD), PROFILE_FIELD)
 
 
 def _put(picture, doctype: str, name: str, field: str) -> None:
 	"""Hang the picture on this record too, in place of the one in that field."""
 	old = frappe.get_all("File", pluck="name", filters={
 		"attached_to_doctype": doctype, "attached_to_name": name, "attached_to_field": field})
-	shown = _file(doctype, name, frappe.db.get_value(doctype, name, field))
+	shown = _file(doctype, name, frappe.db.get_value(doctype, name, field), field)
 	if shown and not shown.attached_to_field:  # an older upload recorded only its address
 		old.append(shown.name)
 	# Administrator owns the copy: whoever owns a File may always open it
@@ -89,20 +137,22 @@ def _safely(what: str, fn, *args) -> None:
 def carry(res) -> None:
 	"""The guest is in house: the stay's ID picture becomes the profile's,
 	unless the profile holds a newer one. A stay without a picture keeps the
-	profile's, the ID it was checked in on."""
+	profile's, the ID it was checked in on. `res` as it is saved now."""
 	_safely(res.name, _carry, res)
 
 
 def _carry(res) -> None:
 	if res.status != "Checked In" or not res.guest or not _kept(res.property):
 		return
-	on_stay = _file("Reservation", res.name, res.get(DOC_FIELD))
+	if _shares_nights(res, _guest_stays(res.guest)):
+		return
+	on_stay = _file("Reservation", res.name, res.get(DOC_FIELD), DOC_FIELD)
 	on_profile = _profile_picture(res.guest)
 	if not on_stay:
-		if on_profile:
+		if on_profile and not _due_to_go(res.guest):
 			_to_stay(on_profile, res, FROM_PROFILE)
 		return
-	if res.id_document_source == FROM_PROFILE:
+	if res.id_document_source == FROM_PROFILE or _unchecked(res):
 		return
 	taken = res.id_document_on and get_datetime(res.id_document_on)
 	if on_profile and (on_profile.file_url == on_stay.file_url or (taken and on_profile.creation > taken)):
@@ -112,9 +162,12 @@ def _carry(res) -> None:
 
 def keep_on_stay(res) -> None:
 	"""The profile's ID picture was just taken on this stay's registration
-	card: the stay keeps it as well."""
+	card: the stay keeps it as well. A booking gets it at check-in, for it may
+	still move to someone else, and a stay that is over keeps the one it had."""
 	picture = _profile_picture(res.guest)
-	if picture and res.status in ("Confirmed", *STAYED) and _kept(res.property):
+	if res.status == "Checked Out" and res.get(DOC_FIELD):
+		return
+	if picture and res.status in STAYED and _kept(res.property):
 		_to_stay(picture, res, "Desk")
 
 
@@ -127,7 +180,7 @@ def keep_for_its_stay(guest: str) -> None:
 
 def _keep_for_its_stay(guest: str) -> None:
 	picture = _profile_picture(guest)
-	if not picture:
+	if not picture or _due_to_go(guest):
 		return
 	stays = frappe.get_all("Reservation", filters={"guest": guest, "status": ["in", STAYED]}, fields=[
 		"name", "property", DOC_FIELD, "id_document_discarded",
@@ -146,8 +199,8 @@ def drop_from_profile(guest: str | None, url: str | None) -> None:
 	"""This stay's ID picture goes because it is the wrong card: the same
 	picture on the profile goes with it. Another one there stays."""
 	if guest and url and frappe.db.get_value("Guest", guest, PROFILE_FIELD) == url:
-		from kamra.privacy import _delete_files
-		_delete_files("Guest", guest, url=url)
+		from kamra.guest_documents import _drop
+		_drop(guest, PROFILE_FIELD)
 		frappe.db.set_value("Guest", guest, PROFILE_FIELD, None, update_modified=False)
 
 
@@ -163,11 +216,12 @@ def _newest_to_profile(guest: str) -> None:
 
 	if _retention(guest) == "Verify & Discard":
 		return
-	stays = frappe.get_all("Reservation", filters={
-		"guest": guest, "status": ["in", STAYED], DOC_FIELD: ["is", "set"]},
-		fields=["name", "property", DOC_FIELD, "id_document_on"], order_by="id_document_on desc")
-	picture, taken = next(((f, s.id_document_on) for s in stays if _kept(s.property)
-	                       and (f := _file("Reservation", s.name, s[DOC_FIELD]))), (None, None))
+	every = _guest_stays(guest, "property", DOC_FIELD, "id_document_on", "id_document_source", "precheckin_status")
+	stays = sorted((s for s in every if s.status in STAYED and s[DOC_FIELD]),
+	               key=lambda s: str(s.id_document_on or ""), reverse=True)
+	picture, taken = next(((f, s.id_document_on) for s in stays
+	                       if _kept(s.property) and not _unchecked(s) and not _shares_nights(s, every)
+	                       and (f := _file("Reservation", s.name, s[DOC_FIELD], DOC_FIELD))), (None, None))
 	if not picture:
 		return
 	if frappe.db.get_value("Guest", guest, PROFILE_FIELD):
