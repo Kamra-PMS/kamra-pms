@@ -50,7 +50,15 @@ export function put(el: HTMLElement) {
   to?.scrollIntoView({ block: "nearest" })
 }
 
-/** Put the cursor where work starts: the first empty box, else the choice made, else the green button. */
+/** The window itself, so that a plain Enter presses nothing in it. */
+export function putWindow(root: HTMLElement) {
+  root.tabIndex = -1
+  root.style.outline = "none"
+  root.focus({ preventScroll: true })
+}
+
+/** Put the cursor where work starts: the first empty box, else the choice made, else the green button.
+ *  One that asks first is not left a plain Enter away. */
 export function putFirst(root: HTMLElement | null) {
   if (!root) return
   const body = root.querySelector<HTMLElement>("[data-body]") ?? root
@@ -58,8 +66,10 @@ export function putFirst(root: HTMLElement | null) {
     .filter((n) => usable(n) && !["checkbox", "radio", "file", "hidden"].includes((n as HTMLInputElement).type))
   const set = all(body, "[data-choices]").find(seen)
   // a box with a key of its own is gone to when it is wanted
-  const to = boxes.find((n) => !(n as HTMLInputElement).value && n.dataset.focus === undefined) ?? (set && choice(set)) ??
-    find(root, "main").el ?? focusable(body)[0]
+  const box = boxes.find((n) => !(n as HTMLInputElement).value && n.dataset.focus === undefined) ?? (set && choice(set))
+  const main = find(root, "main").el
+  if (!box && main?.dataset.ask) return putWindow(root)
+  const to = box ?? main ?? focusable(body)[0]
   if (to) put(to)
 }
 
@@ -87,7 +97,8 @@ export function rowBeside(root: ParentNode, from: HTMLElement, key: string): HTM
   const at = lists[li].indexOf(from)
   if (key === "ArrowDown") return lists[li][at + 1]
   if (key === "ArrowUp") return lists[li][at - 1]
-  const other = lists[li + (key === "ArrowRight" ? 1 : -1)]
+  const flip = getComputedStyle(from).direction === "rtl"
+  const other = lists[li + ((key === "ArrowRight") !== flip ? 1 : -1)]
   return other?.[Math.min(at, other.length - 1)]
 }
 

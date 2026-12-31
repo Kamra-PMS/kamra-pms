@@ -2,7 +2,7 @@
     and what to put through the card machine. The server works the surcharge
     out again when the payment is recorded; this is only what the desk sees
     first. Hidden when the property has no card surcharge. */
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { call } from "../lib/api"
 import { useT } from "../lib/i18n"
 import { fmtMoney } from "../lib/money"
@@ -22,18 +22,22 @@ interface Props {
   amount: number
   checked: boolean
   onChange: (checked: boolean) => void
+  /** the latest quote, for a screen that repeats the total */
+  onQuote?: (q: SurchargeQuote) => void
 }
 
-export function CardSurcharge({ folio, amount, checked, onChange }: Props) {
+export function CardSurcharge({ folio, amount, checked, onChange, onQuote }: Props) {
   const { t } = useT()
   const [q, setQ] = useState<SurchargeQuote | null>(null)
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
+  const tell = useRef(onQuote)
+  useEffect(() => { tell.current = onQuote })
   useEffect(() => {
     let live = true
     const timer = setTimeout(() => {
       call<SurchargeQuote>("kamra.card_surcharge.payment_quote", { folio, amount: amount > 0 ? amount : 0 })
-        .then((r) => { if (live) { setQ(r); setFailed(false) } })
+        .then((r) => { if (live) { setQ(r); setFailed(false); tell.current?.(r) } })
         .catch(() => { if (live) { setQ(null); setFailed(true) } })
     }, 250)
     return () => { live = false; clearTimeout(timer) }

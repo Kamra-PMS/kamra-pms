@@ -89,11 +89,12 @@ export function comboOf(e: Press, mac: boolean): string | null {
 const NOT_TEXT = new Set(["button", "checkbox", "color", "date", "datetime-local", "file", "image", "month", "number",
   "radio", "range", "reset", "submit", "time", "week"])
 
-/** Does this combination type a character where the cursor is? On a Mac, Option
- *  types accents and signs, so a text box keeps those keys for itself. A box for numbers takes none of them. */
+/** Does this combination belong to typing where the cursor is? On a Mac, Option
+ *  types accents and signs and moves by a word with an arrow, so a text box keeps
+ *  those keys for itself. A box for numbers needs none of them. */
 export function forTyping(combo: string, mac: boolean,
   at: { tagName: string; type?: string; inputMode?: string; isContentEditable?: boolean } | null): boolean {
-  if (!mac || !at || !/^Alt\+(Shift\+)?(.|Space)$/.test(combo)) return false
+  if (!mac || !at || !/^Alt\+(Shift\+)?(.|Space|Arrow(Left|Right))$/.test(combo)) return false
   if (at.inputMode === "decimal" || at.inputMode === "numeric") return false
   return at.tagName === "TEXTAREA" || !!at.isContentEditable || (at.tagName === "INPUT" && !NOT_TEXT.has(at.type ?? ""))
 }

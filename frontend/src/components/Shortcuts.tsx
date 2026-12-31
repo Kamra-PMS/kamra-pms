@@ -9,7 +9,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { useAuth } from "../lib/auth"
 import { useT } from "../lib/i18n"
-import { askFirst, find, focusable, neighbour, put, putFirst, rowBeside, seen, setUsingKeys, topWindow, type Question } from "../lib/keyboard"
+import { askFirst, find, focusable, neighbour, put, putFirst, putWindow, rowBeside, seen, setUsingKeys, topWindow, type Question } from "../lib/keyboard"
 import { isMac, loadMyKeys, myKeys, useMyKeys } from "../lib/myShortcuts"
 import { ACTIONS, action, comboOf, forTyping, keysOf, listens, sameQuestion, showBadge } from "../lib/shortcuts"
 import { Button } from "./ui/button"
@@ -28,6 +28,7 @@ export default function Shortcuts() {
   const [message, setMessage] = useState("")
   const [badges, setBadges] = useState<Badge[]>([])
   const back = useRef<HTMLElement | null>(null)
+  const asker = useRef<HTMLElement | null>(null)
 
   useEffect(() => { void loadMyKeys() }, [user])
 
@@ -151,6 +152,7 @@ export default function Shortcuts() {
         const i = at ? list.indexOf(at) : -1
         if (!list.length) return e.preventDefault()
         if (!at || !root.contains(at)) { e.preventDefault(); return void putFirst(root) }
+        if (at === root) { e.preventDefault(); return list.at(e.shiftKey ? -1 : 0)?.focus() }
         if (i >= 0 && (e.shiftKey ? i === 0 : i === list.length - 1)) {
           e.preventDefault()
           list.at(e.shiftKey ? -1 : 0)?.focus()
@@ -167,6 +169,12 @@ export default function Shortcuts() {
         }
         if (e.ctrlKey || e.metaKey || e.altKey) stop() // only a plain Enter confirms
         return
+      }
+
+      if (e.key === "Escape" && place === "panel") {
+        stop() // the window under it stays open
+        setPanel(false)
+        return back.current?.focus()
       }
 
       if (e.key === "Escape" && marked) {
@@ -228,6 +236,7 @@ export default function Shortcuts() {
     const onAsk = (e: Event) => {
       e.preventDefault() // heard
       back.current = document.activeElement as HTMLElement
+      asker.current = topWindow()
       setQuestion((e as CustomEvent<Question>).detail)
     }
     const onPanel = () => setPanel(true)
@@ -239,25 +248,30 @@ export default function Shortcuts() {
     }
   }, [])
 
+  const closePanel = () => { setPanel(false); back.current?.focus() }
+
   const answer = (yes: boolean) => {
     const q = question
     setQuestion(null)
-    back.current?.focus()
+    // after "Go back" a plain Enter must not press the button that asked
+    if (!yes && asker.current?.isConnected) putWindow(asker.current)
+    else back.current?.focus()
     // once the question is off the screen
     if (yes && q) window.setTimeout(q.go, 0)
   }
 
   return (
     <>
-      {panel && <ShortcutsPanel onClose={() => { setPanel(false); back.current?.focus() }} />}
       {createPortal(
         <>
+          {/* over whatever window is open */}
+          {panel && <div className="relative z-[80]"><ShortcutsPanel onClose={closePanel} /></div>}
           {question && (
             <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/50 p-4" role="alertdialog"
               aria-modal="true" aria-label={question.title} data-keys="ask">
               <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
                 <h2 className="text-lg font-semibold text-zinc-900">{question.title}</h2>
-                {question.text && <p className="mt-2 text-base text-zinc-700">{question.text}</p>}
+                {question.text && <p className="mt-2 whitespace-pre-line text-base text-zinc-700">{question.text}</p>}
                 <div className="mt-5 flex flex-wrap justify-end gap-2">
                   <Button variant="outline" className="h-11 px-5 text-base" data-key="no" autoFocus={question.safe}
                     onClick={() => answer(false)}>{t("Go back")}</Button>

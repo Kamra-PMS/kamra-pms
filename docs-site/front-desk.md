@@ -211,8 +211,15 @@ its key. The ones used most:
 | Alt + M, Alt + B | The payment mode, the bill |
 | Esc | Closes the window on top, and asks first when something is not saved |
 
-A shortcut never takes a payment or gives money back by itself: Kamra shows the
-amount, and Enter confirms.
+A shortcut never takes a payment, gives money back, changes the price of a stay
+by moving the guest to another room, or checks a guest out by itself: Kamra asks
+first, and Enter confirms. The check-out question names the guest and the room,
+and says when the invoice is issued with it. After **Go back**, Enter does
+nothing until you choose a button again. Clicking a button with the mouse does
+not ask.
+
+On a Mac, Option with a letter or with ← and → belongs to the text box while you
+type in one.
 
 In the ID camera, Enter takes the picture, C opens the crop box, the arrows
 move it, + and − resize it, Shift + arrows move one side, and Enter crops and

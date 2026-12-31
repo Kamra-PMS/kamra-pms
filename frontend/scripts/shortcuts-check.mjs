@@ -9,6 +9,10 @@ const code = ts.transpileModule(fs.readFileSync(new URL("../src/lib/shortcuts.ts
 }).outputText
 const mod = {}
 new Function("exports", code)(mod)
+const asking = {}
+new Function("exports", ts.transpileModule(fs.readFileSync(new URL("../src/lib/checkoutAsk.ts", import.meta.url), "utf8"), {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+}).outputText)(asking)
 const { ACTIONS, comboOf, showKeys, showBadge, refusal, clashes, withKeys, swapped, keysOf, tidyKeys, listens, forTyping, sameQuestion } = mod
 
 const press = (key, code, held = "") => ({
@@ -54,7 +58,14 @@ for (const type of ["number", "date", "time", "checkbox", "radio", "file"]) {
 for (const inputMode of ["decimal", "numeric"]) {
   assert.equal(forTyping("Alt+M", true, { ...box("INPUT", "text"), inputMode }), false, "an amount takes no accents")
 }
-for (const k of ["Mod+Enter", "Mod+K", "Alt+ArrowRight", "Alt+ArrowLeft", "F8", "Mod+Alt+P"]) {
+// Option + arrow moves the cursor by a word there
+for (const k of ["Alt+ArrowLeft", "Alt+ArrowRight", "Alt+Shift+ArrowLeft"]) {
+  assert.equal(forTyping(k, true, box("INPUT", "text")), true, `${k} moves by a word in a text box on a Mac`)
+  assert.equal(forTyping(k, false, box("INPUT", "text")), false, `${k} changes the step on other computers`)
+  assert.equal(forTyping(k, true, box("BUTTON", "button")), false, `${k} changes the step from a button`)
+  assert.equal(forTyping(k, true, box("INPUT", "number")), false, `${k} changes the step from an amount`)
+}
+for (const k of ["Mod+Enter", "Mod+K", "F8", "Mod+Alt+P"]) {
   assert.equal(forTyping(k, true, box("INPUT", "text")), false, `${k} types nothing`)
 }
 
@@ -93,6 +104,32 @@ assert.deepEqual(at("ask"), [], "a question is answered first")
 assert.deepEqual(at("room"), ["main"])
 assert.deepEqual(at("other"), ["search", "mykeys"])
 assert.ok(at("in").includes("photo") && at("in").includes("main") && !at("in").includes("method") && !at("in").includes("checkin"))
+
+// the last step of a check-out names the guest and the room, and says what happens
+const say = (text, vars = {}) => Object.entries(vars).reduce((s, [k, v]) => s.replaceAll(`{${k}}`, v), text)
+const leaving = { guest: "Ana Silva", room: "204", balance: "Rp 0", invoice: false, notOnBill: [], groupUnpaid: null }
+const out = (more = {}) => asking.checkOutQuestion({ ...leaving, ...more }, say)
+assert.equal(out().title, "Check out Ana Silva from room 204?")
+assert.equal(out({ room: null }).title, "Check out Ana Silva?", "a stay without a room")
+assert.equal(out().text, "Guest's balance: Rp 0")
+assert.equal(out({ invoice: true }).text, "Guest's balance: Rp 0\nThe invoice is issued now.")
+assert.equal(out({ notOnBill: ["Laundry LO-7"] }).text, "Guest's balance: Rp 0\nNot on the bill: Laundry LO-7")
+assert.equal(out({ groupUnpaid: "Rp 900" }).text, "Guest's balance: Rp 0\nThe group bill stays unpaid: Rp 900")
+
+// "The invoice is issued now." only when it is
+const bill = { side: "guest", status: "Open", has_charges: true }
+assert.equal(asking.issuesInvoice(true, [bill]), true)
+assert.equal(asking.issuesInvoice(false, [bill]), false, "the till is closed")
+assert.equal(asking.issuesInvoice(true, [{ ...bill, side: "group" }]), false, "the group bill stays open")
+assert.equal(asking.issuesInvoice(true, [{ ...bill, status: "Closed" }]), false, "already issued")
+assert.equal(asking.issuesInvoice(true, [{ ...bill, has_charges: false }]), false, "nothing to invoice")
+
+// an overseas card is charged more than the bill gets
+const card = (more) => asking.paymentText([{ mode: "Card", amount: "100", overseas: true, ...more }], say, (n) => `$${n}`)
+assert.equal(card({ overseas: false }), "Card: $100")
+assert.equal(card({ quote: { amount: 100, total: 103.54 } }), "Card: $100, $103.54 with the card surcharge")
+assert.equal(card({ quote: { amount: 90, total: 93 } }), "Card: $100 plus the card surcharge", "worked out for another amount")
+assert.equal(card({}), "Card: $100 plus the card surcharge", "not worked out yet")
 
 // an app's own actions
 mod.addActions("Spa", [{ id: "spa_book", label: "Book the spa", keys: "Alt+Z" }])

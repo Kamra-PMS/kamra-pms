@@ -12,6 +12,7 @@ import { cn } from "../lib/utils"
 import { useCursor } from "../lib/useCursor"
 import { Button } from "./ui/button"
 import { Sheet } from "./ui/sheet"
+import { checkOutQuestion, issuesInvoice, paymentText } from "../lib/checkoutAsk"
 import { StepFlowFooter, StepFlowHeader, useStepFlow, type FlowStep } from "./StepFlow"
 import TillCard, { type TillState } from "./TillCard"
 import ChangeCompany from "./ChangeCompany"
@@ -324,6 +325,7 @@ export default function CheckOutDialog(props: {
   // the payment lines to collect with: one or several modes (#597). Each line
   // keeps its idempotency key across retries until the collect succeeds (#550)
   const [payLines, setPayLines] = useState<PayLine[]>([])
+  const [quotes, setQuotes] = useState<Record<string, { amount: number; total: number }>>({})
   const [refundModes, setRefundModes] = useState<Record<string, string>>({})
   const [refundReason, setRefundReason] = useState("")
   const [discountOn, setDiscountOn] = useState(false)
@@ -742,6 +744,7 @@ export default function CheckOutDialog(props: {
   let continueDisabled = false
   let disabledReason: string | undefined
   let onContinue: (() => void) | undefined = flow.next
+  let ask: { title: string; text?: string } | undefined
   if (current === "review") continueDisabled = reviewProblems.length > 0
   if (current === "early" && early && !early.applied) {
     continueDisabled = earlyProblems.length > 0
@@ -768,6 +771,13 @@ export default function CheckOutDialog(props: {
       !(creditOverridden && ctx?.settled) &&
       !(groupReleased && (!creditBlocked || creditOverridden))
     onContinue = () => void doCheckOut()
+    if (ctx && r) ask = checkOutQuestion({
+      guest: r.guest_name, room: r.room_number,
+      balance: fmt(ctx.totals.owed - ctx.totals.refund_due),
+      invoice: issuesInvoice(ctx.till.open, ctx.folios),
+      notOnBill: ctx.pending_bills.filter((b) => !b.complimentary).map((b) => `${translate(b.label)} ${b.name}`),
+      groupUnpaid: groupReleased ? fmt(groupOwed) : null,
+    }, t)
     if (ctx && !ctx.actions.can_check_out_role) {
       continueDisabled = true
       disabledReason = t("Only Front Desk or a Hotel Admin can check the guest out.")
@@ -777,6 +787,10 @@ export default function CheckOutDialog(props: {
     continueLabel = invoicesPending ? t("Generate invoices & finish") : t("Finish")
     continueDisabled = !checkedOut || tillBlocksInvoice
     onContinue = () => void finishCheckout()
+    if (invoicesPending && r) ask = {
+      title: t("Issue the invoice for {guest}?", { guest: r.guest_name }),
+      text: t("An issued invoice can't be taken back."),
+    }
     if (tillBlocksInvoice)
       disabledReason = t("Open your till above to issue the invoice.")
   }
@@ -799,6 +813,7 @@ export default function CheckOutDialog(props: {
       continueLabel={continueLabel}
       continueDisabled={continueDisabled}
       disabledReason={disabledReason}
+      ask={ask}
     />
   )
 
@@ -1436,7 +1451,8 @@ export default function CheckOutDialog(props: {
                             {ctx.collect?.[0]?.folio && (
                               <div className="mt-2">
                                 <CardSurcharge folio={ctx.collect[0].folio} amount={Number(l.amount) || 0}
-                                  checked={!!l.overseas} onChange={(overseas) => updateLine(l.id, { overseas })} />
+                                  checked={!!l.overseas} onChange={(overseas) => updateLine(l.id, { overseas })}
+                                  onQuote={(q) => setQuotes((all) => ({ ...all, [l.id]: q }))} />
                               </div>
                             )}
                           </div>
@@ -1458,7 +1474,8 @@ export default function CheckOutDialog(props: {
                   )}
                   <Button className="mt-3 w-full sm:w-auto" disabled={busy || !ctx.till_open || Boolean(splitIssue)} onClick={() => void collect()}
                     data-key="main" data-ask={t("Take this payment?")}
-                    data-ask-text={payLines.map((l) => `${t(l.mode)}: ${fmt(Number(l.amount) || 0)}`).join(" · ")}>
+                    data-ask-text={paymentText(payLines.map((l) => ({
+                      ...l, overseas: isCard(l.mode) && l.overseas, quote: quotes[l.id] })), t, fmt)}>
                     {t("Collect {amount}", { amount: fmt(collectTotal) })}
                   </Button>
                 </Section>

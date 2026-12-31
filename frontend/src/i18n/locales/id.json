@@ -8487,5 +8487,16 @@
   "{keys} belongs to the browser. Choose different keys.": "{keys} dipakai browser. Pilih tombol lain.",
   "{keys} is already used by: {used}. Choose different keys.": "{keys} sudah dipakai untuk: {used}. Pilih tombol lain.",
   "{keys} is used by: {used}. It gets {old} instead.": "{keys} dipakai untuk: {used}. Tombolnya menjadi {old}.",
-  "{keys} is used on the restaurant till. Choose different keys.": "{keys} dipakai di kasir restoran. Pilih tombol lain."
+  "{keys} is used on the restaurant till. Choose different keys.": "{keys} dipakai di kasir restoran. Pilih tombol lain.",
+  "{line} plus the card surcharge": "{line} ditambah biaya tambahan kartu",
+  "{line}, {total} with the card surcharge": "{line}, {total} dengan biaya tambahan kartu",
+  "An issued invoice can't be taken back.": "Faktur yang sudah terbit tidak bisa ditarik kembali.",
+  "Check out {guest} from room {room}?": "Check-out {guest} dari kamar {room}?",
+  "Check out {guest}?": "Check-out {guest}?",
+  "Issue the invoice for {guest}?": "Terbitkan faktur untuk {guest}?",
+  "Move to {room} at a new price?": "Pindah ke {room} dengan harga baru?",
+  "Not on the bill: {items}": "Belum masuk tagihan: {items}",
+  "Stay total: {old} → {new}": "Total menginap: {old} → {new}",
+  "The group bill stays unpaid: {amount}": "Tagihan grup tetap belum dibayar: {amount}",
+  "The invoice is issued now.": "Faktur diterbitkan sekarang."
 }

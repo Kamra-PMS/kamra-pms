@@ -402,7 +402,10 @@ export default function RoomChangeDialog(props: {
               placeholder={t("Note (optional)")}
               className="min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-2.5 py-2 text-sm"
             />
-            <Button disabled={!pick || !preview || busy} onClick={confirm} data-key="main">
+            <Button disabled={!pick || !preview || busy} onClick={confirm} data-key="main"
+              data-ask={pick && preview && preview.difference !== 0 ? t("Move to {room} at a new price?", { room: pick.room_number }) : undefined}
+              data-ask-text={pick && preview ? t("Stay total: {old} → {new}", {
+                old: money(preview.current_amount), new: money(preview.new_amount) }) : undefined}>
               {busy ? t("Moving…") : pick ? t("Move to {room}", { room: pick.room_number }) : t("Pick a room")}
             </Button>
           </div>
