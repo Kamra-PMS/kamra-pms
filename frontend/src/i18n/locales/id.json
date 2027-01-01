@@ -8442,5 +8442,15 @@
   "Remind once more this many days before arrival": "Ingatkan sekali lagi sekian hari sebelum kedatangan",
   "0 = no reminder. Sent only if it is still unpaid.": "0 = tanpa pengingat. Hanya dikirim jika masih belum dibayar.",
   "Payment request: subject": "Permintaan pembayaran: subjek",
-  "Payment request: text": "Permintaan pembayaran: teks"
+  "Payment request: text": "Permintaan pembayaran: teks",
+  "Discount also applies to meals": "Diskon berlaku juga untuk makan",
+  "On: the same percent moves the meal plan price too. -10 takes 10% off breakfast as well, 10 adds 10% to it. Off: the room price only": "Aktif: persentase yang sama juga mengubah harga paket makan. -10 memotong sarapan 10% juga, 10 menaikkannya 10%. Nonaktif: hanya harga kamar",
+  "Meal plan included": "Paket makan termasuk",
+  "The meals this rate plan includes. Kamra sends the room and the meals as one price, and its bookings arrive with the meal plan. EP is room only. Empty: the room price only": "Makan yang termasuk dalam rate plan ini. Kamra mengirim kamar dan makan sebagai satu harga, dan reservasinya masuk dengan paket makan. EP berarti kamar saja. Kosong: hanya harga kamar",
+  "Meals on OTA bookings": "Makan pada reservasi OTA",
+  "For provider rate plans with a meal plan chosen in OTA Room Mappings.": "Untuk rate plan penyedia yang paket makannya dipilih di Pemetaan Kamar OTA.",
+  "When an OTA sells at a discount": "Saat OTA menjual dengan diskon",
+  "Keep breakfast price": "Pertahankan harga sarapan",
+  "Share the discount": "Bagi diskonnya",
+  "Keep breakfast price: the meals keep their full price on the bill and the room takes the whole discount. Share the discount: room and meals go down by the same percent from the hotel's own prices for the night. The guest pays the OTA's total either way. For bookings that come in, or are changed by the OTA, from then on.": "Pertahankan harga sarapan: makan tetap harga penuh di tagihan dan seluruh diskon ditanggung kamar. Bagi diskonnya: kamar dan makan turun dengan persentase yang sama dari harga hotel untuk malam itu. Tamu tetap membayar total OTA. Berlaku untuk reservasi yang masuk, atau diubah OTA, sejak saat itu."
 }

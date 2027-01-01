@@ -2402,3 +2402,5 @@ We miss you at {0},Wir vermissen Sie im {0}
 "It has been a while since your last visit to {0}. You are one of our returning guests, and we would love to welcome you back soon.","Ihr letzter Besuch im {0} ist schon eine Weile her. Sie gehören zu unseren Stammgästen, und wir würden Sie gern bald wieder begrüßen."
 "Hello {0},","Hallo {0},"
 You get this because you agreed to hear from {0}. Reply to this email to stop.,"Sie erhalten diese Nachricht, weil Sie zugestimmt haben, von {0} zu hören. Antworten Sie auf diese E-Mail, um sie abzubestellen."
+{0} has no {1} meal plan. Add it in Meal Plans first.,{0} hat keinen Verpflegungsplan {1}. Legen Sie ihn zuerst unter Verpflegungspläne an.
+{0} is sold on a channel. Choose another meal plan in OTA Room Mappings first.,{0} wird auf einem Kanal verkauft. Wählen Sie zuerst in OTA-Einheitenzuordnungen einen anderen Verpflegungsplan.

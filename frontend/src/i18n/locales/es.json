@@ -8095,5 +8095,15 @@
   "You can change this any time in Settings, under Property.": "Puede cambiarlo cuando quiera en Configuración, en Alojamiento.",
   "How do you want to set up?": "¿Cómo quiere hacer la configuración?",
   "Simple: a short menu for a small hotel, with bookings, housekeeping, billing, the night audit and basic reports. Advanced: the full menu. Nothing is deleted when you change it, and search still finds every page.": "Simple: un menú corto para un hotel pequeño, con reservas, limpieza, facturación, auditoría nocturna e informes básicos. Avanzado: el menú completo. No se borra nada al cambiarlo y la búsqueda sigue encontrando todas las páginas.",
-  "Foreign guests: the law makes the hotel keep your passport and visa numbers for one year, then they are cut.": "Huéspedes extranjeros: la ley obliga al hotel a conservar los números de su pasaporte y visado durante un año; después se recortan."
+  "Foreign guests: the law makes the hotel keep your passport and visa numbers for one year, then they are cut.": "Huéspedes extranjeros: la ley obliga al hotel a conservar los números de su pasaporte y visado durante un año; después se recortan.",
+  "Discount also applies to meals": "El descuento también se aplica a las comidas",
+  "On: the same percent moves the meal plan price too. -10 takes 10% off breakfast as well, 10 adds 10% to it. Off: the room price only": "Activado: el mismo porcentaje mueve también el precio del plan de comidas. -10 quita además un 10% al desayuno y 10 le suma un 10%. Desactivado: solo el precio de la habitación",
+  "Meal plan included": "Plan de comidas incluido",
+  "The meals this rate plan includes. Kamra sends the room and the meals as one price, and its bookings arrive with the meal plan. EP is room only. Empty: the room price only": "Las comidas que incluye este plan tarifario. Kamra envía la habitación y las comidas como un solo precio, y sus reservas llegan con el plan de comidas. EP es solo habitación. Vacío: solo el precio de la habitación",
+  "Meals on OTA bookings": "Comidas en reservas de agencias en línea",
+  "For provider rate plans with a meal plan chosen in OTA Room Mappings.": "Para los planes tarifarios del proveedor con un plan de comidas elegido en Correspondencia de tipos de habitación con agencias en línea.",
+  "When an OTA sells at a discount": "Cuando una agencia en línea vende con descuento",
+  "Keep breakfast price": "Mantener el precio del desayuno",
+  "Share the discount": "Repartir el descuento",
+  "Keep breakfast price: the meals keep their full price on the bill and the room takes the whole discount. Share the discount: room and meals go down by the same percent from the hotel's own prices for the night. The guest pays the OTA's total either way. For bookings that come in, or are changed by the OTA, from then on.": "Mantener el precio del desayuno: las comidas conservan su precio completo en la cuenta y la habitación absorbe todo el descuento. Repartir el descuento: la habitación y las comidas bajan el mismo porcentaje respecto a los precios del hotel para esa noche. En ambos casos el huésped paga el total de la agencia. Para las reservas que entren, o que la agencia cambie, a partir de entonces."
 }

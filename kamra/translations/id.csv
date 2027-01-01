@@ -2886,3 +2886,5 @@ Row {0}: a group can't give the role {1}. Choose one of: {2}.,Baris {0}: grup ti
 You are in too many groups for your sign-in provider to send them. Ask your administrator to use app roles instead.,Anda berada di terlalu banyak grup sehingga penyedia masuk tidak bisa mengirimnya. Minta administrator memakai app roles sebagai gantinya.
 "Your sign-in provider did not send any groups for you, so Kamra cannot tell what you may do. Ask your administrator.","Penyedia masuk Anda tidak mengirim grup apa pun untuk Anda, sehingga Kamra tidak tahu apa yang boleh Anda lakukan. Hubungi administrator Anda."
 None of your groups give access to Kamra. Ask your administrator.,Tidak ada grup Anda yang memberi akses ke Kamra. Hubungi administrator Anda.
+{0} has no {1} meal plan. Add it in Meal Plans first.,{0} belum punya paket makan {1}. Tambahkan dulu di Paket Makan.
+{0} is sold on a channel. Choose another meal plan in OTA Room Mappings first.,{0} dijual di channel. Pilih paket makan lain di Pemetaan Kamar OTA dulu.
