@@ -305,6 +305,8 @@ well. Leave **Meal plan included** empty to send the room price only.
 A booking on that rate plan arrives with the meal plan, so the breakfast
 list and the bill show it. The guest always owes the channel's total: the
 meals are taken out of it, at their own price, on their own line.
+When the booking is billed to the channel or a company, whoever pays for the
+room pays for these meals too.
 
 **When the channel sells at a discount**, choose who carries it in
 **Settings → Revenue → Meals on OTA bookings**. For the same room sold at

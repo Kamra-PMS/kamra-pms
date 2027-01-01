@@ -101,6 +101,16 @@ class TestRatePlanMeals(RatePlanMealsCase):
 		own = self.plan("OWN", -10, own_prices=1)
 		self.assertFalse(frappe.db.get_value("Rate Plan", own, "modifier_on_meals"))
 
+	def test_an_hourly_day_stay_keeps_the_full_meal(self):
+		# its hours set the room price, not the percent: nothing to follow
+		plan = self.plan("HR", -10, billing_basis="Hourly", hourly_rate=50000, min_hours=2)
+		res = self.stay(plan, last=TODAY, is_day_use=1, planned_check_in_time="10:00",
+		                planned_check_out_time="14:00")
+		api.check_in(res.name)
+		folio = self.bill(res)  # the room goes by the hours used, so only the meal is compared
+		self.assertAlmostEqual(sum(flt(c.total) for c in folio.charges if c.charge_type == "Meal Plan"
+		                           or "Breakfast" in (c.description or "")), 100000, places=1)
+
 	def test_the_bill_shows_the_discounted_meal(self):
 		res = self.stay(self.plan(), last=d(1))
 		api.check_in(res.name)

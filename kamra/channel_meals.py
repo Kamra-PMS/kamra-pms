@@ -107,6 +107,15 @@ class MealsInTotal:
 		return sum(self.doc._night_money(frappe._dict(
 			rate=room, gst_rate=gst, meal_amount=meal, meal_tax_split=self.split), on_top=False))
 
+	def nights_billed_whole(self) -> set[str]:
+		"""Nights on the bill with the meal inside the room line, charged before the
+		meal plan was known. A meal line for them now would charge it twice."""
+		from kamra.folio import _charge_posted, charged_nights
+		if self.doc.is_new():
+			return set()
+		return {night for night in charged_nights(self.doc.name)
+		        if not _charge_posted(self.doc.name, "Meal Plan", night)}
+
 	def normal_price(self, date) -> float:
 		"""What the hotel asks for this night, room and meal, with no channel
 		markup; 0 when it cannot be priced."""

@@ -41,6 +41,7 @@
   "room",
   "sellable_unit",
   "meal_plan",
+  "meal_in_channel_price",
   "rate_plan",
   "column_break_b",
   "check_in_date",
@@ -541,6 +542,16 @@
    "fieldtype": "Link",
    "label": "Meal Plan",
    "options": "Meal Plan"
+  },
+  {
+   "default": "0",
+   "description": "Set when the channel sold the room and this meal plan at one price",
+   "fieldname": "meal_in_channel_price",
+   "fieldtype": "Check",
+   "hidden": 1,
+   "label": "Meal Plan Is in the Channel's Price",
+   "no_copy": 1,
+   "read_only": 1
   },
   {
    "fieldname": "rate_plan",

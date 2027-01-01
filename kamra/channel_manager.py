@@ -65,7 +65,8 @@ def set_ota_commission(doc, pct) -> None:
 	if doc.get("travel_agent") or not float(pct or 0):
 		return
 	base = (float(doc.amount_before_tax or 0)
-	        or sum(float(n.rate or 0) for n in doc.night_rates))
+	        or sum(float(n.rate or 0) + (float(n.meal_amount or 0) if doc.get("meal_in_channel_price") else 0)
+	               for n in doc.night_rates))
 	from kamra.ledger import calc_digits
 	doc.db_set("commission_amount",
 	           round(base * float(pct) / 100, calc_digits(doc.property)))
@@ -744,10 +745,10 @@ def _apply_event(conn, e: dict, requested_reason: str | None = None) -> dict:
 		doc.check_out_date = e["check_out"]
 		doc.adults = e.get("adults") or 2
 		doc.children = e.get("children") or 0
-		# a rate plan Kamra does not know leaves the plans as they are, and so do
-		# meals taken out of the total before
+		# a rate plan Kamra does not know leaves the plans as they are, and the
+		# meal in the channel's price where it was
 		doc.update(linked)
-		meals = "meal_plan" in linked or any(r.meal_amount for r in doc.get("night_rates") or [])
+		meals = "meal_plan" in linked or bool(doc.get("meal_in_channel_price"))
 		if e.get("is_pay_at_hotel") is not None:
 			doc.is_pay_at_hotel = e["is_pay_at_hotel"]
 		# #468 follow-up: a modify carries the contact line too - the new one
@@ -886,11 +887,12 @@ def lock_channel_rates(doc, total_after_tax, nightly=None, meals: bool = False) 
 	if meals and doc.get("meal_plan"):
 		from kamra.channel_meals import MealsInTotal
 		taken = MealsInTotal(doc)
+		whole = taken.nights_billed_whole()
 	for i, (d, w) in enumerate(zip(dates, weights, strict=True)):
 		gross = (round(total - running, money) if i == nights - 1
 		         else round(w * scale, money))
 		running += gross
-		meal, meal_gross = taken.of_night(d, gross) if taken else (0, 0)
+		meal, meal_gross = taken.of_night(d, gross) if taken and str(d) not in whole else (0, 0)
 		# the OTA's total is the guest's price
 		pre, gst = split_held_night(doc.property, rt, gross - meal_gross, doc.get("levy_exempt"))
 		rows.append({"stay_date": d, "rate": round(float(pre), digits),
@@ -898,6 +900,7 @@ def lock_channel_rates(doc, total_after_tax, nightly=None, meals: bool = False) 
 		             "meal_tax_split": taken.split if meal else None,
 		             "demand_premium_pct": 0})
 	doc.set("night_rates", rows)
+	doc.meal_in_channel_price = int(any(r["meal_amount"] for r in rows))
 	doc.rate_lock_key = None
 
 

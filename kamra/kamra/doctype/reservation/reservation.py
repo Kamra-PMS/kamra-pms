@@ -1072,7 +1072,9 @@ class Reservation(Document):
 		if over:
 			reading = booking_reading(self, "over_capacity")
 			extras.append((flt(extra_net(self.property, over, gst, reading)), gst, reading))
-		meal = flt(row.meal_amount) if self.meal_plan else 0.0
+		# a channel's price holds the meal of a night on the bill even after the
+		# plan is taken off the booking (split_held_nights_again)
+		meal = flt(row.meal_amount) if self.meal_plan or cint(self.get("meal_in_channel_price")) else 0.0
 		if meal:
 			extras.append((meal, flt(meal_rate(self.property, row.get("meal_tax_split"))),
 			               booking_reading(self)))
@@ -1145,11 +1147,14 @@ class Reservation(Document):
 		desk) keeps its price when the levy exemption or its meal plan changes.
 		Each night still to be billed is split again from what the guest pays for
 		it: with the levy inside the rates or without, and with its meals at the
-		new plan's price. A night whose price holds no meal line stays as it is
-		when a plan is added."""
+		new plan's price. Where the price never held a meal, adding a plan leaves
+		it as it is; where a channel's did, a plan taken off and put back is taken
+		out of it again."""
 		before = self.get_doc_before_save()
 		if (not before or self.get("auto_price") or not self.room_type
 				or any(flt(r.get("hand_price")) > 0 for r in self.get("night_rates") or [])):
+			if self.get("auto_price"):
+				self.meal_in_channel_price = 0  # the hotel prices it now
 			return  # typed nights are priced again by keep_hand_set_nights
 		from kamra.pricing import rates_include_levy, room_displayed_rate, room_rate_digits
 		# with the levy outside the rates it is billed on top, or not
@@ -1168,15 +1173,16 @@ class Reservation(Document):
 		taken = MealsInTotal(self) if meals and self.meal_plan else None
 		for row in self.get("night_rates") or []:
 			night, meal = str(row.stay_date), flt(row.meal_amount)
+			split_meal = bool(meal) or (meals and cint(self.get("meal_in_channel_price")) == 1)
 			if night in charged or night not in was or abs(was[night][0] - flt(row.rate)) > 1e-6 \
-					or abs(was[night][1] - meal) > 1e-6 or not (exempt or meal):
+					or abs(was[night][1] - meal) > 1e-6 or not (exempt or split_meal):
 				continue  # on the bill already, or priced again in this save
 			if cint(before.get("levy_exempt")):
 				paid = flt(row.rate) * (1 + flt(row.gst_rate) / 100)
 			else:
 				paid = float(room_displayed_rate(
 					self.property, flt(row.rate), flt(row.gst_rate), tax_included=True))
-			if meal:
+			if split_meal:
 				eaten = frappe._dict(meal_amount=meal, meal_tax_split=row.get("meal_tax_split"))
 				meal_paid = sum(before._night_money(eaten, on_top=False))
 				if meals:
