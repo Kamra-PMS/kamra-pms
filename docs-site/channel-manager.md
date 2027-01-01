@@ -167,9 +167,11 @@ for new ones every 15 minutes, and at once when the channel manager's
 webhook tells it.
 
 Today this works with **Channex**. Turn on the **Messages & Reviews** app
-for the property in Channex, and add the `message`, `review`, `updated_review`,
-`message_thread_booking_assigned` and `message_failed` events to the webhook
-that already sends your bookings. Without the app, the inbox says it is not enabled, and Kamra
+for the property in Channex, and add the `message`, `inquiry`, `review`,
+`updated_review`, `message_thread_booking_assigned` and `message_failed`
+events to the webhook that already sends your bookings. `inquiry` is the
+Airbnb enquiry event: Kamra stores it at once, and keeps one notice if the
+same enquiry also arrives as a `message`. Without the app, the inbox says it is not enabled, and Kamra
 looks again once a day. If you have just added the app, save the connection
 in Kamra to look again at the next check. STAAH and AioSell do not offer messages or
 reviews to Kamra, and the inbox says so.
@@ -190,7 +192,8 @@ channel manager when you open them and keeps no copy.
 A guest can write before booking, for example an Airbnb enquiry. The
 conversation then shows the guest's name and the site, and a notice with
 the dates, guests and payout. When the guest books, the whole conversation
-moves to the stay.
+moves to the stay. A notice from Airbnb Support shows as **Airbnb Support**,
+not as a message this hotel sent.
 
 **Reviews.** Each review shows the site, the score out of 10, the text and
 the stay it is about.

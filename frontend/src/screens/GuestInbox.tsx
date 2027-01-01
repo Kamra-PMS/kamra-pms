@@ -286,9 +286,9 @@ function Messages({ property, stay }: { property: string; stay: string | null })
               </p>
               {th.subject && <p className="truncate text-xs text-zinc-600">{th.subject}</p>}
               <p className="mt-0.5 truncate text-xs text-zinc-500">
-                {th.last_sender === "system" && th.last_message === "inquiry" ? t("Enquiry") : (
-                  <>{th.last_direction === "Outbound" && `${t("You")}: `}{th.last_message || (th.has_attachment && t("Photo"))}</>
-                )}
+                {th.last_sender === "system" && th.last_message === "inquiry" ? t("Enquiry")
+                  : th.last_sender === "agent" ? <>{t("Airbnb Support")}: {th.last_message || (th.has_attachment && t("Photo"))}</>
+                  : <>{th.last_direction === "Outbound" && `${t("You")}: `}{th.last_message || (th.has_attachment && t("Photo"))}</>}
               </p>
             </button>
           </li>
@@ -307,17 +307,18 @@ function Messages({ property, stay }: { property: string; stay: string | null })
         <div className="flex-1 space-y-2 overflow-y-auto bg-zinc-50/60 p-4">
           {msgs.map((m) => m.sender === "system" ? <Notice key={m.name} m={m} /> : (
             <div key={m.name} className={cn("max-w-[78%] rounded-2xl px-3.5 py-2 text-sm shadow-sm",
-              m.direction === "Outbound" ? "ml-auto rounded-br-md bg-brand-600 text-white" : "rounded-bl-md border border-zinc-200 bg-white text-zinc-800")}>
+              m.direction === "Outbound" && m.sender !== "agent" ? "ml-auto rounded-br-md bg-brand-600 text-white" : "rounded-bl-md border border-zinc-200 bg-white text-zinc-800")}>
+              {m.sender === "agent" && <p className="mb-1 text-xs font-semibold text-amber-800">{t("Airbnb Support")}</p>}
               {m.subject && active?.medium === "Email" && <p className="mb-1 text-xs font-semibold">{m.subject}</p>}
               {m.content && <p className="whitespace-pre-wrap break-words">{m.content}</p>}
               {Array.from({ length: m.attachments ?? 0 }, (_, n) => <Attachment key={n} message={m.name} n={n} />)}
               {m.has_attachment && (
                 <p className="mt-1 text-[11px] italic opacity-80">{t("This email has attachments. They are not shown here yet.")}</p>
               )}
-              <p className={cn("mt-1 text-right text-[10px]", m.direction === "Outbound" ? "text-brand-100" : "text-zinc-400")}>
+              <p className={cn("mt-1 text-right text-[10px]", m.direction === "Outbound" && m.sender !== "agent" ? "text-brand-100" : "text-zinc-400")}>
                 {fmtTime(m.sent_at)}{m.status === "Failed" && ` · ${t("Failed")}`}
               </p>
-              {m.status === "Failed" && m.error && <p className="mt-0.5 text-[11px] text-rose-200">{m.error}</p>}
+              {m.status === "Failed" && m.error && <p className={cn("mt-0.5 text-[11px]", m.direction === "Outbound" && m.sender !== "agent" ? "text-rose-200" : "text-rose-600")}>{m.error}</p>}
             </div>
           ))}
         </div>

@@ -81,6 +81,29 @@ class GuestInboxRulesTest(unittest.TestCase):
 		self.assertIsNone(channex.parse_inbox_webhook(self.conn, {"event": "booking", "payload": {}}))
 		other = dict(msg, payload=dict(msg["payload"], property_id="other"))
 		self.assertIsNone(channex.parse_inbox_webhook(self.conn, other))
+		kind, item = channex.parse_inbox_webhook(self.conn, {
+			"event": "inquiry", "timestamp": "2026-12-01T11:00:00Z", "property_id": "chx-p",
+			"payload": {"status": "active", "property_id": "chx-p", "message_thread_id": "th-inq",
+			            "live_feed_event_id": "feed-1",
+			            "booking_details": {"checkin_date": "2027-01-10", "checkout_date": "2027-01-12",
+			                                "nights": 2, "number_of_adults": 2, "guest_name": "Amina",
+			                                "currency": "EUR", "payout_amount": "180.00"}}})
+		self.assertEqual((kind, item["sender"], item["content"], item["thread_id"], item["external_id"]),
+		                 ("message", "system", "inquiry", "th-inq", "inquiry:feed-1"))
+		self.assertEqual(item["details"]["check_in"], "2027-01-10")
+		self.assertEqual(item["guest_name"], "Amina")
+		self.assertIsNone(channex.parse_inbox_webhook(self.conn, {
+			"event": "inquiry", "payload": {"property_id": "chx-p"}}))
+
+	def test_a_channex_error_shows_its_title(self):
+		body = {"errors": {"code": "validation_error", "title": "OTA does not support messages"}}
+		self.assertEqual(channex.human_error(body), "OTA does not support messages")
+		self.assertEqual(channex.human_error(str(body["errors"])), "OTA does not support messages")
+		with patch("kamra.webhooks.safe_request", return_value=fake.FakeResponse(422, body)):
+			with self.assertRaises(channex.ChannexError) as ctx:
+				channex.send_message(self.conn, "Hi", thread_id="th-1")
+		self.assertEqual(ctx.exception.detail, "OTA does not support messages")
+		self.assertNotIn("validation_error", ctx.exception.detail)
 
 	def test_topics_and_tone(self):
 		self.assertEqual(gi._topics("Spotless ROOM, rude reception, slow Wi-Fi"), ["cleanliness", "staff", "room", "wifi"])

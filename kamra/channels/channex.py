@@ -20,6 +20,8 @@ rate limit.
 
 from __future__ import annotations
 
+import re
+
 import frappe
 
 from decimal import ROUND_HALF_UP, Decimal
@@ -53,6 +55,38 @@ def _retry_after(value) -> int:
 	return seconds if seconds > 0 else 60
 
 
+_ERROR_TITLE = re.compile(r"""['"]title['"]\s*:\s*['"]([^'"]+)['"]""")
+
+
+def human_error(value) -> str:
+	"""A short staff-facing reason from a Channex error body or stored string.
+	Channex answers `{errors: {code, title}}`; staff should see the title."""
+	if value is None:
+		return ""
+	if isinstance(value, BaseException):
+		value = getattr(value, "detail", None) or str(value)
+	if isinstance(value, dict):
+		errors = value.get("errors", value)
+		if isinstance(errors, list) and errors:
+			return human_error(errors[0])
+		if isinstance(errors, dict):
+			title = errors.get("title") or errors.get("detail") or errors.get("message")
+			if title:
+				return str(title)
+			if errors.get("code"):
+				return str(errors["code"])
+			return human_error(str(errors))
+		if errors not in (None, ""):
+			return human_error(errors)
+		return ""
+	text = str(value).strip()
+	if text[:1] in "{[":
+		found = _ERROR_TITLE.search(text)
+		if found:
+			return found.group(1)
+	return text
+
+
 def _send(conn, method: str, path: str, *, params: dict | None = None,
           payload=None) -> tuple[dict, dict]:
 	"""One call to the Channex API: (the JSON of a 2xx, its headers with
@@ -78,9 +112,13 @@ def _send(conn, method: str, path: str, *, params: dict | None = None,
 			return {}, headers
 	try:
 		body = res.json()
-		detail = str(body.get("errors") or body) if isinstance(body, dict) else str(body)
 	except ValueError:
-		detail = res.text or ""
+		body = None
+	raw = (body.get("errors") if isinstance(body, dict) and body.get("errors") is not None
+	       else body if body is not None else (res.text or ""))
+	detail = human_error(body if body is not None else raw)
+	if raw and str(raw) != detail:
+		frappe.logger("kamra.channex").warning(f"Channex {res.status_code} {method} {path}: {raw}")
 	if res.status_code == 429:
 		raise ChannexRateLimited(429, detail, _retry_after(headers.get("retry-after")))
 	raise ChannexError(res.status_code, detail)
@@ -338,7 +376,7 @@ def _ours(conn, item: dict) -> bool:
 
 
 def _review(attrs: dict, booking_id=None) -> dict:
-	refused = {"reply_error": attrs["reply_error"]} if attrs.get("reply_error") else {}
+	refused = {"reply_error": human_error(attrs["reply_error"])} if attrs.get("reply_error") else {}
 	return {**refused, "external_id": str(attrs.get("id") or ""),
 	        "source": attrs.get("ota") or "",
 	        "score": attrs.get("overall_score"),
@@ -458,9 +496,9 @@ def booking_reference(conn, booking_id: str) -> str | None:
 
 
 def parse_inbox_webhook(conn, payload) -> tuple[str, dict] | None:
-	"""A `message`, `review`, `updated_review` or
+	"""A `message`, `inquiry`, `review`, `updated_review`, `message_failed` or
 	`message_thread_booking_assigned` webhook -> ("message" | "review" |
-	"thread", normalized item); None for any other event."""
+	"thread" | "failed", normalized item); None for any other event."""
 	if not isinstance(payload, dict):
 		return None
 	event, body = payload.get("event"), payload.get("payload") or {}
@@ -470,11 +508,28 @@ def parse_inbox_webhook(conn, payload) -> tuple[str, dict] | None:
 		item = _message(body, body.get("message_thread_id"), body.get("booking_id"))
 		item["sent_at"] = item["sent_at"] or payload.get("timestamp")
 		return "message", item
+	if event == "inquiry":
+		# Airbnb enquiry: Channex documents booking_details and the thread,
+		# not a message id. The same enquiry also lands as a system message.
+		thread_id = body.get("message_thread_id")
+		if not thread_id:
+			return None
+		details = body.get("booking_details") or {}
+		mid = body.get("id") or body.get("message_id")
+		feed = body.get("live_feed_event_id") or thread_id
+		item = _message({
+			"id": str(mid) if mid else f"inquiry:{feed}",
+			"message": "inquiry",
+			"sender": "system",
+			"meta": {"booking_details": details},
+			"inserted_at": payload.get("timestamp"),
+		}, str(thread_id), body.get("booking_id"))
+		return "message", item
 	if event == "message_failed":
 		# Channex does not publish this payload: take the usual field names
 		mid = body.get("message_id") or body.get("id")
-		error = body.get("error_code") or body.get("error") or body.get("reason") or ""
-		return ("failed", {"external_id": str(mid), "error": str(error)}) if mid else None
+		error = human_error(body.get("error_code") or body.get("error") or body.get("reason") or "")
+		return ("failed", {"external_id": str(mid), "error": error}) if mid else None
 	if event in ("review", "updated_review"):
 		return "review", _review(body)
 	if event == "message_thread_booking_assigned" and body.get("message_thread_id") and body.get("booking_id"):

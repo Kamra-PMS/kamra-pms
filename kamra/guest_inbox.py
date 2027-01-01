@@ -2,10 +2,10 @@
 channel manager.
 
 Reviews (Guest Review) and messages (OTA Message) come in two ways: the
-connection's webhook (kamra.channel_manager.webhook routes `message` and
-`review` events here) and a pull every 15 minutes, so a lost webhook loses
-nothing. Each is linked to the stay by the OTA's booking reference
-(Reservation.ota_ref).
+connection's webhook (kamra.channel_manager.webhook routes `message`,
+`inquiry` and `review` events here) and a pull every 15 minutes, so a lost
+webhook loses nothing. Each is linked to the stay by the OTA's booking
+reference (Reservation.ota_ref).
 
 Staff answer from Kamra and the answer goes back through the channel manager.
 A review reply starts as a draft built from templates (draft_reply): it is
@@ -76,12 +76,15 @@ def inbox_support(property: str) -> list[dict]:
 	"""Per channel-manager connection: whether its reviews and messages reach
 	Kamra, and the last error reading them (a 403 from Channex means the
 	Messages & Reviews app is not on the property)."""
-	return [{"connection": c.name, "provider": c.provider, "active": c.active,
-	         "reviews": _supports(c.provider, "reviews"),
-	         "messages": _supports(c.provider, "messages"),
-	         "error": frappe.cache.get_value(_error_key(c.name))}
-	        for c in frappe.get_all("Channel Manager Connection", filters={"property": property},
-	                                fields=["name", "provider", "active"])]
+	out = []
+	for c in frappe.get_all("Channel Manager Connection", filters={"property": property},
+	                        fields=["name", "provider", "active"]):
+		err = frappe.cache.get_value(_error_key(c.name))
+		out.append({"connection": c.name, "provider": c.provider, "active": c.active,
+		            "reviews": _supports(c.provider, "reviews"),
+		            "messages": _supports(c.provider, "messages"),
+		            "error": _staff_error(err) if err else err})
+	return out
 
 
 def _connection(name: str, what: str):
@@ -161,7 +164,7 @@ def store_review(conn, r: dict, provider=None) -> str | None:
 	refused = r.get("reply_error") and doc.reply_status != "Failed"
 	if r.get("reply_error"):
 		doc.draft = doc.draft or doc.reply or r.get("reply")
-		doc.reply_status, doc.reply_error = "Failed", str(r["reply_error"])[:200]
+		doc.reply_status, doc.reply_error = "Failed", _staff_error(r["reply_error"])
 	elif r.get("replied") and r.get("reply"):
 		doc.reply, doc.reply_status, doc.reply_error = r["reply"], "Replied", None
 	doc.save(ignore_permissions=True)
@@ -226,12 +229,47 @@ def _catch_up(conn, provider, thread: dict, rows: list) -> None:
 		                                             "channel": canonical_channel(thread["channel"])})
 
 
+def _staff_error(value) -> str:
+	"""The title of a Channex error, for the inbox and stored failure reasons."""
+	from kamra.channels.channex import human_error
+	return human_error(value)[:200]
+
+
+def _is_enquiry(m: dict) -> bool:
+	"""An Airbnb enquiry notice: the site's system message, or the inquiry webhook."""
+	return (m.get("sender") or "").lower() == "system" and (
+		(m.get("content") or "").strip().lower() == "inquiry" or bool(m.get("details")))
+
+
+def _stored_enquiry(conn, thread_id: str | None):
+	if not thread_id:
+		return None
+	for row in frappe.get_all("OTA Message", filters={
+			"connection": conn.name, "thread_id": thread_id, "sender": "system"},
+			fields=["name", "external_id", "details", "content"]):
+		if (row.content or "").strip().lower() == "inquiry" or row.details:
+			return row
+	return None
+
+
 def store_message(conn, m: dict, provider=None, thread: dict | None = None) -> str | None:
 	"""Insert one normalized message once (by its provider id); its name.
 	`thread` is its conversation, when the caller has it."""
 	if not m.get("external_id") or frappe.db.exists(
 			"OTA Message", {"connection": conn.name, "external_id": m["external_id"]}):
 		return None
+	# the inquiry webhook and the system message are the same enquiry
+	if _is_enquiry(m):
+		known = _stored_enquiry(conn, m.get("thread_id"))
+		if known:
+			updates = {}
+			if str(known.external_id or "").startswith("inquiry:") and not str(m["external_id"]).startswith("inquiry:"):
+				updates["external_id"] = m["external_id"]
+			if m.get("details") and not known.details:
+				updates["details"] = json.dumps(m["details"], ensure_ascii=False)
+			if updates:
+				frappe.db.set_value("OTA Message", known.name, updates)
+			return None
 	provider = provider or provider_for(conn.provider)
 	tid, booking = m.get("thread_id"), m.get("booking_id")
 	reservation, guest = _stay_for_booking(conn, provider, booking)
@@ -243,14 +281,16 @@ def store_message(conn, m: dict, provider=None, thread: dict | None = None) -> s
 	if reservation and tid:  # what the guest wrote before booking joins the stay
 		_update_unlinked(conn, tid, {"reservation": reservation, "guest": guest, "booking_id": booking})
 	thread = thread or {}
-	# a system message (an Airbnb enquiry) is news from the site, not our answer
-	inbound = m.get("sender") in ("guest", "system")
+	# property is our own send (Channex returns those as sender "property").
+	# guest, system (enquiry) and agent (Airbnb Support) are inbound.
+	sender = (m.get("sender") or "guest").lower()
+	inbound = sender != "property"
 	from kamra.channel_manager import canonical_channel
 	row = frappe.get_doc({
 		"doctype": "OTA Message", "property": conn.property, "connection": conn.name,
 		"reservation": reservation, "guest": guest,
 		"direction": "Inbound" if inbound else "Outbound",
-		"sender": m.get("sender"), "status": "Received" if inbound else "Sent",
+		"sender": sender, "status": "Received" if inbound else "Sent",
 		"sent_at": _when(m.get("sent_at")), "content": m.get("content") or "",
 		"attachments": json.dumps(m["attachments"]) if m.get("attachments") else None,
 		"details": json.dumps(m["details"], ensure_ascii=False) if m.get("details") else None,
@@ -260,7 +300,10 @@ def store_message(conn, m: dict, provider=None, thread: dict | None = None) -> s
 		"booking_id": booking,
 	}).insert(ignore_permissions=True)
 	if inbound and get_datetime(row.sent_at) > add_days(now_datetime(), -1):
-		who = row.guest_name or (guest and frappe.db.get_value("Guest", guest, "full_name")) or "a guest"
+		if sender == "agent":
+			who = "Airbnb Support"
+		else:
+			who = row.guest_name or (guest and frappe.db.get_value("Guest", guest, "full_name")) or "a guest"
 		_ring(conn.property, f"New message from {who}" + (f" ({row.channel})" if row.channel else ""),
 		      reservation=reservation, doctype=row.doctype, name=row.name)
 	return row.name
@@ -274,7 +317,7 @@ def _message_refused(conn, item: dict) -> None:
 	if not row:
 		return
 	frappe.db.set_value("OTA Message", row.name, {
-		"status": "Failed", "error": item["error"][:200] or "The booking site did not take the message."})
+		"status": "Failed", "error": _staff_error(item["error"]) or "The booking site did not take the message."})
 	_ring(conn.property, f"Message to the guest was not delivered ({row.reservation or row.booking_id or row.name})",
 	      reservation=row.reservation, doctype="OTA Message", name=row.name)
 
@@ -352,7 +395,7 @@ def pull_inbox(connection: str) -> dict:
 			error = _("The Messages & Reviews app is not enabled for this property on Channex.")
 			frappe.cache.set_value(_no_app_key(connection), 1, expires_in_sec=24 * 3600)
 		else:
-			error = str(getattr(exc, "detail", "") or exc)[:200]
+			error = _staff_error(getattr(exc, "detail", "") or exc)
 			frappe.log_error(title=f"OTA inbox pull failed: {connection}")
 	frappe.cache.set_value(_error_key(connection), error)
 	frappe.cache.set_value(_pulled_key(connection), 1, expires_in_sec=55 * 60)
@@ -490,8 +533,9 @@ def reviews(property: str, reply_status: str | None = None, reservation: str | N
 		filters["reply_status"] = reply_status
 	if reservation:
 		filters["reservation"] = reservation
-	return frappe.get_all("Guest Review", filters=filters, fields=REVIEW_FIELDS,
-	                      order_by="received_at desc", limit=min(cint(limit) or 100, 500))
+	return [{**r, "reply_error": _staff_error(r.reply_error) if r.reply_error else r.reply_error}
+	        for r in frappe.get_all("Guest Review", filters=filters, fields=REVIEW_FIELDS,
+	                                order_by="received_at desc", limit=min(cint(limit) or 100, 500))]
 
 
 def _review_doc(review: str):
@@ -545,7 +589,7 @@ def send_review_reply(review: str, text: str) -> dict:
 		provider_for(conn.provider).reply_review(conn, doc.external_id, text)
 	except Exception as exc:
 		doc.db_set({"reply_status": "Failed", "draft": text,
-		            "reply_error": str(getattr(exc, "detail", "") or exc)[:200]})
+		            "reply_error": _staff_error(getattr(exc, "detail", "") or exc)})
 		frappe.db.commit()  # nosemgrep: frappe-manual-commit -- keep the failed state and the staff's text past the error
 		frappe.throw(_("The channel did not take the reply: {0}").format(doc.reply_error))
 	doc.update({"reply": text, "draft": text, "reply_status": "Replied", "reply_error": None,
@@ -639,7 +683,8 @@ def reservation_messages(reservation: str | None = None, thread_id: str | None =
 	"""A stay's channel messages, oldest first (or one unlinked thread's).
 	`attachments` is how many files a message has (message_attachment reads
 	them); `details` is what an enquiry asks for (dates, guests, payout); a
-	message whose sender is `system` comes from the site, not from a person."""
+	message whose sender is `system` comes from the site, not from a person;
+	`agent` is Airbnb Support, not a reply from this hotel."""
 	if reservation:
 		filters = {"reservation": reservation}
 	elif thread_id and property:
@@ -647,7 +692,8 @@ def reservation_messages(reservation: str | None = None, thread_id: str | None =
 	else:
 		frappe.throw(_("Give a reservation, or a thread and its property."))
 	return [{**r, "sent_at": str(r.sent_at), "attachments": len(json.loads(r.attachments or "[]")),
-	         "details": json.loads(r.details or "null")} for r in frappe.get_all(
+	         "details": json.loads(r.details or "null"),
+	         "error": _staff_error(r.error) if r.error else r.error} for r in frappe.get_all(
 		"OTA Message", filters=filters, order_by="sent_at asc, creation asc", limit=500,
 		fields=["name", "direction", "sender", "status", "content", "error", "sent_at",
 		        "attachments", "details"])]
@@ -671,7 +717,7 @@ def message_attachment(message: str, n: int = 0) -> None:
 		data, kind = provider_for(conn.provider).fetch_attachment(conn, links[cint(n)])
 	except Exception as exc:
 		frappe.throw(_("The attachment could not be read from the channel: {0}").format(
-			str(getattr(exc, "detail", "") or exc)[:200]))
+			_staff_error(getattr(exc, "detail", "") or exc)))
 	image = _IMAGES.get(kind)
 	frappe.response.update({
 		"type": "download", "filecontent": data,
@@ -716,7 +762,7 @@ def send_reservation_message(text: str, reservation: str | None = None, thread_i
 		row.external_id = sent.get("external_id") or None
 		row.thread_id = sent.get("thread_id") or row.thread_id
 	except Exception as exc:
-		row.status, row.error = "Failed", str(getattr(exc, "detail", "") or exc)[:200]
+		row.status, row.error = "Failed", _staff_error(getattr(exc, "detail", "") or exc)
 	row.insert(ignore_permissions=True)
 	if row.status == "Failed":
 		frappe.db.commit()  # nosemgrep: frappe-manual-commit -- keep the failed message on the thread past the error
