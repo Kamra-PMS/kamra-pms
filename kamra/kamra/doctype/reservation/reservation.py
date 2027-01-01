@@ -1434,10 +1434,9 @@ class Reservation(Document):
 		voided = voided_levy_nights(self.name) if follows else set()
 		# a night already on the bill keeps the meal it was locked with: a later
 		# change of guests prices only the nights still to come
-		from kamra.folio import _fnb_gst, booking_reading
-		prev_meals = {str(r.stay_date): flt(r.meal_amount)
-		              for r in self.get("night_rates") or []}
-		meal_gst = flt(_fnb_gst(self.property))
+		from kamra.folio import booking_reading
+		from kamra.tax_split import meal_rate
+		prev_meals = {str(r.stay_date): r for r in self.get("night_rates") or []}
 		meal_reading = booking_reading(self)
 		meal_levy = (meal_reading["levy_on_extras"] and not exempt
 		             and percent)
@@ -1504,19 +1503,19 @@ class Reservation(Document):
 				row["extra_guest_rate"] = flt(b.get("extra_guest_rate"))
 			if not c:
 				continue
-			held_meal = flt(b.meal_amount) if b else prev_meals.get(night)
-			if held_meal is not None:
-				quoted_meal = flt(row.get("meal_amount"))
-				delta = held_meal - quoted_meal
-				if abs(delta) > 0.0000005:
-					out["base"] += delta
-					out["tax"] += delta * meal_gst / 100
-					if meal_levy:
-						one = delta * levy_pct
-						out["base"] += one
-						if levy_taxed:
-							out["tax"] += one * meal_gst / 100
-				row["meal_amount"] = held_meal
+			kept = b or prev_meals.get(night)
+			if kept is not None:
+				# each at its own tax: a meal can be split over two rates
+				for sign, meal in ((1, kept), (-1, row)):
+					one = sign * flt(meal.get("meal_amount"))
+					if not one:
+						continue
+					rate = flt(meal_rate(self.property, meal.get("meal_tax_split"))) / 100
+					levy = one * levy_pct if meal_levy else 0.0
+					out["base"] += one + levy
+					out["tax"] += (one + (levy if levy_taxed else 0)) * rate
+				row["meal_amount"] = flt(kept.meal_amount)
+				row["meal_tax_split"] = kept.get("meal_tax_split")
 			new, new_gst = flt(row["rate"]), flt(row["gst_rate"])
 			base, gst = c["base"], c["gst_rate"]
 			changed = abs(new - base) >= cent_tol(0.01, digits) or (correct and abs(new_gst - gst) >= cent_tol(0.01, digits))
