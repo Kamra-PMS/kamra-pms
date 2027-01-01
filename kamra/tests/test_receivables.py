@@ -143,6 +143,32 @@ class ReceivablesTestCase(cc.CreditControlTestCase):
 		back = ledger.reverse_city_ledger_payment(paid["payment"], reason="UT bounced")
 		self.assertEqual(codes(back["reversal"]), [bank])
 
+	def test_unapplied_credit_keeps_the_code_of_its_mode_when_the_note_changes(self):
+		cash = ledger.payment_code_for("Payment", "Cash")
+		bank = frappe.db.get_value("Transaction Code", {
+			"txn_type": "Payment", "payment_mode": "Bank Transfer", "disabled": 0})
+		if not bank:
+			bank = frappe.get_doc({
+				"doctype": "Transaction Code", "code": "UT-BANK", "description": "Bank transfer",
+				"txn_type": "Payment", "revenue_group": "Payment", "subgroup": "Payment",
+				"payment_mode": "Bank Transfer"}).insert(ignore_permissions=True).name
+		paid = ledger.city_ledger_settle(self.account, 100, mode="Bank Transfer")["payment"]
+		frappe.db.set_value("City Ledger Entry", paid, "notes", "Cash · edited later")
+		self.assertEqual(ledger._company_payment_code(paid), bank)
+		# recorded before the entry kept its mode: Cash, as it was then
+		frappe.db.set_value("City Ledger Entry", paid, "payment_mode", None)
+		self.assertEqual(ledger._company_payment_code(paid), cash)
+
+	def test_reversal_of_an_old_row_without_a_code_books_to_cash(self):
+		self.invoice({"charge_type": "Misc", "description": "Hall", "amount": 1000, "qty": 1})
+		paid = ledger.city_ledger_settle(self.account, 100, mode="Cash")["payment"]
+		frappe.db.set_value("Folio Ledger Entry", {
+			"source_doctype": "City Ledger Entry", "source_name": paid}, "transaction_code", None)
+		back = ledger.reverse_city_ledger_payment(paid, reason="UT bounced")["reversal"]
+		self.assertEqual(frappe.get_all("Folio Ledger Entry", filters={
+			"source_doctype": "City Ledger Entry", "source_name": back}, pluck="transaction_code"),
+			[ledger.payment_code_for("Payment", None)])
+
 	def test_invoice_refuses_bad_lines(self):
 		for line in ({"charge_type": "Misc", "description": "x", "amount": 0},
 		             {"charge_type": "Misc", "description": "", "amount": 10},

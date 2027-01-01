@@ -7160,7 +7160,8 @@ def t135():
 def t_company_payment_mode_code():
 	from kamra import api
 	from kamra.ledger import (
-		city_ledger_settle, payment_code_for, reverse_city_ledger_payment, transfer_to_city_ledger)
+		_company_payment_code, city_ledger_settle, payment_code_for,
+		reverse_city_ledger_payment, transfer_to_city_ledger)
 	corp = _credit_corp("EVAL Ledger Mode Corp")
 	_, f = _in_house("Eval Ledger Mode", "+91 70000 00142", "2036-08-01", "2036-08-02",
 	                 _ledger_room("LMODE"), company=corp)
@@ -7185,6 +7186,20 @@ def t_company_payment_mode_code():
 	assert codes(cash) == {payment_code_for("Payment", "Cash")}, codes(cash)
 	back = reverse_city_ledger_payment(paid, reason="EVAL bounced")["reversal"]
 	assert codes(back) == {bank}, (codes(back), bank)
+	_assert_company_ar(acct)
+
+	# the mode is on the entry: a note edited later does not move unapplied credit
+	extra = city_ledger_settle(acct, 5000, "Bank Transfer", "EVAL-MODE-3")
+	assert extra["unapplied"] > 0, extra
+	frappe.db.set_value("City Ledger Entry", extra["payment"], "notes", "Cash · edited")
+	assert _company_payment_code(extra["payment"]) == bank
+	# an entry from before it kept its mode, and a ledger row without a code: Cash (9001)
+	frappe.db.set_value("City Ledger Entry", extra["payment"], "payment_mode", None)
+	assert _company_payment_code(extra["payment"]) == "9001"
+	frappe.db.sql("""UPDATE `tabFolio Ledger Entry` SET transaction_code = NULL
+	                 WHERE source_doctype = 'City Ledger Entry' AND source_name = %s""", cash)
+	back = reverse_city_ledger_payment(cash, reason="EVAL old row")["reversal"]
+	assert codes(back) == {"9001"}, codes(back)
 	_assert_company_ar(acct)
 
 @check("city ledger: explicit allocation, excess kept as unapplied credit, next bill uses it")
