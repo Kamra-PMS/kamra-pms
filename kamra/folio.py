@@ -13,9 +13,11 @@ from frappe.utils import add_days, getdate, now_datetime, nowdate
 
 FNB_GST = 5.0  # F&B / meal-plan GST rate (India default; kept for imports)
 
-# the folio line for a voucher's discount on the room and meals, and how the
-# line for its share of the room levy starts
+# the folio line for a voucher's discount on the room and meals, the one for the
+# meals' share where their tax is not the room's, and how the line for its share
+# of the room levy starts
 VOUCHER_LINE = "Booking discount (voucher)"
+VOUCHER_ON_MEALS = VOUCHER_LINE + " · meal plan"
 VOUCHER_ON_LEVY = VOUCHER_LINE + " on "
 
 # SQL on `tabFolio Charge` fc: a line that is neither voided nor a void's
@@ -95,28 +97,9 @@ def open_folio(reservation) -> str:
 		"opened_on": now_datetime(),
 	})
 	if reservation.discount_amount:
-		folio.append("charges", {
-			"posting_date": nowdate(),
-			"charge_type": "Discount",
-			"description": VOUCHER_LINE,
-			"qty": 1,
-			"rate": -float(reservation.discount_amount),
-			"amount": -float(reservation.discount_amount),
-			"gst_rate": _room_gst(reservation),
-			"auto_posted": 1,
-		})
-		levy_off, levy_gst, levy_label = _voucher_levy_discount(reservation)
-		if levy_off:
-			folio.append("charges", {
-				"posting_date": nowdate(),
-				"charge_type": "Discount",
-				"description": VOUCHER_ON_LEVY + levy_label,
-				"qty": 1,
-				"rate": -levy_off,
-				"amount": -levy_off,
-				"gst_rate": levy_gst,
-				"auto_posted": 1,
-			})
+		for line in _voucher_lines(reservation):
+			if line["off"]:
+				folio.append("charges", _voucher_charge(line, line["off"], nowdate()))
 	_recalculate(folio)
 	from kamra.ledger import save_folio
 	save_folio(folio)
@@ -130,9 +113,10 @@ def open_folio(reservation) -> str:
 	return folio.name
 
 
-def _voucher_on_room(reservation) -> tuple[float, float]:
-	"""(what the voucher takes off the room, the room price it takes it off),
-	as quoted. A voucher discounts the room and the meal plan together."""
+def _voucher_on_room(reservation) -> tuple[float, float, float]:
+	"""(what the voucher takes off the room, the room price it takes it off,
+	what it takes off the meals), as quoted. A voucher discounts the room and
+	the meal plan together."""
 	discount = float(reservation.discount_amount or 0)
 	room = meal = 0.0
 	snap = getattr(reservation, "quote_snapshot", None)
@@ -143,17 +127,18 @@ def _voucher_on_room(reservation) -> tuple[float, float]:
 		except (ValueError, TypeError):
 			room = meal = 0.0
 	if room + meal > 0:
-		return discount * room / (room + meal), room
-	# no usable snapshot: the whole discount is the room's unless there is a meal plan
+		return discount * room / (room + meal), room, discount * meal / (room + meal)
+	# no usable snapshot: the whole discount is the room's unless there is a meal
+	# plan. Their shares are not known then, so the meals get no line of their own
 	room = sum(float(r.rate or 0) for r in reservation.get("night_rates") or [])
-	return (0.0 if reservation.get("meal_plan") else discount), room
+	return (0.0 if reservation.get("meal_plan") else discount), room, 0.0
 
 
 def voucher_room_share(reservation) -> float:
 	"""The share (0 to 1) a voucher takes off the room price."""
 	if float(reservation.discount_amount or 0) <= 0:
 		return 0.0
-	off, room = _voucher_on_room(reservation)
+	off, room, _meals = _voucher_on_room(reservation)
 	return off / room if room else 0.0
 
 
@@ -200,55 +185,90 @@ def _voucher_levy_discount(reservation) -> tuple[float, float, str]:
 	label = (prop.get("room_levy_label") or "Room levy").lower()
 	if discount <= 0:
 		return 0.0, gst, label  # no voucher now: one posted before is taken back
-	off, _room = _voucher_on_room(reservation)
+	off, _room, _meals = _voucher_on_room(reservation)
 	amount = round(off * pct / 100 * _levied_part(reservation),
 	               levy_digits(reservation.property))
 	return amount, gst, label
 
 
-def sync_voucher_discount(reservation):
-	"""The voucher's discount goes on the bill once, when the folio opens: one
-	line for the room and meals, one for its share of the levy. When the stay
-	is priced again after that (a Percent voucher follows the new price, #842)
-	or its levy exemption changes, post the difference, so the bill still
-	comes to the booked total."""
-	from kamra.business_date import get_business_date
+def _voucher_lines(reservation) -> list[dict]:
+	"""What a voucher takes off the bill, each part at its own tax: the room with
+	the meals, the meals alone where their tax is not the room's (0 where both
+	are taxed alike), and its share of the room levy."""
 	from kamra.pricing import levy_digits, room_rate_digits
+	from kamra.tax_split import meal_rate, meal_split
+	digits = room_rate_digits(reservation.property)
+	gst = _room_gst(reservation)
+	meals, meal_gst, split = 0.0, 0.0, None
+	if reservation.get("meal_plan"):
+		nights = reservation.get("night_rates")
+		# the last night: one billed before a change can keep an older split
+		split = nights[-1].get("meal_tax_split") if nights else meal_split(
+			reservation.property, frappe.get_cached_doc("Meal Plan", reservation.meal_plan))
+		meal_gst = float(meal_rate(reservation.property, split))
+		if abs(meal_gst - gst) >= 0.001:
+			meals = round(_voucher_on_room(reservation)[2], digits)
+	levy, levy_gst, label = _voucher_levy_discount(reservation)
+	lines = [
+		{"description": VOUCHER_LINE, "gst_rate": gst, "digits": digits,
+		 "off": float(reservation.discount_amount or 0) - meals},
+		{"description": VOUCHER_ON_MEALS, "gst_rate": meal_gst, "tax_split": split or None,
+		 "digits": digits, "off": meals},
+	]
+	if label:  # no % levy here, so never a line for it
+		lines.append({"description": VOUCHER_ON_LEVY + label, "gst_rate": levy_gst,
+		              "digits": levy_digits(reservation.property), "off": levy})
+	return lines
+
+
+def _voucher_charge(line: dict, off: float, date) -> dict:
+	"""The folio line that takes `off` more off the bill for one of `_voucher_lines`."""
+	return {"posting_date": date, "charge_type": "Discount",
+	        "description": line["description"], "qty": 1, "rate": -off, "amount": -off,
+	        "gst_rate": line["gst_rate"], "tax_split": line.get("tax_split"),
+	        "auto_posted": 1}
+
+
+def sync_voucher_discount(reservation):
+	"""The voucher's discount goes on the bill once, when the folio opens: a
+	line for the room and meals (two where their tax differs), one for its share
+	of the levy. When the stay is priced again after that (a Percent voucher
+	follows the new price, #842) or its levy exemption changes, post the
+	difference, so the bill still comes to the booked total."""
+	from kamra.business_date import get_business_date
 	folio = frappe.db.get_value(
 		"Folio", {"reservation": reservation.name, "folio_type": "Guest"})
 	if not folio:
 		return
-	posted = {int(on_levy): total for on_levy, total in frappe.db.sql(
+	posted = frappe.db.sql(
 		"""
-		SELECT fc.description LIKE %(levy)s, SUM(fc.amount) FROM `tabFolio Charge` fc
-		JOIN `tabFolio` f ON fc.parent = f.name
+		SELECT fc.description, fc.tax_split, SUM(fc.amount) AS amount,
+		       fc.gst_rate + IFNULL(fc.tax_exempted_rate, 0) AS gst_rate
+		FROM `tabFolio Charge` fc JOIN `tabFolio` f ON fc.parent = f.name
 		WHERE f.reservation = %(res)s AND fc.charge_type = 'Discount'
-		  AND (fc.description = %(room)s OR fc.description LIKE %(levy)s)
-		  AND """ + NOT_VOIDED + " GROUP BY 1",
-		{"res": reservation.name, "room": VOUCHER_LINE, "levy": VOUCHER_ON_LEVY + "%"})}
-	levy, levy_gst, label = _voucher_levy_discount(reservation)
-	lines = []
-	# (is the levy's line, what the booking holds, tax %, description, decimals)
-	for on_levy, amount, gst, description, digits in (
-		(0, float(reservation.discount_amount or 0), None, VOUCHER_LINE,
-		 room_rate_digits(reservation.property)),
-		(1, levy, levy_gst, VOUCHER_ON_LEVY + label, levy_digits(reservation.property)),
-	):
-		if on_levy and not label:
-			continue  # no % levy here, so never a line for it
-		more = round(amount + float(posted.get(on_levy) or 0), digits)
-		if not more:
-			continue
-		lines.append({
-			"posting_date": get_business_date(reservation.property),
-			"charge_type": "Discount",
-			"description": description,
-			"qty": 1,
-			"rate": -more,
-			"amount": -more,
-			"gst_rate": _room_gst(reservation) if gst is None else gst,
-			"auto_posted": 1,
-		})
+		  AND (fc.description IN %(own)s OR fc.description LIKE %(levy)s)
+		  AND """ + NOT_VOIDED + " GROUP BY 1, 2, 4",
+		{"res": reservation.name, "own": (VOUCHER_LINE, VOUCHER_ON_MEALS),
+		 "levy": VOUCHER_ON_LEVY + "%"}, as_dict=True)
+	lines = _voucher_lines(reservation)
+	room, meals, *levy = lines
+	meals_apart = bool(meals["off"])
+	for row in posted:
+		if row.description.startswith(VOUCHER_ON_LEVY):
+			line = levy[0] if levy else None
+		elif meals_apart and abs(row.gst_rate - meals["gst_rate"]) < 0.001:
+			line = meals  # or the one line for both, from when they were taxed alike
+		elif row.description == VOUCHER_ON_MEALS:
+			# the meals are gone or taxed otherwise now: back off as it was posted
+			line = {**row, "digits": meals["digits"], "off": 0.0}
+			lines.append(line)
+		else:
+			line = room
+		if line:
+			line["off"] += float(row.amount or 0)
+	day = get_business_date(reservation.property)
+	lines = [_voucher_charge(line, off, day) for line in lines
+	         if (off := round(line["off"], line["digits"]))]
 	if not lines:
 		return
 	if frappe.db.get_value("Folio", folio, "status") == "Closed":
