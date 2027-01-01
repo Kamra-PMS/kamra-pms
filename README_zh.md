@@ -191,41 +191,55 @@ cd apps/kamra/frontend && npm install && npm run dev   # 界面热重载在 :517
 
 ## 贡献者
 
-每一个被合并的 PR、每一个塑造了某项功能的 issue，都会在发布说明和这里署名。完整名单也在文档站点上：[贡献者](https://kamrapms.com/docs/contributors)。
+感谢每一位写过代码、翻译过界面、从前台报告过问题，或负责任地披露过安全问题的人。正因为有这些工作，Kamra 才成为更好用的酒店系统。同样的名单也在文档站点上：[贡献者](https://kamrapms.com/docs/contributors)。
 
-**代码**
+**国家包与本地化**
 
-- [@Kruthikagowda12](https://github.com/Kruthikagowda12)：AioSell 渠道管理器适配器及其修复（[#40](https://github.com/Kamra-PMS/kamra-pms/pull/40)、[#46](https://github.com/Kamra-PMS/kamra-pms/pull/46)、[#52](https://github.com/Kamra-PMS/kamra-pms/pull/52)），客房清洁凭证媒体与换房/升级（[#74](https://github.com/Kamra-PMS/kamra-pms/pull/74)），电话校验（[#69](https://github.com/Kamra-PMS/kamra-pms/pull/69)），季节范围限定（[#80](https://github.com/Kamra-PMS/kamra-pms/pull/80)），物业/预订流程相关工作（[#22](https://github.com/Kamra-PMS/kamra-pms/pull/22)），带周末/工作日护栏的按人数小团价（[#162](https://github.com/Kamra-PMS/kamra-pms/pull/162)），以及含团队价、押金和报价单的团队分房单预订（[#422](https://github.com/Kamra-PMS/kamra-pms/pull/422)）
-- [@Mohammed-Muneef](https://github.com/Mohammed-Muneef)：洗衣、厨房显示系统 v2、库存与配方、菜单导入、证件文书加固
-- [@faresalslahi-collab](https://github.com/faresalslahi-collab)：预订客人及房间汇总（[#83](https://github.com/Kamra-PMS/kamra-pms/pull/83)）
-- [@ShaikhAmerPasha](https://github.com/ShaikhAmerPasha)：已保存的预订在券过期或达到使用上限后仍保留该券（[#142](https://github.com/Kamra-PMS/kamra-pms/issues/142)、[#143](https://github.com/Kamra-PMS/kamra-pms/pull/143)），folio 入账拒绝零值、负值与未知税率（[#146](https://github.com/Kamra-PMS/kamra-pms/issues/146)、[#147](https://github.com/Kamra-PMS/kamra-pms/pull/147)），以及账单页面的"作废"按钮现在会要求填写原因（[#160](https://github.com/Kamra-PMS/kamra-pms/issues/160)、[#161](https://github.com/Kamra-PMS/kamra-pms/pull/161)）
-- [@ernestoruiz89](https://github.com/ernestoruiz89)：西班牙语本地化与菜单导航修复（fork [#320](https://github.com/Kamra-PMS/kamra-pms/pull/320)，经 [#324](https://github.com/Kamra-PMS/kamra-pms/pull/324) 合入，包含在 2.6.21 中），国际客人电话前缀（[#345](https://github.com/Kamra-PMS/kamra-pms/pull/345)、[#360](https://github.com/Kamra-PMS/kamra-pms/pull/360)），聊天助手使用物业所用货币（[#368](https://github.com/Kamra-PMS/kamra-pms/pull/368)，2.6.22），以及 MCP OAuth 发现修复（[#387](https://github.com/Kamra-PMS/kamra-pms/pull/387)，2.7.0）
-- [@SandroG1977](https://github.com/SandroG1977)：巴西国家包：ISS、BRL、CNPJ/CPF、NFS-e（[#378](https://github.com/Kamra-PMS/kamra-pms/pull/378)）；葡萄牙语（pt-BR）员工端界面（[#377](https://github.com/Kamra-PMS/kamra-pms/pull/377)，经 [#383](https://github.com/Kamra-PMS/kamra-pms/pull/383) 合入）；葡萄牙语审校与措辞术语表（[#410](https://github.com/Kamra-PMS/kamra-pms/pull/410)）；助手按准确入住人数与含税总额报价（[#432](https://github.com/Kamra-PMS/kamra-pms/pull/432)）；报价卡片上的房间计价字段与儿童信息（[#444](https://github.com/Kamra-PMS/kamra-pms/pull/444)）
-- [@pmwanje2](https://github.com/pmwanje2)：在 Kamra 标志旁显示酒店自己的名称与标志（[#431](https://github.com/Kamra-PMS/kamra-pms/pull/431)，经 [#436](https://github.com/Kamra-PMS/kamra-pms/pull/436) 合入）
-- [@diegolweb](https://github.com/diegolweb)：Channex 只发送有变化的日期（[#650](https://github.com/Kamra-PMS/kamra-pms/pull/650)，2.8.0）；国家包可提供汇率来源（[#644](https://github.com/Kamra-PMS/kamra-pms/pull/644)）；补齐西班牙语前台与服务端文案（[#651](https://github.com/Kamra-PMS/kamra-pms/pull/651)）
-- [@madhukarah](https://github.com/madhukarah)：前台不再关闭在住客人自己的账单（[#648](https://github.com/Kamra-PMS/kamra-pms/pull/648)，2.8.0）
-- [@kentrick22](https://github.com/kentrick22)：今日、预订和账单的印尼语（[#625](https://github.com/Kamra-PMS/kamra-pms/pull/625)，2.8.0）
-- [@baiyu0616a](https://github.com/baiyu0616a)：简体中文员工界面（[#618](https://github.com/Kamra-PMS/kamra-pms/pull/618)）及酒店用语修订（[#647](https://github.com/Kamra-PMS/kamra-pms/pull/647)，2.8.0）
-- [@ankitxxdevil](https://github.com/ankitxxdevil)：Frappe payments 依赖升到 v16（[#641](https://github.com/Kamra-PMS/kamra-pms/pull/641)，2.8.0）
+- [@ricardocasares](https://github.com/ricardocasares)：阿根廷国家包与 Mercado Pago 支付链接
+- [@SandroG1977](https://github.com/SandroG1977)：巴西国家包、葡萄牙语（pt-BR）员工界面与葡萄牙语措辞审校；节假日套餐、多房间预订，以及 MCP 房价与套餐工具
+- [@ernestoruiz89](https://github.com/ernestoruiz89)：西班牙语员工界面、尼加拉瓜国家包、国际客人电话前缀、助手使用物业货币，以及 MCP OAuth 发现修复
+- [@baiyu0616a](https://github.com/baiyu0616a)：简体中文员工界面与酒店用语修订
+- [@andreasnewuser](https://github.com/andreasnewuser)：完整的德语翻译，以及对德语字符串的母语审校
+- [@CymonMachera](https://github.com/CymonMachera)：斯瓦希里语员工界面
+- [@mfkaptan](https://github.com/mfkaptan)：土耳其语员工与客人界面，以及空房与免费需求的分开用词
+- [@RyusakiChan](https://github.com/RyusakiChan)：前台界面的泰语用词
+- [@caseylee-TC](https://github.com/caseylee-TC)：《[编写国家包](https://kamrapms.com/docs/write-a-country-pack)》教程
 
-**文档与指南**
+**前厅与酒店运营**
 
-- [@caseylee-TC](https://github.com/caseylee-TC)：《编写国家包》教程（[#362](https://github.com/Kamra-PMS/kamra-pms/pull/362)，修复 [#258](https://github.com/Kamra-PMS/kamra-pms/issues/258)）
+- [@kentrick22](https://github.com/kentrick22)：印尼语；餐厅收银、库存、预订、账务、客房清洁与登录相关的数十项已合并改动
+- [@Kruthikagowda12](https://github.com/Kruthikagowda12)：AioSell 渠道管理器、客房清洁、团队分房单、卡纳达语、财政事件登记，以及多项前台修复
+- [@pmwanje2](https://github.com/pmwanje2)：物业范围与库存修复、经理速报、客人姓名、以冲销行作废、撤销当日入住，以及酒店自己的名称与标志
+- [@madhukarah](https://github.com/madhukarah)：营业点账单按含税入账、停用房不计入可售、在住客人自己的账单保持打开，以及提前到店改到当天
+- [@ShaikhAmerPasha](https://github.com/ShaikhAmerPasha)：已保存预订保留优惠券、入账校验、作废需填写原因、预订时分配房间、退房时多种付款方式、预订时间，以及刷卡记录卡组织
+- [@Mohammed-Muneef](https://github.com/Mohammed-Muneef)：洗衣、厨房显示、库存与配方、菜单导入，以及证件校验
+- [@muneef-m](https://github.com/muneef-m)：洗衣取衣，以及厨房出单时扣减的库存配方
+- [@faresalslahi-collab](https://github.com/faresalslahi-collab)：预订客人及房间汇总
+- [@monlex13](https://github.com/monlex13)：非 UTC 时区下可用日期仍落在正确的一天
+- [@michakfromparis](https://github.com/michakfromparis)：只写了房间号的住宿计入该房间自己的可售单元
+- [@msranjana](https://github.com/msranjana)：带手动、建议与自动驾驶模式的内置引擎，以及时间轴、预订窗口和团队业绩的新截图
+- [@vyuhahq](https://github.com/vyuhahq)：取消风险、超订水平与团队提货建议，以及 Frappe 17 上的邮箱设置
 
-**通过 issue 塑造了产品的酒店与用户**
+**财务、账务与报表**
 
-- [@lhertig](https://github.com/lhertig)：以物业货币进行 folio 收款（[#341](https://github.com/Kamra-PMS/kamra-pms/issues/341)）、混合成人与儿童预订的 `max_total_occupants`（[#342](https://github.com/Kamra-PMS/kamra-pms/issues/342)）、到店前预付退款释放押金并减少 `advance_paid`（[#343](https://github.com/Kamra-PMS/kamra-pms/issues/343)），以及并发预订时的 `tabSeries` 死锁重试（[#344](https://github.com/Kamra-PMS/kamra-pms/issues/344)）
-- [@faresalslahi-collab](https://github.com/faresalslahi-collab)（Sarawat Park Hotel & Resort）：单屏散客入住（[#97](https://github.com/Kamra-PMS/kamra-pms/issues/97)），由此催生了沙特阿拉伯包和 ZATCA、阿拉伯世界区号（[#98](https://github.com/Kamra-PMS/kamra-pms/issues/98)），以及 Kamra 的厨房台账与共享站点上 ERPNext 库存冲突的问题（[#131](https://github.com/Kamra-PMS/kamra-pms/issues/131)）
-- [@atomic-glitch](https://github.com/atomic-glitch)：客房清洁房态板与角色校验（[#99](https://github.com/Kamra-PMS/kamra-pms/issues/99)）、从预订和 GRC 换房（[#113](https://github.com/Kamra-PMS/kamra-pms/issues/113)），以及到店前押金（[#114](https://github.com/Kamra-PMS/kamra-pms/issues/114)）
-- [@ali-qa-sudo](https://github.com/ali-qa-sudo)：按角色显示的"散客入住 / 新增预订"按钮（[#120](https://github.com/Kamra-PMS/kamra-pms/issues/120)）
-- [@omar99elnemr](https://github.com/omar99elnemr)：账单未结清前拒绝退房（[#132](https://github.com/Kamra-PMS/kamra-pms/issues/132)）
-- [@Syzygy2048](https://github.com/Syzygy2048)：助手中使用当前的 OpenAI 模型（[#23](https://github.com/Kamra-PMS/kamra-pms/issues/23)）
-- [@andreasnewuser](https://github.com/andreasnewuser)：德国国家包，住宿 7% MwSt（[#623](https://github.com/Kamra-PMS/kamra-pms/issues/623)，2.8.0）
+- [@neerajkalwani](https://github.com/neerajkalwani)：酒店电话、客房挂账与散客的康乐税，以及按货币自身小数位计算的附加费
+- [@davidcelekli](https://github.com/davidcelekli)：跳过争议账单与冲销收款的应收催收顺序，以及酒店首笔销售之前的预测间夜
+- [@leishen8806](https://github.com/leishen8806)：整单位货币的税费舍入用例与测试
+- [@skavenger06-hash](https://github.com/skavenger06-hash)：团队押金与直接结算的付款参考号
+- [@Shivani193](https://github.com/Shivani193)：经理速报趋势表的可排序列
 
-**安全**
+**集成、AI 与平台**
 
-- **[@archnexus707](https://github.com/archnexus707)**：发现并负责任地披露了跨物业越权访问（[GHSA-6cr2](https://github.com/Kamra-PMS/kamra-pms/security/advisories/GHSA-6cr2-jm8f-6jrx)），已在 2.6.5 修复
-- [@kta1kri](https://github.com/kta1kri)：未鉴权 webhook（[GHSA-5hcx](https://github.com/Kamra-PMS/kamra-pms/security/advisories/GHSA-5hcx-h257-qr5j)），以及 GHSA-6cr2 的独立报告，均已在 2.6.5 修复
+- [@diegolweb](https://github.com/diegolweb)：Channex 只发送有变化的日期、国家包可提供汇率、补齐西班牙语前台文案、日用房时间，以及电话或邮箱被拒绝时仍保留 OTA 订单
+- [@Himanshu72](https://github.com/Himanshu72)：AioSell webhook 校验、多房间税费、佣金与到店付款
+- [@ankit-sharmx](https://github.com/ankit-sharmx)：Frappe payments 依赖升到 v16
+- [@jperla](https://github.com/jperla)：AI 提供商预设中的 TrustedRouter
+
+**报告、审校与安全**
+
+也感谢 [@lhertig](https://github.com/lhertig)、[@atomic-glitch](https://github.com/atomic-glitch)、[@ali-qa-sudo](https://github.com/ali-qa-sudo)、[@omar99elnemr](https://github.com/omar99elnemr)、[@Syzygy2048](https://github.com/Syzygy2048)、[@GashawKB](https://github.com/GashawKB)、[@augustinussent](https://github.com/augustinussent)、[@superd0g](https://github.com/superd0g) 和 [@yuzzihe](https://github.com/yuzzihe)，他们的报告促成了修复；并感谢 [@archnexus707](https://github.com/archnexus707) 与 [@kta1kri](https://github.com/kta1kri) 负责任地报告安全问题。
+
+想帮忙？请阅读 [CONTRIBUTING.md](CONTRIBUTING.md)，提交 pull request，或到 [Discussions](https://github.com/Kamra-PMS/kamra-pms/discussions) 打个招呼。
 
 ---
 
