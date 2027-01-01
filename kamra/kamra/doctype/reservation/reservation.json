@@ -41,6 +41,7 @@
   "room",
   "sellable_unit",
   "meal_plan",
+  "meal_guests",
   "rate_plan",
   "column_break_b",
   "check_in_date",
@@ -541,6 +542,14 @@
    "fieldtype": "Link",
    "label": "Meal Plan",
    "options": "Meal Plan"
+  },
+  {
+   "depends_on": "meal_plan",
+   "description": "How many of the guests the meal plan is for. 0 = everyone.",
+   "fieldname": "meal_guests",
+   "fieldtype": "Int",
+   "label": "Guests With Meals",
+   "non_negative": 1
   },
   {
    "fieldname": "rate_plan",
@@ -1107,7 +1116,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-31 12:00:00.000000",
+ "modified": "2027-01-01 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Reservation",

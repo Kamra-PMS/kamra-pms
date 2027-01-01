@@ -539,6 +539,11 @@ export interface GuestCount {
   max_total: number
   /** the extra bed starts ticked (Settings > Front Desk) */
   ticked?: 0 | 1
+  /** how many of them the meal plan is for (0: room only) */
+  meals?: number
+  meal_plan?: string | null
+  /** the plans a guest pays for */
+  meal_plans?: { name: string; code: string; label: string; price_per_adult: number; price_per_child?: number }[]
 }
 
 export interface BookingOptions {
@@ -558,6 +563,7 @@ export interface BookingOptions {
     code: string
     label: string
     price_per_adult: number
+    price_per_child?: number
     is_default: 0 | 1
   }[]
   rate_plans: {
@@ -737,6 +743,8 @@ export interface QuoteParams {
   adults: number
   children: number
   meal_plan?: string
+  /** how many of them the meal plan is for; blank: everyone */
+  meal_guests?: number
   /** blank: the company's negotiated plan applies (server-side) */
   rate_plan?: string
   /** the Corporate Account the stay is for - prices on its negotiated plan */
@@ -2119,6 +2127,8 @@ export interface ReservationDetail {
   meal_plan: string | null
   /** The meal plan's label - meal_plan is its internal ID. */
   meal_plan_name?: string | null
+  /** how many guests the meal plan is for; 0: everyone */
+  meal_guests?: number
   rate_plan: string | null
   special_requests: string | null
   eta: string | null

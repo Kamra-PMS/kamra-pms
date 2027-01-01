@@ -462,6 +462,7 @@ class Reservation(Document):
 		self.validate_status_transition()
 		self.validate_blacklist()
 		self.validate_occupancy()
+		self.settle_meal_guests()
 		self.validate_room_belongs_to_type()
 		self.validate_no_overlap()
 		self.validate_itinerary_leg()
@@ -759,6 +760,17 @@ class Reservation(Document):
 		return min(self.billable_children(), sum(
 			1 for o in self.occupants if o.age and free < int(o.age) <= age))
 
+	def settle_meal_guests(self):
+		"""`meal_guests` is only kept when fewer guests eat than stay: 0 means
+		everyone, so a guest added later eats too."""
+		if not self.meal_plan or not 0 < cint(self.get("meal_guests")) < cint(self.adults) + cint(self.children):
+			self.meal_guests = 0
+
+	def meal_party(self) -> tuple[int, int]:
+		"""(adults, children) the meal plan is charged for."""
+		from kamra.pricing import meal_party
+		return meal_party(self.adults or 1, self.children, self.get("meal_guests"))
+
 	def quote_inputs(self) -> dict:
 		"""What the pricing engine needs to price this stay as it stands."""
 		voucher_code = None
@@ -788,6 +800,8 @@ class Reservation(Document):
 		# same rule: only when set, so existing rate-lock keys stay put
 		if flt(self.get("agreed_rate")) > 0:
 			inputs["agreed_rate"] = flt(self.get("agreed_rate"))
+		if self.meal_plan and cint(self.get("meal_guests")) > 0:
+			inputs["meal_guests"] = cint(self.get("meal_guests"))
 		if cint(self.get("levy_exempt")):
 			inputs["levy_exempt"] = True
 		# same rule: only when a child is exempt by age
@@ -1021,7 +1035,7 @@ class Reservation(Document):
 				["price_per_adult", "price_per_child", "tax_split"], as_dict=True) or {}
 			split = meal_split(self.property, mp)
 			meal = round(float(meal_night_net(
-				self.property, mp, self.adults or 1, self.children)), 6)
+				self.property, mp, *self.meal_party())), 6)
 		return [{"stay_date": d,
 		         "rate": round(_nightly_room_rate(self, d), digits),
 		         "gst_rate": _nightly_gst(self, d), "meal_amount": meal,
@@ -1286,7 +1300,7 @@ class Reservation(Document):
 			from kamra.tax_split import meal_split
 			split = meal_split(self.property, mp)
 			meal = round(float(meal_night_net(
-				self.property, mp, self.adults or 1, self.children,
+				self.property, mp, *self.meal_party(),
 				extra_reading(self.property, q.get("levy_on_extras")))), 6)
 		# a price shown with tax / the levy inside it is split by division; the
 		# pieces only add back up to the shown price at 6 decimals
@@ -1316,7 +1330,7 @@ class Reservation(Document):
 		the dates and meals. Pets and the levy exemption have their own lines,
 		so changing them leaves the room price alone."""
 		inputs = self.quote_inputs()
-		for k in ("check_in_date", "check_out_date", "meal_plan", "night_prices",
+		for k in ("check_in_date", "check_out_date", "meal_plan", "meal_guests", "night_prices",
 		          "pets", "levy_exempt", "levy_free_children", "extra_on_top"):
 			inputs.pop(k, None)
 		return self.rate_lock_key_for(inputs)

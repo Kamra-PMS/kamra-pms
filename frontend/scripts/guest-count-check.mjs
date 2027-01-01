@@ -11,7 +11,7 @@ const code = ts.transpileModule(fs.readFileSync(filename, "utf8"), {
 }).outputText
 const mod = {}
 new Function("exports", code)(mod)
-const { typedCount } = mod
+const { typedCount, mealsToSend } = mod
 
 assert.equal(typedCount("", 1, 3), null, "an emptied box waits for the next digit")
 assert.equal(typedCount("  ", 1, 3), null, "spaces count as empty")
@@ -22,4 +22,7 @@ assert.equal(typedCount("0", 0, 1), 0, "children may be none")
 assert.equal(typedCount("9", 1, 0), 9, "no cap set: any count")
 assert.equal(typedCount("2.7", 1, 0), 2, "whole guests only")
 assert.equal(typedCount("-", 0, 2), null, "a half-typed sign waits")
+assert.deepEqual(mealsToSend(2, "CP", "CP"), { meals: 2 }, "2 guests become 3 and still 2 eat: the 2 is sent")
+assert.deepEqual(mealsToSend(1, "CP", "EP"), { meals: 1, meal_plan: "CP" }, "a first breakfast names its plan")
+assert.deepEqual(mealsToSend(0, "CP", "EP"), { meals: 0 }, "nobody eats: no plan to name")
 console.log("guest-count: ok")

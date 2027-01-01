@@ -78,6 +78,13 @@ Open **Company, add-ons & arrival details** in the booking window for:
 
 ![The booking window with Company, add-ons and arrival details open: company and travel agent, add-on chips with Airport Transfer selected, the booker option, special requests and arrival ticks](/img/reservations/booking-more.png)
 
+With a meal plan that has a price, a count beside **Meal plan** says how many
+of the guests it is for: **Breakfasts** for a breakfast plan, **Guests with
+meals** for the others. It starts at everyone in the room. Three guests and two
+breakfasts are charged as two. On a saved booking, change it under **Change
+guests**; 0 takes the meal plan off. Nights already on the bill stay as they
+are.
+
 If the party is bigger than the room type sleeps, the window says so and
 offers **Split into 2 rooms**. Where the room type allows extra beds, you
 can instead keep everyone in one room at a price you agree, with a note of
@@ -87,7 +94,7 @@ who agreed it.
 
 1. In **New booking**, fill in the first room as usual.
 2. Click **Add another room**. Each extra room has its own room type,
-   adults and meal plan.
+   adults, meal plan and number of guests with meals.
 3. The quote lists every room and shows **Total · all rooms**.
 4. Click **Confirm booking**.
 

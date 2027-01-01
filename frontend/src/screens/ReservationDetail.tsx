@@ -635,7 +635,7 @@ export default function ReservationDetail({
           <dl className="grid grid-cols-2 gap-3">
             <Field label={translate("Room type")} value={d.room_type_name ?? d.room_type} />
             <Field label={translate("Room")} value={d.room_number ?? d.room ?? "Unassigned"} />
-            {d.meal_plan && <Field label={translate("Meal plan")} value={d.meal_plan_name || d.meal_plan} />}
+            {d.meal_plan && <Field label={translate("Meal plan")} value={(d.meal_plan_name || d.meal_plan) + (d.meal_guests ? ` · ${translate("{n} of {m} guests", { n: String(d.meal_guests), m: String(d.adults + d.children) })}` : "")} />}
             {d.rate_plan && <Field label={translate("Rate plan")} value={d.rate_plan} />}
           </dl>
           {!d.room && d.status === "Confirmed" && (

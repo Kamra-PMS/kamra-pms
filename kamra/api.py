@@ -6449,6 +6449,7 @@ def reservation_detail(reservation: str):
 			"Meal Plan", res.meal_plan, "label") or res.meal_plan)
 			if res.meal_plan else None,
 		"meal_plan": res.meal_plan,
+		"meal_guests": cint(res.get("meal_guests")),
 		"guest_count": guest_state(res),
 		"rate_plan": res.rate_plan,
 		"special_requests": res.special_requests,
@@ -6828,7 +6829,7 @@ def walk_in(property: str, room_type: str, room: str, check_out_date: str,
             over_capacity_charge: float = 0,
             pets: int = 0,
             levy_exempt: int = 0,
-            extra_beds: int = 0):
+            extra_beds: int = 0, meal_guests: int = 0):
 	"""Walk-in in one step: book, register the ID, check into the chosen
 	room and take the money - the counter flow that used to be four screens.
 
@@ -6851,7 +6852,8 @@ def walk_in(property: str, room_type: str, room: str, check_out_date: str,
 	books nights at the desk's own prices, as in create_booking, and so do
 	the extra guests by arrangement (over_capacity_*), pets and an exempt
 	stay (levy_exempt): the stay saved is the one the desk was quoted.
-	extra_beds asks housekeeping for that many beds (kamra.extra_bed)."""
+	extra_beds asks housekeeping for that many beds (kamra.extra_bed);
+	meal_guests is how many of the party the meal plan is for (0: everyone)."""
 	from kamra.crs import assert_property_access
 	from kamra.localization import pack_for, payment_modes, validate_id_type
 	assert_property_access(property)
@@ -6903,7 +6905,7 @@ def walk_in(property: str, room_type: str, room: str, check_out_date: str,
 		over_capacity_guests=over_capacity_guests,
 		over_capacity_charge=over_capacity_charge, pets=pets,
 		levy_exempt=levy_exempt,
-		stay_details={"extra_beds": cint(extra_beds)} if cint(extra_beds) > 0 else None)
+		stay_details={"extra_beds": max(0, cint(extra_beds)), "meal_guests": max(0, cint(meal_guests))})
 	reservation = booked["reservation"]
 	folio_filter = {"reservation": reservation, "folio_type": "Guest"}
 
@@ -9843,7 +9845,7 @@ def booking_options(property: str):
 		),
 		"meal_plans": frappe.get_all(
 			"Meal Plan", filters={"property": property, "disabled": 0},
-			fields=["name", "code", "label", "price_per_adult", "is_default"],
+			fields=["name", "code", "label", "price_per_adult", "price_per_child", "is_default"],
 			order_by="price_per_adult asc",
 		),
 		"rate_plans": frappe.get_all(
@@ -9945,8 +9947,9 @@ def get_quote(property: str, room_type: str, check_in_date: str,
               check_out_time: str | None = None,
               night_prices=None, levy_exempt: int = 0,
               agreed_rate: float | None = None,
-              override_package: int | bool = 0):
-	"""Price a stay. With a company and no rate plan, the company's
+              override_package: int | bool = 0, meal_guests: int = 0):
+	"""Price a stay. `meal_guests`: how many of the party the meal plan is for
+	(0: everyone). With a company and no rate plan, the company's
 	negotiated plan applies - the same plan create_booking stores.
 	check_in_time / check_out_time price an hourly or block day-use plan.
 
@@ -9997,7 +10000,8 @@ def get_quote(property: str, room_type: str, check_in_date: str,
 	          night_prices=[{"date": d, "price": str(p)} for d, p in typed.items()],
 	          levy_exempt=bool(int(levy_exempt or 0)),
 	          agreed_rate=agreed_val if (agreed_val and agreed_val > 0) else None,
-	          override_package=override_pkg_flag, extra_on_top=bool(get_setting(property, "extra_guests_on_top")))
+	          override_package=override_pkg_flag, extra_on_top=bool(get_setting(property, "extra_guests_on_top")),
+	          meal_guests=cint(meal_guests))
 	if isinstance(q, dict):
 		q["cancellation"] = cancellation_outlook(
 			property, room_type, check_in_date, check_out_date)
@@ -10773,7 +10777,7 @@ def create_booking(property: str, room_type: str, check_in_date: str,
 	_STAY_KEYS = {
 		"arrival_mode", "arrival_ref", "arrival_datetime", "pickup_required",
 		"pickup_note", "departure_mode", "departure_ref", "departure_datetime",
-		"drop_required", "drop_note", "purpose", "extra_beds", "infants",
+		"drop_required", "drop_note", "purpose", "extra_beds", "infants", "meal_guests",
 		"valet_parking", "early_checkin", "late_checkout",
 		"needs_accessible", "needs_connecting",
 	}
@@ -11031,7 +11035,8 @@ def create_group_booking(property: str, group_name: str, check_in_date: str,
 	every room.
 	`rooms` = [{"room_type": <name>, "count": 2, "room": <optional>,
 	"guest_name": <optional>, "night_prices": <optional>, "extra_beds":
-	<optional, beds each room needs>}, ...] (JSON string ok). A row's `night_prices` ([{date, price}], as in create_booking) price
+	<optional, beds each room needs>, "meal_guests": <optional, how many of the
+	room's guests the meal plan is for>}, ...] (JSON string ok). A row's `night_prices` ([{date, price}], as in create_booking) price
 	that row's rooms night by night; every row keeps its own.
 
 	`master_index` picks the main room (the index of the room as expanded
@@ -11068,7 +11073,8 @@ def create_group_booking(property: str, group_name: str, check_in_date: str,
 			adults=int(spec.get("adults", 2)),
 			children=int(spec.get("children", 0)),
 			meal_plan=spec.get("meal_plan") or meal_plan, rate_plan=rate_plan,
-			company=company).get("amount_after_tax") or 0) for spec in lines]
+			company=company, meal_guests=cint(spec.get("meal_guests")),
+			).get("amount_after_tax") or 0) for spec in lines]
 		if not sum(weights):
 			weights = [1.0] * len(lines)
 		for i, w in enumerate(weights):
@@ -11128,8 +11134,8 @@ def create_group_booking(property: str, group_name: str, check_in_date: str,
 				ota_total=share,
 				ota_commission_pct=ota_commission_pct,
 				night_prices=spec.get("night_prices"),
-				stay_details={**details, "extra_beds": cint(spec["extra_beds"])}
-				if cint(spec.get("extra_beds")) > 0 else stay_details,
+				stay_details={**details, **{k: cint(spec[k]) for k in ("extra_beds", "meal_guests")
+				                            if cint(spec.get(k)) > 0}},
 			)
 			created.append(res["reservation"])
 			if main is None and i >= int(master_index or 0):

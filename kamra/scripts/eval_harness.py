@@ -13627,6 +13627,32 @@ def t_extra_guest_on_top_and_bed():
 	settings.clear_cache(P)
 
 
+@check("a stay of three can have two breakfasts: the quote, the booking and the bill count two")
+def t_guests_with_meals():
+	from kamra.api import create_booking, get_quote
+	from kamra.extra_bed import guests_preview, set_guests
+	from kamra.folio import post_room_night
+	ci, co = "2033-11-25", "2033-11-26"
+	plan = frappe.db.get_value("Meal Plan", {
+		"property": P, "disabled": 0, "price_per_adult": (">", 0)}) or frappe.get_doc({
+		"doctype": "Meal Plan", "property": P, "code": "CP", "label": "Eval Breakfast",
+		"price_per_adult": 300}).insert(ignore_permissions=True).name
+
+	def ask(n):
+		return get_quote(P, RT, ci, co, 3, 0, meal_plan=plan, meal_guests=n)
+	assert abs(ask(2)["meal_total"] * 3 - ask(0)["meal_total"] * 2) < 0.01, (ask(2), ask(0))
+	name = create_booking(P, RT, ci, co, "Eval Two Breakfasts", adults=3, phone="+91 70000 00639",
+	                      meal_plan=plan, stay_details={"meal_guests": 2})["reservation"]
+	booked = float(frappe.db.get_value("Reservation", name, "amount_after_tax"))
+	assert abs(booked - ask(2)["amount_after_tax"]) < 0.01, (booked, ask(2)["amount_after_tax"])
+	seen = guests_preview(name, 3, 0, 1)
+	set_guests(name, 3, 0, 0, seen["new_amount"], 1)
+	assert abs(seen["new_amount"] - ask(1)["amount_after_tax"]) < 0.01, (seen, ask(1)["amount_after_tax"])
+	post_room_night(frappe.get_doc("Reservation", name), ci)
+	line = frappe.db.get_value("Folio Charge", {"reservation": name, "charge_type": "Meal Plan"}, "amount")
+	assert abs(float(line) - ask(1)["meal_total"]) < 0.01, (line, ask(1)["meal_total"])
+
+
 @check("the desk re-prices a night of a saved stay; the other nights keep the rate they were booked at")
 def t_night_prices_saved_stay():
 	from kamra.api import (
@@ -15749,7 +15775,7 @@ def execute():
 		           t_mcp_transfer, t_no_show_credit, t_desk_fee_options, t_pos_till_with_tax,
 		           t_pos_outlet_bank_transfer_qris,
 		           t_capacity_rooms_out_of_sale, t_night_prices_book, t_night_prices_total,
-		           t_night_prices_saved_stay, t_extra_guest_on_top_and_bed, t_change_booking_guest, t_update_guest_name,
+		           t_night_prices_saved_stay, t_extra_guest_on_top_and_bed, t_guests_with_meals, t_change_booking_guest, t_update_guest_name,
 		           t_change_booking_source,
 		           t_blacklisted_number_books_typed_name,
 		           t_change_guest_online_companions,
