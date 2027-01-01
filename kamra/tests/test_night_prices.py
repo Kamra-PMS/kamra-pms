@@ -59,11 +59,11 @@ class TestNightPrices(unittest.TestCase):
 				[{"date": "2030-02-01", "price": MAX_NIGHT_PRICE + 1}],
 				"2030-02-01", "2030-02-02")
 
-	def test_day_use_refused(self):
+	def test_day_use_takes_one_price_for_its_date(self):
+		one = [{"date": "2030-02-01", "price": 100}]
+		self.assertEqual(normalize_night_prices(one, "2030-02-01", "2030-02-01"), {"2030-02-01": 100})
 		with self.assertRaises(frappe.ValidationError):
-			normalize_night_prices(
-				[{"date": "2030-02-01", "price": 100}],
-				"2030-02-01", "2030-02-01")
+			normalize_night_prices([{"date": "2030-02-02", "price": 100}], "2030-02-01", "2030-02-01")
 
 	def test_extra_keys_refused(self):
 		with self.assertRaises(frappe.ValidationError):

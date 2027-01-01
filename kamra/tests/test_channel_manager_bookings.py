@@ -71,6 +71,44 @@ class ChannelManagerBookingTestCase(IntegrationTestCase):
 		self.assertEqual(cm._sellable_by_night(self.property, self.room_type, nowdate(), add_days(nowdate(), 1)), [0])
 		self.assertEqual(frappe.db.get_value("Reservation", original.name, "status"), "Confirmed")
 
+	def bell(self):
+		return frappe.get_all("Kamra Notification", {"property": self.property}, ["subject", "route"])
+
+	def test_the_bell_says_an_overbooking_needs_action(self):
+		self.sold_out()
+		frappe.db.delete("Kamra Notification", {"property": self.property})
+		self.deliver(self.payload())
+		[line] = self.bell()
+		self.assertIn("Booking.com booking needs action - OTA", line.subject)
+		self.assertIn("no room free", line.subject)
+		self.assertEqual(line.route, f"/reservations?open={self.received().name}")
+
+	def test_the_bell_says_a_change_no_longer_fits(self):
+		self.deliver(self.payload())
+		frappe.db.delete("Kamra Notification", {"property": self.property})
+		self.deliver({**self.payload(currency="USD"), "action": "modify"})
+		[line] = self.bell()
+		self.assertIn("needs action", line.subject)
+		self.assertIn("wrong currency", line.subject)
+
+	def test_the_bell_says_once_that_an_unmapped_room_was_not_saved(self):
+		payload = self.payload()
+		payload["rooms"][0]["roomCode"] = "villa"
+		self.deliver(payload)
+		self.deliver(payload)
+		self.assertFalse(frappe.db.exists("Reservation", {"property": self.property}))
+		[line] = self.bell()
+		self.assertIn("booking NOT saved - OTA", line.subject)
+		self.assertIn(self.ref, line.subject)
+		self.assertEqual(line.route, "/ota-mappings")
+
+	def test_the_bell_says_a_booking_that_failed_was_not_saved(self):
+		with patch.object(cm, "_apply_event", side_effect=ValueError("broken")):
+			self.deliver(self.payload())
+		[line] = self.bell()
+		self.assertIn("NOT saved", line.subject)
+		self.assertIn(self.ref, line.subject)
+
 	def test_multi_room_refusal_keeps_all_lines_requested(self):
 		self.deliver(self.payload(rooms=2))
 		self.assertEqual(self.received().status, "Requested")

@@ -460,14 +460,16 @@ export default function SettingsHub() {
             focusKey={focus}
             taxIdLabel={loc.tax_id_label}
             onDirtyChange={setDirty}
-            onSaved={(values) =>
+            onSaved={(values) => {
               setSchema((s) =>
                 s && {
                   ...s,
                   modules: s.modules.map((m) => (m.id === mod.id ? { ...m, values } : m)),
                 },
               )
-            }
+              // Simple or Advanced: the menu follows at once
+              if (values.hotel_mode !== mod.values.hotel_mode) window.dispatchEvent(new Event("kamra:modules-changed"))
+            }}
           >
             {mod.id === "front-desk" && <CheckInStepsCard property={property} />}
             {mod.id === "front-desk" && (

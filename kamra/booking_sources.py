@@ -40,7 +40,8 @@ def booked(row) -> bool:
 
 
 def rows() -> list[dict]:
-	return frappe.get_all("Booking Source", fields=["source_name", "source_type", "commission_pct", "ar_account", "disabled"],
+	return frappe.get_all("Booking Source", fields=["source_name", "source_type", "commission_pct", "ar_account", "disabled",
+	                                                "payment_request", "payment_request_pct"],
 	                      order_by="source_name asc")
 
 

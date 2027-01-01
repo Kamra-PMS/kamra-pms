@@ -72,8 +72,35 @@ def _room(doc) -> str:
 _NOT_BOOKED = {"Waitlist", "Inquiry", "Quoted"}
 
 
+def _ota_needs_action(doc) -> None:
+	"""An OTA sale kept as Requested holds no room (kamra.channel_manager,
+	kamra.ical): the guest thinks they are booked, so the desk must act."""
+	why = ("wrong currency, check the price" if "currency mismatch" in (doc.get("special_requests") or "")
+	       else "no room free, give a room or call the guest")
+	record(doc.property, "front-desk",
+	       f"{doc.get('channel') or 'OTA'} booking needs action - {doc.guest_name}, "
+	       f"{doc.check_in_date} to {doc.check_out_date}: {why}",
+	       doctype=doc.doctype, name=doc.name, route=f"/reservations?open={doc.name}")
+
+
+def ota_not_saved(property: str, e: dict, why: str, route: str = "/channel-manager") -> None:
+	"""An OTA's booking, change or cancel that never reached Kamra. Said once:
+	a provider that is read every five minutes would repeat it."""
+	what = {"modify": "change", "cancel": "cancellation"}.get(e.get("event"), "booking")
+	who = ", ".join(str(s) for s in (
+		e.get("guest_name"),
+		f"{e['check_in']} to {e['check_out']}" if e.get("check_in") and e.get("check_out") else None,
+		f"ref {e.get('booking_id') or e.get('ota_ref')}") if s)
+	subject = f"{e.get('channel') or 'OTA'} {what} NOT saved - {who}: {why}"[:240]
+	if not frappe.db.exists("Kamra Notification", {"property": property, "subject": subject}):
+		record(property, "front-desk", subject, route=route)
+
+
 def on_reservation_insert(doc, method=None):
 	if doc.status in _NOT_BOOKED:
+		return
+	if doc.status == "Requested" and doc.get("source") == "OTA":
+		_ota_needs_action(doc)
 		return
 	record(doc.property, "front-desk",
 	       f"New booking - {doc.guest_name}, {doc.check_in_date} to {doc.check_out_date}",
@@ -85,7 +112,9 @@ def on_reservation_update(doc, method=None):
 	if not before or before.status == doc.status:
 		return
 	route = f"/reservations?open={doc.name}"
-	if doc.status == "Cancelled":
+	if doc.status == "Requested" and doc.get("source") == "OTA":
+		_ota_needs_action(doc)
+	elif doc.status == "Cancelled":
 		record(doc.property, "front-desk", f"Booking cancelled - {doc.guest_name}",
 		       doctype=doc.doctype, name=doc.name, route=route)
 	elif doc.status == "Checked In":

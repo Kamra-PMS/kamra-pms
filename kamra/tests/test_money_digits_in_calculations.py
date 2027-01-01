@@ -308,14 +308,20 @@ class CalcDigitsBase:
 
 	# the go-live files -----------------------------------------------------------------
 
+	@property
+	def cell(self):
+		"""12.345 as a file has it: without three decimals in the currency a
+		lone 12.345 is twelve thousand (migrate.file_amounts)."""
+		return "12.345" if self.calc == 3 else "12.3450"
+
 	def test_the_go_live_files_keep_the_decimals(self):
 		frappe.db.set_value("Reservation", {"property": PROP}, "status", "Cancelled")
 		res = make_reservation(PROP, self.rt, d(-1), d(1), status="Checked In",
 		                       room=self.rooms[0])
 		opening = (
 			"Type,Room,Company,Invoice No,Invoice Date,Amount\n"
-			f"In-house,101,,,,12.345\n"
-			f"City ledger,,{COMPANY},UT-OLD-1,{d(-20)},12.345\n")
+			f"In-house,101,,,,{self.cell}\n"
+			f"City ledger,,{COMPANY},UT-OLD-1,{d(-20)},{self.cell}\n")
 		want = self.r(12.345)
 		pre = golive.preview_opening(PROP, opening)
 		self.assertEqual({c["category"]: c["total"] for c in pre["categories"]},
@@ -340,7 +346,7 @@ class CalcDigitsBase:
 		self.assertEqual(cats["ar"]["file_total"], want)
 
 	def test_a_credit_limit_in_the_companies_file_keeps_the_decimals(self):
-		csv = f"Company Name,Credit Limit\n{COMPANY},\"12.345\"\n"
+		csv = f"Company Name,Credit Limit\n{COMPANY},\"{self.cell}\"\n"
 		want = self.r(12.345)
 		self.assertEqual(golive.preview_companies(PROP, csv)["sample"][0]["credit_limit"], want)
 		golive.run_companies(PROP, csv)

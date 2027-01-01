@@ -103,8 +103,17 @@ interface Grc {
     gender?: string | null
     date_of_birth?: string | null
     address: string
+    visa_type?: string | null
+    visa_number?: string | null
   }
   occupants: Occupant[]
+  /** the country's report on foreign guests (India: Form III), or null */
+  foreign_report?: {
+    title: string
+    missing: string[]
+    fields: { key: string; label: string }[]
+    answers: Record<string, string>
+  } | null
 }
 
 const inr = (n: number) =>
@@ -604,6 +613,11 @@ export default function RegistrationCard() {
           label: rd.signed ? t("Signed online") : t("Signature"),
           hint: rd.signed ? undefined : t("sign the printed card"),
         },
+        ...(d.foreign_report ? [{
+          ok: !d.foreign_report.missing.length,
+          label: t(d.foreign_report.title),
+          hint: d.foreign_report.missing.map((m) => t(m)).join(", "),
+        }] : []),
       ]
     : []
 
@@ -654,6 +668,14 @@ export default function RegistrationCard() {
               className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
             >
               <Receipt className="size-4" aria-hidden /> {t("Open bill")}
+            </Link>
+          )}
+          {d.foreign_report && (
+            <Link
+              to={`/foreign-guest-form/${encodeURIComponent(r.name)}`}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
+            >
+              <Printer className="size-4" aria-hidden /> {t(d.foreign_report.title)}
             </Link>
           )}
           <Button onClick={() => window.print()}>
@@ -721,9 +743,15 @@ export default function RegistrationCard() {
                 label={t("ID")}
                 value={d.guest.id_type ? `${t(d.guest.id_type)} · ${d.guest.id_number ?? ""}` : null}
               />
+              {d.guest.visa_type && (
+                <Row label={t("Visa type")} value={`${t(d.guest.visa_type)} · ${d.guest.visa_number ?? ""}`} />
+              )}
               {d.guest.gender && <Row label={t("Gender")} value={t(d.guest.gender)} />}
               {d.guest.date_of_birth && <Row label={t("Date of birth")} value={d.guest.date_of_birth} />}
               <Row label={t("Address")} value={d.guest.address} />
+              {d.foreign_report?.fields.filter((f) => d.foreign_report?.answers[f.key]).map((f) => (
+                <Row key={f.key} label={t(f.label)} value={t(d.foreign_report!.answers[f.key])} />
+              ))}
               {r.company && <Row label={t("Company")} value={r.company} />}
               {r.booked_by_name && <Row label={t("Booked by")} value={r.booked_by_name} />}
             </section>

@@ -265,6 +265,32 @@ class TestSavedBooking(ExtraBedCase):
 			post_room_night(self.fresh(res), n)
 		return res
 
+	def meal_plan(self, adult=100, child=40):
+		name = frappe.db.get_value("Meal Plan", {"property": PROP_A, "code": "CP"})
+		if name:
+			frappe.db.set_value("Meal Plan", name, {
+				"price_per_adult": adult, "price_per_child": child})
+			return name
+		return frappe.get_doc({
+			"doctype": "Meal Plan", "property": PROP_A, "code": "CP",
+			"label": "Breakfast", "price_per_adult": adult,
+			"price_per_child": child}).insert(ignore_permissions=True).name
+
+	def meal_nights(self, res):
+		rows = frappe.get_all("Folio Charge", filters={"reservation": res.name},
+		                      fields=["amount", "charge_type", "posting_date"])
+		return {str(r.posting_date): flt(r.amount) for r in rows
+		        if r.charge_type == "Meal Plan"}
+
+	def locked_meals(self, res):
+		return [flt(r.meal_amount) for r in sorted(
+			self.fresh(res).night_rates, key=lambda r: str(r.stay_date))]
+
+	def assert_meals(self, got, want):
+		self.assertEqual(len(got), len(want))
+		for a, b in zip(got, want, strict=True):
+			self.assertAlmostEqual(a, b, places=5)
+
 	def test_added_mid_stay_only_open_nights_pay(self):
 		res = self.in_house()
 		before = [flt(r.rate) for r in self.fresh(res).night_rates]
@@ -273,6 +299,38 @@ class TestSavedBooking(ExtraBedCase):
 		self.assertEqual([flt(r.amount) > b + 1 for r, b in zip(rows, before, strict=True)],
 		                 [False, False, True, True])
 		self.assertEqual([r.bed > 0 for r in rows], [False, False, True, True])
+
+	def test_a_guest_change_keeps_meals_already_on_the_bill(self):
+		mp = self.meal_plan()
+		res = self.in_house(meal_plan=mp)
+		held = self.locked_meals(res)
+		two = held[0]
+		self.assertGreater(two, 0)
+		self.assert_meals(held, [two] * 4)
+		self.assertEqual(self.change(res)["kept_nights"], 2)
+		three = two * 3 / 2
+		self.assert_meals(self.locked_meals(res), [two, two, three, three])
+		posted = self.meal_nights(res)
+		self.assertAlmostEqual(posted[d(-2)], two, places=5)
+		self.assertAlmostEqual(posted[d(-1)], two, places=5)
+		self.assertEqual(set(posted), {d(-2), d(-1)})
+		self.assert_bill_is_the_total(res)
+		posted = self.meal_nights(res)
+		for night, amount in ((d(-2), two), (d(-1), two), (d(0), three), (d(1), three)):
+			self.assertAlmostEqual(posted[night], amount, places=5)
+
+	def test_an_ota_guest_change_keeps_meals_already_on_the_bill(self):
+		mp = self.meal_plan()
+		res = self.in_house(meal_plan=mp)
+		two = self.locked_meals(res)[0]
+		frappe.db.set_value("Reservation", res.name, "auto_price", 0)
+		self.change(res)
+		three = two * 3 / 2
+		self.assert_meals(self.locked_meals(res), [two, two, three, three])
+		self.assert_bill_is_the_total(res)
+		posted = self.meal_nights(res)
+		for night, amount in ((d(-2), two), (d(-1), two), (d(0), three), (d(1), three)):
+			self.assertAlmostEqual(posted[night], amount, places=5)
 
 	def test_taken_off_mid_stay_keeps_the_billed_nights(self):
 		res = self.in_house(adults=3, extra_beds=1)

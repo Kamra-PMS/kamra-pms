@@ -14,7 +14,8 @@ Three rules shape it:
    retention nothing is held after checkout, and the profile keeps only the
    type, the last four digits, the dates and the fact that the ID was verified.
 3. Numbers are returned as stored. Verify & Discard has already masked them
-   to the last four digits at checkout (api._scrub_stay_ids).
+   to the last four digits at checkout (api._scrub_stay_ids), or a year later
+   for a foreign guest in India (foreign_guests.mask_old_numbers).
 """
 
 from __future__ import annotations

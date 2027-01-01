@@ -2880,7 +2880,7 @@
   "For a unit type whose units are all yours. The property's floor and ceiling still apply.": "ສຳລັບປະເພດຍູນິດທີ່ທ່ານເປັນເຈົ້າຂອງທຸກຍູນິດ. ລາຄາຂັ້ນຕ່ຳ ແລະ ຂັ້ນສູງຂອງທີ່ພັກຍັງມີຜົນ.",
   "For every room of the group, on one group bill. Each guest pays their own extras; liquor always stays with the guest.": "ສຳລັບທຸກຫ້ອງຂອງກຸ່ມ, ໃນບິນກຸ່ມດຽວ. ແຂກແຕ່ລະຄົນຈ່າຍຄ່າໃຊ້ຈ່າຍເພີ່ມເຕີມຂອງຕົນເອງ; ຄ່າເຫຼົ້າແຂກຈ່າຍເອງສະເໝີ.",
   "For example: 7:00 to 10:30, ground floor restaurant.": "ຕົວຢ່າງ: 7:00 ຫາ 10:30, ຮ້ານອາຫານຊັ້ນລຸ່ມ.",
-  "for foreign nationals, Form C to the immigration authorities": "ສຳລັບຄົນຕ່າງປະເທດ, ສົ່ງ Form C ຫາເຈົ້າໜ້າທີ່ກວດຄົນເຂົ້າເມືອງ",
+  "for foreign nationals, Form III to the immigration authorities": "ສຳລັບຄົນຕ່າງປະເທດ, ສົ່ງ Form III ຫາເຈົ້າໜ້າທີ່ກວດຄົນເຂົ້າເມືອງ",
   "for guests under {age} the hotel records only what registration law requires, usually name and age, and never uses it for marketing.": "ສຳລັບແຂກອາຍຸຕ່ຳກວ່າ {age} ປີ ໂຮງແຮມບັນທຶກສະເພາະຂໍ້ມູນທີ່ກົດໝາຍການລົງທະບຽນກຳນົດ, ໂດຍທົ່ວໄປແມ່ນຊື່ ແລະ ອາຍຸ, ແລະ ບໍ່ນຳໄປໃຊ້ເພື່ອການຕະຫຼາດ.",
   "For information · {n}": "ເພື່ອຊາບ · {n}",
   "For properties that host weddings, conferences or parties.": "ສຳລັບທີ່ພັກທີ່ຮັບຈັດງານແຕ່ງງານ, ສຳມະນາ ຫຼື ງານລ້ຽງ.",
@@ -7584,5 +7584,8 @@
   "{entered} of {total} guests entered": "ປ້ອນແລ້ວ {entered} ຈາກ {total} ແຂກ",
   "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "ເພີ່ມທຸກຄົນທີ່ພັກໃນຫ້ອງຂອງທ່ານ. ແຕ່ລະຄົນຕ້ອງມີຊື່, ເພດ, ວັນເດືອນປີເກີດ, ສັນຊາດ ແລະ ທີ່ຢູ່.",
   "Still needed: {fields}": "ຍັງຕ້ອງການ: {fields}",
-  "New total {to}, was {from}": "ຍອດລວມໃໝ່ {to}, ເດີມ {from}"
+  "New total {to}, was {from}": "ຍອດລວມໃໝ່ {to}, ເດີມ {from}",
+  "Attachment {n}": "ໄຟລ໌ແນບ {n}",
+  "Infants": "ເດັກອ່ອນ",
+  "Message guest": "ສົ່ງຂໍ້ຄວາມຫາແຂກ"
 }

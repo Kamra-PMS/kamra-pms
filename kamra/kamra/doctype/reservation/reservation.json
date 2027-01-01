@@ -24,6 +24,7 @@
   "direct_source",
   "source_tag",
   "ota_ref",
+  "channel_booking_id",
   "ota_live_key",
   "idempotency_key",
   "hold_expires_on",
@@ -94,6 +95,7 @@
   "precheckin_signature",
   "precheckin_consent",
   "precheckin_details",
+  "foreign_guest_details",
   "id_document",
   "id_document_source",
   "id_document_on",
@@ -223,6 +225,14 @@
    "label": "OTA Booking Ref",
    "read_only": 1,
    "description": "The channel manager's booking id - modifications and cancellations match on it"
+  },
+  {
+   "fieldname": "channel_booking_id",
+   "fieldtype": "Data",
+   "label": "Channel Booking ID",
+   "hidden": 1,
+   "no_copy": 1,
+   "read_only": 1
   },
   {
    "fieldname": "ota_live_key",
@@ -496,7 +506,7 @@
    "label": "Market Segment",
    "options": "\nCorporate\nLeisure\nGroup\nMICE\nGovernment\nWedding\nLong Stay\nAirline Crew\nComplimentary\nHouse Use",
    "in_standard_filter": 1,
-   "description": "Who the business is (corporate, leisure, group…), for revenue reports by segment"
+   "description": "Who the business is (corporate, leisure, group\u2026), for revenue reports by segment"
   },
   {
    "fieldname": "company",
@@ -793,14 +803,14 @@
    "label": "Occupants"
   },
   {
-   "description": "Everyone staying in the room — the legal hotel register. Printed on the GRC.",
+   "description": "Everyone staying in the room \u2014 the legal hotel register. Printed on the GRC.",
    "fieldname": "occupants",
    "fieldtype": "Table",
    "label": "Occupants",
    "options": "Stay Occupant"
   },
   {
-   "description": "Extras chosen at booking — posted to the guest folio when it opens.",
+   "description": "Extras chosen at booking \u2014 posted to the guest folio when it opens.",
    "fieldname": "addons",
    "fieldtype": "Table",
    "label": "Add-ons",
@@ -1083,6 +1093,15 @@
    "fieldtype": "Table",
    "label": "Special Instructions",
    "options": "Stay Instruction"
+  },
+  {
+   "fieldname": "foreign_guest_details",
+   "fieldtype": "Small Text",
+   "label": "Foreign Guest Details",
+   "read_only": 1,
+   "no_copy": 1,
+   "permlevel": 1,
+   "description": "Answers for the country's report on foreign guests (India: Form III), typed at self check-in or at the desk."
   }
  ],
  "grid_page_length": 50,

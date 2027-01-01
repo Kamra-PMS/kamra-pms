@@ -670,6 +670,7 @@ def _till(property: str) -> dict:
 
 def _flow_payload(res, steps, ctx, guest) -> dict:
 	from kamra.extra_bed import state as guest_state
+	from kamra.foreign_guests import desk_block
 	from kamra.localization import (
 		default_nationality,
 		front_desk_vocabulary,
@@ -687,6 +688,7 @@ def _flow_payload(res, steps, ctx, guest) -> dict:
 	shown_gender = mine.get("gender") or (guest.get("gender") if guest else None)
 	shown_dob = mine.get("date_of_birth") or (
 		str(guest.get("date_of_birth") or "") if guest else "")
+	shown_visa = mine.get("visa_number") or (guest.get("visa_number") if guest else None)
 	shown_address = ", ".join(x for x in [
 		mine.get("address_line") or (guest.get("address_line") if guest else None),
 		mine.get("city") or (guest.get("city") if guest else None),
@@ -735,9 +737,9 @@ def _flow_payload(res, steps, ctx, guest) -> dict:
 			# visa fields as soon as a foreign nationality is typed
 			"home_nationality": [x for x in (default_nationality(pack_for(res.property)),
 			                                 home_country_iso3(pack_for(res.property))) if x],
-			"visa_type": guest.get("visa_type") if guest else None,
+			"visa_type": mine.get("visa_type") or (guest.get("visa_type") if guest else None),
 			# passport-grade PII: mask like id_number (last four only)
-			"visa_number": _mask(guest.get("visa_number")) if guest else None,
+			"visa_number": _mask(shown_visa),
 			"visa_expiry_date": str(guest.get("visa_expiry_date") or "") or None if guest else None,
 			"visa_status": id_status(guest.get("visa_expiry_date"), bool(
 				guest.get("visa_number") or guest.get("visa_file") or guest.get("visa_type")))
@@ -751,6 +753,8 @@ def _flow_payload(res, steps, ctx, guest) -> dict:
 			"address": shown_address,
 		},
 		"vocabulary": front_desk_vocabulary(pack_for(res.property)),
+		# the country's report on foreign guests (India: Form III), or None
+		"foreign_form": desk_block(res),
 		"steps": steps,
 		"missing_required": [s["step_key"] for s in hard_missing(steps)],
 		"pending_backfill": [
@@ -846,16 +850,26 @@ def save_guest_details(reservation: str, phone: str | None = None,
                        city: str | None = None,
                        visa_type: str | None = None,
                        visa_number: str | None = None,
-                       visa_expiry_date: str | None = None):
+                       visa_expiry_date: str | None = None,
+                       foreign_details: dict | str | None = None):
 	"""Correct the primary guest's contact and ID details at the desk, or
 	keep what an ID scan read. Only what is passed changes; an ID type must
 	be one the country recognises. A foreign guest's visa (or India OCI
-	card) is kept beside the ID — types come from the country pack."""
+	card) is kept beside the ID — types come from the country pack.
+	foreign_details holds the answers to the country's report on foreign
+	guests (India: Form III): see kamra.foreign_guests."""
 	res = _res(reservation)
 	_open(res)
 	if not res.guest:
 		frappe.throw(_("This booking has no guest profile."))
-	from kamra.localization import validate_id_type, validate_visa_type
+	from kamra.localization import foreign_guest_form, pack_for, validate_id_type, validate_visa_type
+	form = foreign_guest_form(pack_for(res.property)) if foreign_details else None
+	if form:
+		from kamra.foreign_guests import store
+		if store(res, form, foreign_details):
+			from kamra.savings import log_action
+			log_action("foreign_guest_details", "Reservation", res.name, res.property,
+			           rationale=f"{form['title']} details updated")
 	changes = {}
 	if phone is not None:
 		changes["phone"] = phone.strip() or None
@@ -927,11 +941,13 @@ def save_guest_details(reservation: str, phone: str | None = None,
 			"date_of_birth": str(getdate(date_of_birth)) if date_of_birth else None,
 			"address_line": address_line.strip()[:140] if address_line and address_line.strip() else None,
 			"city": city.strip()[:140] if city and city.strip() else None,
+			"visa_type": visa_type or None,
+			"visa_number": changes.get("visa_number"),
 		}
 		if id_number is not None and id_number.strip() and "•" not in id_number:
 			# keep what the country stores (India masks an Aadhaar), never the
 			# raw number the desk typed a second time
-			from kamra.localization import pack_for, store_id_number
+			from kamra.localization import store_id_number
 			stored = store_id_number(pack_for(res.property),
 			                         id_type or frappe.db.get_value("Guest", res.guest, "id_type"),
 			                         id_number)
