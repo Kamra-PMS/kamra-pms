@@ -12064,7 +12064,8 @@ def t_argentina_mercado_pago():
 
 	from kamra.api import _apply_country_defaults
 	from kamra.folio import open_folio
-	from kamra.localization import integrations, mercado_pago, pack_for, supported_countries
+	from kamra.localization import integrations, pack_for, supported_countries
+	from kamra.localization.gateways import mercado_pago
 	from kamra.payments import handle_webhook
 	from kamra.pricing import quote
 

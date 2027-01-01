@@ -423,6 +423,60 @@ Good to know:
 - Close the bills at check-out (the **Check out** dialog does this when your
   till is open), so the invoice is ready when the thank-you goes out.
 
+## Ask for payment before arrival
+
+Kamra can send guests a payment link before they arrive, for all of the stay
+or a share of it. It is off until you turn it on, and it needs a live online
+payment gateway.
+
+1. Go to **Settings → Front Desk → Payment requests**.
+2. Tick **Payment request by email**, **on WhatsApp** or both.
+3. Set **Ask for this share of the stay**. 100% asks for everything still
+   owed.
+4. Set how many days before arrival to ask, and a reminder if you want one.
+   Click **Save**.
+
+To ask guests from one source differently, open **Settings → Booking sources**
+and set **Payment link before arrival** on it: **Ask for a share** with its own
+%, or **Do not ask**.
+
+- Requests go out at 09:00, once per booking, with at most one reminder. A
+  booking made after 09:00 is asked the next morning.
+- What the guest has already paid counts. If it covers the share, nothing is
+  sent.
+- Bookings an OTA has collected, company bookings and group bookings are
+  never asked.
+- When the guest pays, the money is on the booking as an advance. Kamra does
+  not cancel a booking that is not paid.
+- The booking shows the date the guest was asked.
+## Report foreign guests (Form III)
+
+For hotels in India. Since 1 September 2025 Form C is called **Form III**
+(Immigration and Foreigners Rules, 2025, rule 17). It covers every foreign
+guest, OCI cardholders included.
+
+1. **Online check-in** asks a guest with a foreign nationality for their visa
+   or OCI card, where they arrived from, the purpose of the visit, the previous
+   place of stay and the next destination. Indian guests never see it.
+2. **At the desk**, the same questions are in the check-in, under the visa.
+3. Open the **Registration card** and click **Form III**. Add what is still
+   missing, including the visa of each other foreign guest in the room, and
+   click **Save**.
+4. Click **Print**. One page prints for each foreign guest.
+
+Kamra does not send the form. Enter it on the government's immigration portal
+within 24 hours of arrival, and the departure within 24 hours of check-out.
+
+Under *Settings → Front Desk → Foreign guests*, **Ask in online check-in** is
+**Optional** (the guest may leave it for the desk), **Required** or **Off**.
+
+The rules ask you to keep the record for at least one year. With *Settings →
+Privacy & data → Guest ID retention* on **Verify & Discard**, Kamra keeps a
+foreign guest's passport and visa numbers for one year after check-out, then
+cuts them to the last 4 digits. ID photos are deleted at check-out, and Indian
+guests' numbers are cut at check-out, as before. Erasing a guest's data clears
+the form too, so print it first if the year is not over.
+
 ## Complete the registration card
 
 Every stay has a printable guest registration card (GRC). Open it from
@@ -770,7 +824,7 @@ happens to those nights:
 | Guest messages (confirmation, pre-arrival, check-in welcome, check-out thank-you) | Settings → Front Desk → Guest messages | Email off; WhatsApp confirmation on for a Meta WhatsApp line, the rest off | See [Send guest messages automatically](#send-guest-messages-automatically). |
 | Send links this far ahead | Settings → Front Desk → Guest messages | 2 days | How far ahead of arrival the pre-arrival message goes out. |
 | Require pre-check-in before access details | Settings → Front Desk → Arrivals | Off | Holds back the **Access instructions** (door codes, Wi-Fi) until the guest has checked in online. |
-| Guest ID retention | Settings → Privacy & data | Verify & Discard | Verify & Discard masks ID numbers to the last 4 digits and deletes ID photos at check-out. Store keeps them. |
+| Guest ID retention | Settings → Privacy & data | Verify & Discard | Verify & Discard masks ID numbers to the last 4 digits and deletes ID photos at check-out. In India, foreign guests' numbers are kept for one year first. Store keeps them. |
 | When a stay's rate changes after nights are charged | Settings → Stay policies → Rate changes in house | Keep charged nights | See [Change the rate of a guest in house](#change-the-rate-of-a-guest-in-house). |
 | Security deposit | Settings → Stay policies → Deposits | 0 | A refundable amount to hold during the stay. When set, check-in has a **Deposit and advance** step. While it is held, the booking warns you before check-out. |
 | Check-in steps | Settings → Front Desk → Check-in steps | See [The steps](#the-steps) | Which check-in steps are required. Required steps cannot be skipped and block the check-in until done. |

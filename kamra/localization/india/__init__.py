@@ -2,14 +2,31 @@
 GSTR-1. The single place the core's Indian tax behaviour lives - reference
 implementation for every other country pack.
 
-India-only integrations sit beside it in this package: Razorpay and
-Cashfree payment links, the GSTR-1 export, and Kamra Verify (GSTIN lookup,
-Aadhaar / ID reading). The core reaches them only through the hooks at the
-bottom of this file."""
+This file holds money and tax. The rest of India sits beside it:
+  guests.py               IDs, visa / OCI, registration card, Form III
+  razorpay.py cashfree.py payment links
+  gst.py                  the GSTR-1 export
+  verify.py aadhaar_qr.py Kamra Verify (GSTIN lookup) and the Aadhaar QR
+The core reads all of it through this module, never from the files."""
 
 from decimal import Decimal
 
 import frappe
+
+from kamra.localization.india.guests import (  # the core reads these as this pack's own
+	FOREIGN_GUEST_FORM,
+	GUEST_REPORT,
+	ID_TYPE_HINTS,
+	ID_TYPES,
+	REGISTRATION_CARD_REQUIRED,
+	VISA_HINT,
+	VISA_NUMBER_LABEL,
+	VISA_PHOTO_LABEL,
+	VISA_SECTION,
+	VISA_TYPES,
+	read_id_scan,
+	store_id_number,
+)
 
 FNB_GST = 5.0  # F&B / meal-plan GST rate
 SERVICES_GST = 18.0  # laundry and other guest services
@@ -26,19 +43,9 @@ FINANCIAL_YEAR_START = (4, 1)
 HOME_COUNTRY_ISO3 = "IND"
 # named in the guest privacy notice
 PRIVACY_AUTHORITY = "the Data Protection Board of India"
-GUEST_REPORT = "for foreign nationals, Form C to the immigration authorities"
 # DPDP Rules: a guest may ask for the notice in English or any Eighth
 # Schedule language; each code needs frontend/src/i18n/notice/<code>.json
 NOTICE_LANGUAGES = ["hi", "kn", "ta", "te", "ml", "mr", "bn"]
-# Form C / the guest register accept any of these for Indian nationals
-ID_TYPES = ["Aadhaar", "Passport", "Driving License", "Voter ID", "PAN", "Other"]
-ID_TYPE_HINTS = {"Aadhaar": "A masked Aadhaar (last 4 digits showing) is fine."}
-# Form C also asks for the visa or OCI card a foreign national entered on
-VISA_TYPES = ["Visa", "e-Visa", "OCI Card"]
-VISA_SECTION = "Visa / OCI"
-VISA_HINT = "A foreign guest: record the visa or OCI card they entered on."
-VISA_NUMBER_LABEL = "Visa / OCI number"
-VISA_PHOTO_LABEL = "Photograph the visa or OCI card"
 INVOICE_TAX_NOTE = "Amounts are inclusive of GST at the rates shown."
 PAYMENT_MODES = ["Cash", "Card", "UPI", "Bank Transfer"]
 # notes and coins the till counts at close, largest first
@@ -52,10 +59,6 @@ WITHHOLDING_TAXES = [
 	{"code": "TDS-194C", "label": "TDS u/s 194C", "rates": [1, 2]},
 	{"code": "TDS-194I", "label": "TDS u/s 194-I", "rates": [10]},
 ]
-# Indian hotels keep a signed registration card (the hotel register the
-# police may inspect), so the guided check-in makes the GRC a required step
-# by default. A property can still change it in its check-in steps.
-REGISTRATION_CARD_REQUIRED = True
 
 
 def _dec(v):
@@ -211,17 +214,3 @@ def verify_tax_id(property, tax_id, business_name=""):
 def verify_guest_id(property, guest, id_type, consent=0):
 	from kamra.localization.india import verify
 	return verify.scan_guest_id(property, guest, id_type, consent)
-
-
-def read_id_scan(text):
-	"""An ID scanner's text the core could not read: the Aadhaar QR."""
-	from kamra.localization.india.aadhaar_qr import read
-	return read(text)
-
-
-def store_id_number(id_type, value):
-	"""UIDAI rules: a hotel keeps an Aadhaar number masked to its last 4."""
-	if id_type == "Aadhaar":
-		from kamra.localization.india.aadhaar_qr import mask
-		return mask(value)
-	return None

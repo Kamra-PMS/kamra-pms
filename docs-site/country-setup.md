@@ -120,7 +120,7 @@ buttons are hidden and the API refuses the call.
 
 | Country | Online payment links | Tax return export | Statutory reporting |
 | --- | --- | --- | --- |
-| India | Razorpay, Cashfree | GSTR-1 (`gstr1_rows`) | Form C for foreign nationals (named in the privacy notice) |
+| India | Razorpay, Cashfree | GSTR-1 (`gstr1_rows`) | [Form III](/front-desk#report-foreign-guests-form-iii) (earlier Form C) for foreign guests: asked at check-in, printed by Kamra, sent by you |
 | Argentina | Mercado Pago | - | - |
 | Saudi Arabia | - | - | ZATCA e-invoicing (below); Shomoos guest registration (named in the privacy notice) |
 | Brazil, China, Germany, Indonesia, Laos, Malaysia, Nicaragua, Philippines, Samoa, Singapore, Thailand, UAE, United States, Vietnam, Other | - | - | - |

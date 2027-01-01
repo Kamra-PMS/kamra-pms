@@ -53,6 +53,7 @@ MODULES = [
      "Each person sees only the modules their roles open; their own actions are left out."),
     ("id_scan", "ID scanner (passport strip, Aadhaar QR)", "Read only: turns what a scanner or camera read into guest fields. Nothing is saved."),
     ("guest_documents", "Guest documents (photo, ID and address proof images)", "Stored privately and served as data URLs to the desk. A property on Verify & Discard keeps no ID images."),
+    ("foreign_guests", "Report on foreign guests (India: Form III)", "The country pack decides the questions and the printed layout. Kamra fills in the form; the hotel sends it to the authorities."),
     ("printing", "Kitchen printers (routing, print stations, print queue)", ""),
     ("laundry", "Laundry (housekeeping)", ""),
     ("housekeeping", "Housekeeping (room status cases, inspection pass rate)", "Each part is behind its Housekeeping setting; switched off, the endpoints refuse or report enabled: false."),

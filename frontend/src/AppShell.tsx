@@ -8,6 +8,7 @@ import {
   IndianRupee,
   Keyboard,
   KeyRound,
+  LayoutGrid,
   LockKeyhole,
   ExternalLink,
   LogOut,
@@ -33,14 +34,17 @@ import { Button } from "./components/ui/button"
 import {
   appForPath,
   GROUP_ICONS,
+  inSimple,
   itemVisible,
   everydayItems,
   useConnectedApps,
   visibleApps,
+  type AppDef,
   type AppNavItem,
 } from "./lib/apps"
 import {
   enabledModules,
+  hotelMode,
   getCurrentProperty,
   myProperties,
   setCurrentProperty,
@@ -356,6 +360,15 @@ function savedModules(property: string): string[] | undefined {
   }
 }
 
+const MODE_KEY = "kamra:mode:"
+function savedSimple(property: string): boolean {
+  try {
+    return localStorage.getItem(MODE_KEY + property) === "Simple"
+  } catch {
+    return false
+  }
+}
+
 /** The phone's bottom bar, in this order; the Menu button is always last. */
 const BAR_PAGES = ["/", "/reservations", "/calendar", "/housekeeping-board"]
 
@@ -488,9 +501,21 @@ export default function AppShell() {
   // which parts of the product this property runs. Until it answers, what it
   // ran last time on this device, so nothing flashes in and then disappears
   const [modules, setModules] = useState<string[] | undefined>(() => savedModules(property))
+  const [simpleMode, setSimpleMode] = useState(() => savedSimple(property))
   useEffect(() => {
     setModules(savedModules(property))
-    const load = () =>
+    setSimpleMode(savedSimple(property))
+    const load = () => {
+      hotelMode()
+        .then((now) => {
+          setSimpleMode(now === "Simple")
+          try {
+            localStorage.setItem(MODE_KEY + property, now)
+          } catch {
+            /* private window */
+          }
+        })
+        .catch(() => undefined)
       enabledModules()
         .then((now) => {
           setModules(now)
@@ -501,8 +526,9 @@ export default function AppShell() {
           }
         })
         .catch(() => setModules(undefined))
+    }
     load()
-    // Settings → Modules switches one on or off without a reload
+    // Settings switches a module or the mode without a reload
     window.addEventListener("kamra:modules-changed", load)
     return () => window.removeEventListener("kamra:modules-changed", load)
   }, [property])
@@ -558,10 +584,19 @@ export default function AppShell() {
   // that module's own pages stand beside it. A page is listed once.
   const under = (to?: string) => !!to && (path === to || (to !== "/" && path.startsWith(to + "/")))
   const everyday = everydayItems(apps, roles, can)
+  // Simple shortens the desk's and the managers' menu. A cook's or a
+  // housekeeper's own app is their whole job and stays whole, and so does the
+  // module of a page opened from search or All modules.
+  const simple = simpleMode && everyday.some((i) => i.to === "/housekeeping-board" || i.to === "/in-house")
+  const offMenu = (app: AppDef) =>
+    app.id === currentApp?.id && !everyday.some((i) => under(i.to)) && !app.items.some((i) => inSimple(i) && under(i.to))
   const modulesMenu = apps
     .map((app) => ({
       app,
-      items: app.items.filter((i) => itemVisible(i, roles, can) && !everyday.some((e) => e.to && e.to === i.to)),
+      items: app.items
+        .filter((i) => itemVisible(i, roles, can) && !everyday.some((e) => e.to && e.to === i.to) && (!simple || inSimple(i) || offMenu(app)))
+        // so few pages need no folding
+        .map((i) => (simple && !offMenu(app) ? { ...i, group: undefined } : i)),
     }))
     .filter((m) => m.items.length > 0)
   const isEveryday = everyday.some((i) => under(i.to)) && !modulesMenu.some((m) => m.items.some((i) => under(i.to)))
@@ -663,7 +698,7 @@ export default function AppShell() {
     if (only) return only.items.map((i) => renderItem(i, { app: only.app.id, touch }))
     const label = "px-2.5 pb-1.5 text-xs font-medium text-zinc-500"
     // four modules, the rest one tap away; the one you are in always shows
-    const listed = modulesMenu.filter((m, i) => m.app.id !== "admin" && (allModules || i < 4 || m.app.id === hereId))
+    const listed = modulesMenu.filter((m, i) => m.app.id !== "admin" && (simple || allModules || i < 4 || m.app.id === hereId))
     const hidden = modulesMenu.filter((m) => m.app.id !== "admin").length - listed.length
     const renderModule = ({ app, items }: (typeof modulesMenu)[number]) => {
       const first = items.find((i) => i.to)
@@ -714,12 +749,13 @@ export default function AppShell() {
         <div className={cn("flex flex-col gap-0.5", everyday.length > 0 && "mt-2 border-t border-zinc-200 pt-3")}>
           {everyday.length > 0 && <div className={cn(label, small && !touch && "invisible whitespace-nowrap")}>{t("Modules")}</div>}
           {listed.map(renderModule)}
-          {(hidden > 0 || allModules) && (
+          {!simple && (hidden > 0 || allModules) && (
             <button type="button" aria-expanded={allModules} onClick={() => setAllModules(!allModules)} data-tip={allModules ? t("Show less") : t("{n} more", { n: hidden })} className={cn(rowCls(touch), quiet)}>
               <ChevronDown className={cn("size-4 shrink-0 transition-transform", allModules && "rotate-180")} aria-hidden />
               <span data-label>{allModules ? t("Show less") : t("{n} more", { n: hidden })}</span>
             </button>
           )}
+          {simple && renderItem({ to: "/apps", label: "All modules", icon: LayoutGrid }, { touch })}
           {/* add-ons on their own site, paired in Marketplace */}
           {connected.map((c) => renderItem({ href: c.url, label: c.name, icon: ExternalLink }, { touch }))}
         </div>

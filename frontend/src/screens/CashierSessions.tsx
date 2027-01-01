@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react"
+import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
 import { call, getCurrentProperty } from "../lib/api"
 import { serverError } from "../lib/resource"
@@ -26,29 +26,27 @@ type Row = {
 
 export default function CashierSessions() {
   useUILanguage()
-  const [rows, setRows] = useState<Row[]>([])
+  const [rows, setRows] = useState<Row[] | null>(null) // null = not loaded
   const [date, setDate] = useState("")
   const [err, setErr] = useState<string | null>(null)
 
-  const load = useCallback(async () => {
-    try {
-      const out = await call<{ sessions: Row[]; business_date: string }>(
-        "kamra.cashier.list_sessions",
-        {
-          property: getCurrentProperty(),
-          business_date: date || undefined,
-        },
-      )
-      setRows(out.sessions)
-      if (!date) setDate(out.business_date)
-    } catch (e) {
-      setErr(serverError(e))
+  useEffect(() => {
+    let live = true // a reply for a date no longer shown is ignored
+    setErr(null)
+    call<{ sessions: Row[]; business_date: string }>("kamra.cashier.list_sessions", {
+      property: getCurrentProperty(),
+      business_date: date || undefined,
+    })
+      .then((out) => {
+        if (!live) return
+        setRows(out.sessions)
+        if (!date) setDate(out.business_date)
+      })
+      .catch((e) => live && setErr(serverError(e)))
+    return () => {
+      live = false
     }
   }, [date])
-
-  useEffect(() => {
-    void load()
-  }, [load])
 
   return (
     <div className="w-full max-w-none space-y-4">
@@ -70,7 +68,7 @@ export default function CashierSessions() {
               type="date"
               className="rounded-lg border border-zinc-300 px-2 py-1.5"
               value={date}
-              onChange={(e) => setDate(e.target.value)}
+              onChange={(e) => { setRows(null); setDate(e.target.value) }}
             />
           </label>
         </div>
@@ -92,7 +90,7 @@ export default function CashierSessions() {
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => (
+            {rows?.map((r) => (
               <tr key={r.name} className="border-t border-zinc-50">
                 <td className="px-3 py-2">
                   <Link
@@ -115,7 +113,7 @@ export default function CashierSessions() {
                 <td className="px-3 py-2 tabular-nums">{inr(r.variance)}</td>
               </tr>
             ))}
-            {!rows.length ? (
+            {rows && !rows.length ? (
               <tr>
                 <td colSpan={7} className="px-3 py-10 text-center text-zinc-400">{translate("No sessions for this date.")}{" "}
                   <Link to="/cashier" className="text-brand-700 hover:underline">{translate("Open a till")}</Link>{" "}{translate("to start.")}</td>
