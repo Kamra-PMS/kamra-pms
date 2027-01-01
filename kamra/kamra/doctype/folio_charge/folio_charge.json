@@ -22,6 +22,7 @@
   "amount",
   "gst_rate",
   "tax_split",
+  "package_key",
   "tax_exempted_rate",
   "extra_bed",
   "gst_amount",
@@ -147,6 +148,13 @@
    "fieldname": "tax_split",
    "fieldtype": "Small Text",
    "label": "Tax Split",
+   "read_only": 1
+  },
+  {
+   "description": "Lines posted together from one package share this key, so a void reverses them together.",
+   "fieldname": "package_key",
+   "fieldtype": "Data",
+   "label": "Package Key",
    "read_only": 1
   },
   {

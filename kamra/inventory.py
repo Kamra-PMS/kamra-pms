@@ -359,10 +359,21 @@ def consume_for_lines(order, lines, note: str | None = None) -> list:
 	# recipe and its choices are one movement per ingredient, summed
 	extras = _option_recipes_of({o for it in todo for o in it.get("modifiers") or ()})
 	need = {}
+	seen_pkg = set()
 	for it in todo:
 		qty = float(it.get("qty") or 1)
-		for ing, per in recipes.get(it["menu_item"], ()):
-			need[ing] = need.get(ing, 0.0) + per * qty
+		pkg = (it.get("package_key") or "").strip()
+		# a package with no component menu items shares one recipe: take it once
+		take_recipe = True
+		if pkg:
+			mark = (pkg, it["menu_item"])
+			if mark in seen_pkg:
+				take_recipe = False
+			else:
+				seen_pkg.add(mark)
+		if take_recipe:
+			for ing, per in recipes.get(it["menu_item"], ()):
+				need[ing] = need.get(ing, 0.0) + per * qty
 		for opt in it.get("modifiers") or ():
 			for ing, per in extras.get(opt, ()):
 				need[ing] = need.get(ing, 0.0) + per * qty
@@ -427,7 +438,7 @@ def consume_unsent_lines(order) -> None:
 	try:
 		consume_for_lines(order, [
 			{"row": it.name, "menu_item": it.menu_item, "qty": it.qty,
-			 "stock_posted": it.stock_posted,
+			 "stock_posted": it.stock_posted, "package_key": it.get("package_key"),
 			 "modifiers": option_ids_of(it.modifiers)} for it in todo],
 			note="Closed without a kitchen ticket")
 	except (frappe.QueryDeadlockError, frappe.QueryTimeoutError):

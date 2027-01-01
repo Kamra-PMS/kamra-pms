@@ -14,19 +14,26 @@ create the property selects its *localization pack*, and the pack decides:
 Packs today: **Argentina, Brazil, China (payment methods only), Germany, India, Indonesia, Laos, Malaysia, Nicaragua,
 Philippines, Samoa, Saudi Arabia, Singapore, Thailand, the United Arab Emirates, the United States and Vietnam**. Any
 other country runs on a simple flat-tax pack with the currency you enter.
-Germany charges 7% MwSt on short-term lodging and 19% on drinks and other
-guest services. A meal plan is taxed 70% at 7% for the food and 30% at 19%
-for the drinks, the share the finance ministry accepts for a price that
-includes both. The shares are of the price the guest pays: a €20 breakfast
-is €14 at 7% and €6 at 19%. The bill keeps one line, and the tax summary
-shows both rates. If a plan includes no drinks, set its Tax split to
-`[{"share":100,"rate":7}]`. Food and drink that staff post by hand is taxed
-at 19%. A restaurant uses the tax rate set on its POS outlet, and a POS menu
-item or a banquet menu can carry a Tax split of its own. Bookings made before
-this change keep their price: nights not yet billed move to the new split,
-and nights already billed stay as they are. Invoices
-use MwSt wording and the USt-IdNr. The pack does not file DATEV and does
-not cover the small-business exemption (Kleinunternehmer).
+Germany charges 7% MwSt on short-term lodging and on restaurant food from
+1 January 2026, and 19% on drinks and other guest services. A meal plan is
+a package: **Breakfast Food** 70% at 7% and **Breakfast Beverages** 30% at
+19%, the share the finance ministry accepts for a price that includes both
+(BMF letter of 22 December 2025, section 10.1 (12) UStAE). The shares are
+of the price the guest pays: a €20 breakfast is €14 at 7% (net €13.08, VAT
+€0.92) and €6 at 19% (net €5.04, VAT €0.96). The invoice lists each
+component as its own line. Breakfast included in the room rate is still
+broken out, not hidden in the room line. Guests booking online still pick
+Breakfast once. If a plan includes no drinks, set Package components to
+`[{"label":"Breakfast Food","share":100,"rate":7}]`. Change the shares on
+the meal plan if the hotel uses a different split. A restaurant breakfast
+sold as a POS package prints the same two lines. Food posted on its own
+uses 7%; drinks stay 19%. Bookings made before this change keep their
+price: nights not yet billed move to the package, and nights already
+billed stay as they are. After an upgrade, take a backup, then
+`bench migrate`. Invoices use MwSt wording and the USt-IdNr. The pack
+does not file DATEV and does not cover the small-business exemption
+(Kleinunternehmer). European e-invoices (ZUGFeRD, XRechnung) are not
+generated yet; the component lines are ready for that later.
 
 India already splits each GST rate into CGST and SGST on the hotel folio,
 the POS bill and the banquet invoice. That is half of one rate, not two

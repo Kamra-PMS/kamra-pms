@@ -15,6 +15,7 @@
   "price_per_adult",
   "price_per_child",
   "tax_split",
+  "package_components",
   "is_default",
   "disabled"
  ],
@@ -60,10 +61,16 @@
    "label": "Price Per Child"
   },
   {
-   "description": "Optional. JSON such as [{\"share\":70,\"rate\":7},{\"share\":30,\"rate\":19}]. Shares must add up to 100. Leave blank to use the property's food-and-drink rate. German buffet breakfast is often 70% at 7% and 30% at 19%.",
+   "description": "Optional. JSON such as [{\"share\":70,\"rate\":7},{\"share\":30,\"rate\":19}]. Shares must add up to 100. Leave blank to use the property's food-and-drink rate. A package posts separate invoice lines instead.",
    "fieldname": "tax_split",
    "fieldtype": "Small Text",
    "label": "Tax Split"
+  },
+  {
+   "description": "Optional. JSON such as [{\"label\":\"Breakfast Food\",\"share\":70,\"rate\":7},{\"label\":\"Breakfast Beverages\",\"share\":30,\"rate\":19}]. Shares must add up to 100. The bill posts one line per component. Leave blank for the country pack's meal package, or one line when the pack has none.",
+   "fieldname": "package_components",
+   "fieldtype": "Small Text",
+   "label": "Package Components"
   },
   {
    "default": "0",

@@ -7,9 +7,11 @@ guest services stay at the standard 19%. So this pack splits
 rates the same way Malaysia splits SST:
 
   - the room rate comes from the Room Type's tax percent (default 7)
-  - a meal plan is split 70% at 7% (food) and 30% at 19% (drinks); a plan
-    can set its own split, e.g. 100% at 7% where no drinks are included
-  - other hotel F&B and guest services use the statutory 19%
+  - a meal plan is a package: Breakfast Food 70% at 7% and Breakfast
+    Beverages 30% at 19%, posted as two invoice lines. A plan can set its
+    own components, e.g. food only at 7% where no drinks are included
+  - restaurant food is 7% from 1 January 2026; drinks stay 19%. A POS
+    breakfast package prints the same two lines. Guest services stay 19%
   - city / overnight taxes (Übernachtungssteuer, Beherbergungssteuer,
     Kurtaxe) are municipal levies on the guest, not VAT - post them as
     folio charge lines; the pack only supplies the label
@@ -30,10 +32,15 @@ Sources (checked 2026-11-18):
 
 from decimal import Decimal
 
-DEFAULT_VAT = Decimal("7")    # short-term lodging
-STANDARD_VAT = Decimal("19")  # F&B, spa, laundry, most other services
-# A meal plan that does not set its own split (kamra.tax_split.meal_split):
-# food at the reduced rate, drinks at the standard rate.
+DEFAULT_VAT = Decimal("7")    # short-term lodging and restaurant food
+STANDARD_VAT = Decimal("19")  # drinks, spa, laundry, most other services
+# A meal plan that does not set its own package (kamra.package.meal_package):
+# food at the reduced rate, drinks at the standard rate, two invoice lines.
+MEAL_PACKAGE = (
+	'[{"label":"Food","share":70,"rate":7},'
+	'{"label":"Beverages","share":30,"rate":19}]'
+)
+# Kept so a one-line tax split still names the same shares.
 MEAL_TAX_SPLIT = '[{"share":70,"rate":7},{"share":30,"rate":19}]'
 
 DEFAULT_CURRENCY = "EUR"
@@ -62,9 +69,10 @@ def calculate_room_tax(property, room_type_doc, nightly_rate) -> Decimal:
 
 
 def fnb_tax_rate(property) -> float:
-	"""Food and drink posted by hand, where the bill does not say which part
-	is drinks: 19%. Meal plans use MEAL_TAX_SPLIT."""
-	return float(STANDARD_VAT)
+	"""Restaurant food from 1 January 2026: 7%. Drinks stay 19% (set the
+	rate on the drink, or sell a food-and-drinks package). Meal plans use
+	MEAL_PACKAGE."""
+	return float(DEFAULT_VAT)
 
 
 def services_tax_rate(property) -> float:

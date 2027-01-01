@@ -101,8 +101,8 @@ Released 21 Nov 2026.
   Indonesia is thanks to [@kentrick22](https://github.com/kentrick22),
   [#625](https://github.com/Kamra-PMS/kamra-pms/pull/625). Hotel Admin
   can switch languages off under **Settings → Languages**.
-- **Germany and the Philippines.** Germany: 7% MwSt on lodging, 19% on
-  food and services, EUR (requested in
+- **Germany and the Philippines.** Germany: 7% MwSt on lodging and
+  restaurant food, 19% on drinks and services, EUR (requested in
   [#623](https://github.com/Kamra-PMS/kamra-pms/issues/623) by
   [@andreasnewuser](https://github.com/andreasnewuser)). Philippines:
   PhilSys and the other local IDs, GCash and Maya.

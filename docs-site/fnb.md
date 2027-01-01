@@ -52,6 +52,9 @@ access**; like every role, it reaches only the properties ticked there.
    display. To load a whole menu at once, use **Bulk upload** on the Menu
    screen: upload a spreadsheet, check the preview, then run it. For milk,
    size or extras on a dish, see [Choices on a dish](#choices-on-a-dish).
+   A dish can be a **package**: set Package components so one tap posts
+   every part, each at its own tax rate. A German breakfast is food at 7%
+   and drinks at 19%. Voiding one part voids the package.
 
    ![The menu list: each item with its outlet, category, price and whether it is available, with Recipes, Bulk upload and New](/img/fnb/menu.png)
 

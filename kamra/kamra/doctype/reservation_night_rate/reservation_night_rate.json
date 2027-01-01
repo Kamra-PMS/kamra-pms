@@ -11,6 +11,7 @@
   "gst_rate",
   "meal_amount",
   "meal_tax_split",
+  "meal_package",
   "demand_premium_pct",
   "hand_price",
   "extra_guest_rate"
@@ -51,6 +52,13 @@
    "fieldname": "meal_tax_split",
    "fieldtype": "Small Text",
    "label": "Meal Plan Tax Split",
+   "read_only": 1
+  },
+  {
+   "description": "Package components locked with the night, as booked. Empty: one meal line.",
+   "fieldname": "meal_package",
+   "fieldtype": "Small Text",
+   "label": "Meal Plan Package",
    "read_only": 1
   },
   {

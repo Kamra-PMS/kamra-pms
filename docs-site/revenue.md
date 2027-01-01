@@ -383,8 +383,12 @@ the same right as typing a price in the Rate calendar.
 2. Pick a **Code**: EP, CP, MAP or AP.
 3. Give it a **Label** guests understand, such as "Bed & breakfast".
 4. Enter **Price per adult / night** and **Price per child / night**.
-5. Tick **Default** for the plan the desk booking form should start with.
-6. Click **Save**.
+5. Optional: **Package components** when the invoice must list the parts
+   apart, each at its own tax rate. German breakfast uses this: food at
+   7% and drinks at 19%, shares adding to 100. Leave it blank to use the
+   country pack, or one meal line when the pack has none.
+6. Tick **Default** for the plan the desk booking form should start with.
+7. Click **Save**.
 
 ![The meal plans: Room Only, Breakfast Included and Breakfast + Dinner, priced per adult and per child per night](/img/revenue/meal-plans.png)
 

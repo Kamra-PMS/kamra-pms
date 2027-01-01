@@ -66,8 +66,11 @@ A folio opens by itself at check-in. Until it is settled it is a
 ![The Post a charge and Record a payment cards under the bill: a minibar charge shows the fixed GST 5% F&B rate, with the allowance row below](/img/billing/post-charge.png)
 
 Room nights, meal plans and room levies are not posted by hand: the
-[night audit](/night-audit) posts them every night. Restaurant bills
-charged to a room arrive from the [POS](/fnb).
+[night audit](/night-audit) posts them every night. A meal plan sold as a
+package posts one line per component, each at its own tax rate, so a
+German breakfast shows food at 7% and drinks at 19%. Voiding one
+component voids the package. Restaurant bills charged to a room arrive
+from the [POS](/fnb).
 
 ## Add an add-on or a credit
 
