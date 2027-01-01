@@ -46,6 +46,7 @@ interface Snapshot {
 interface PortfolioRow {
   property: string
   property_name: string
+  currency_symbol: string
   occupancy_pct: number
   revenue_today: number
   collections_today: number
@@ -54,8 +55,8 @@ interface PortfolioRow {
 
 type Period = "today" | "yesterday" | "month"
 
-const money = (n: unknown) =>
-  cur() + Number(n ?? 0).toLocaleString(moneyLocale(), { maximumFractionDigits: 0 })
+const money = (n: unknown, symbol = cur()) =>
+  symbol + Number(n ?? 0).toLocaleString(moneyLocale(), { maximumFractionDigits: 0 })
 
 const day = (d: string, opts: Intl.DateTimeFormatOptions) =>
   new Date(d + "T00:00:00").toLocaleDateString(getLang(), opts)
@@ -206,9 +207,9 @@ export default function Owner() {
             <Section key={p.property} title={p.property_name}>
               <div className="grid grid-cols-2 gap-3">
                 <Figure label={t("Occupancy")} value={`${p.occupancy_pct}%`} />
-                <Figure label={t("Revenue")} value={money(p.revenue_today)} />
-                <Figure label={t("Collected")} value={money(p.collections_today)} />
-                <Figure label={t("Outstanding")} value={money(p.outstanding)} />
+                <Figure label={t("Revenue")} value={money(p.revenue_today, p.currency_symbol)} />
+                <Figure label={t("Collected")} value={money(p.collections_today, p.currency_symbol)} />
+                <Figure label={t("Outstanding")} value={money(p.outstanding, p.currency_symbol)} />
               </div>
             </Section>
           ))}
