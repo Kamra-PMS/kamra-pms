@@ -288,11 +288,13 @@ def parse_webhook(conn, payload) -> list[dict]:
 	customer = body.get("customer") or {}
 	rooms = body.get("rooms") or [{}]
 	out = []
+	text = lambda v: v if isinstance(v, str) else ""  # noqa: E731 -- meta is free-form
 	for i, room in enumerate(rooms):
 		days = room.get("days") or {}
 		total = sum(float(v or 0) for v in days.values()) or float(
 			room.get("amount") or (body.get("amount") if len(rooms) == 1 else 0) or 0)
 		occ = room.get("occupancy") or {}
+		meta = room.get("meta") if isinstance(room.get("meta"), dict) else {}
 		out.append({
 			"event": event,
 			"booking_id": ref,
@@ -302,6 +304,10 @@ def parse_webhook(conn, payload) -> list[dict]:
 			"reopen": True,
 			"channel": body.get("ota_name") or "OTA",
 			"room_type_external_id": room.get("room_type_id") or "",
+			# the plan sold, then the one it is derived from (an occupancy option)
+			"external_rate_ids": [str(r) for r in (
+				room.get("rate_plan_id"), meta.get("parent_rate_plan_id")) if r],
+			"meal_text": text(meta.get("meal_plan")),
 			"check_in": room.get("checkin_date") or body.get("arrival_date"),
 			"check_out": room.get("checkout_date") or body.get("departure_date"),
 			"adults": int(occ.get("adults") or 2),
