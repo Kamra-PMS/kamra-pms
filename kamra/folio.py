@@ -13,9 +13,9 @@ from frappe.utils import add_days, getdate, now_datetime, nowdate
 
 FNB_GST = 5.0  # F&B / meal-plan GST rate (India default; kept for imports)
 
-# the folio line for a voucher's discount on the room and meals, the one for the
-# meals' share where their tax is not the room's, and how the line for its share
-# of the room levy starts
+# the folio line for a voucher's discount on the room and meals (one for each
+# tax), the one for the meals' share where no room night has their tax, and how
+# the line for its share of the room levy starts
 VOUCHER_LINE = "Booking discount (voucher)"
 VOUCHER_ON_MEALS = VOUCHER_LINE + " · meal plan"
 VOUCHER_ON_LEVY = VOUCHER_LINE + " on "
@@ -142,10 +142,47 @@ def voucher_room_share(reservation) -> float:
 	return off / room if room else 0.0
 
 
-def _levied_part(reservation) -> float:
-	"""The part of the room price that carries a % levy: all of it, or none on
-	an exempt stay. In between when the exemption changed after nights were
-	billed, since a billed night keeps what the bill holds."""
+def _quoted_nights(reservation) -> list[tuple[str, float, float]]:
+	"""(night, room price, tax %) of each night as quoted. A voucher is taken off
+	these, a night the bill holds at an older price or tax included."""
+	room = _voucher_on_room(reservation)[1]
+	try:
+		quoted = frappe.parse_json(reservation.get("quote_snapshot") or "{}") or {}
+		nights = [(str(n["date"]), float(n["rate"]), float(n["gst_rate"]))
+		          for n in quoted.get("nightly") or []]
+	except (ValueError, TypeError, KeyError, AttributeError):
+		nights = []
+	total = sum(rate for _night, rate, _tax in nights)
+	if total and room:
+		# a rate plan works on the stay's total: each night takes its share
+		return [(night, rate * room / total, tax) for night, rate, tax in nights]
+	# no usable quote: the nights locked on the booking, or the first night's tax
+	return _locked_nights(reservation) or [
+		(str(reservation.check_in_date), room or 1.0, _room_gst(reservation))]
+
+
+def _locked_nights(reservation) -> list[tuple[str, float, float]]:
+	"""(night, room price, tax %) of each night as the booking holds it."""
+	return [(str(r.stay_date), float(r.rate or 0), float(r.gst_rate or 0))
+	        for r in reservation.get("night_rates") or []]
+
+
+def _by_tax(amount: float, nights: list[tuple[float, float]], digits: int) -> dict[float, float]:
+	"""{tax %: part of `amount`}, shared over nights of (tax %, price). The first
+	part takes the rounding, so they add up to `amount`."""
+	prices: dict[float, float] = {}
+	for tax, price in nights:
+		tax = next((known for known in prices if _same_tax(known, tax)), tax)
+		prices[tax] = prices.get(tax, 0.0) + price
+	first, *others = prices
+	total = sum(prices.values())
+	parts = {tax: round(amount * prices[tax] / total, digits) if total else 0.0 for tax in others}
+	return {first: amount - sum(parts.values()), **parts}
+
+
+def _levied_nights(reservation) -> list[tuple[float, float]]:
+	"""(tax %, room price) of each night, the price 0 where the night carries no
+	% levy: an exempt stay's, but a billed night keeps what the bill holds."""
 	billed = charged_nights(reservation.name) if reservation.get("name") else {}
 	# a billed night carries a levy when one was ever posted for it: a levy the
 	# desk voided is not an exemption (as Reservation.hold_charged_nights)
@@ -153,19 +190,15 @@ def _levied_part(reservation) -> float:
 		"Folio Charge", fields=["posting_date", "stay_date"],
 		filters={"reservation": reservation.name, "charge_type": "Room Levy",
 		         "reversal_of": ["is", "not set"]})} if billed else set()
-	whole = levied = 0.0
-	for row in reservation.get("night_rates") or []:
-		night = str(row.stay_date)
-		carries = night in with_levy if night in billed else not reservation.get("levy_exempt")
-		whole += float(row.rate or 0)
-		levied += float(row.rate or 0) if carries else 0.0
-	if not whole:
-		return 0.0 if reservation.get("levy_exempt") else 1.0
-	return levied / whole
+	exempt = reservation.get("levy_exempt")
+	# an exempt stay was quoted no levy: what it has is what its nights were billed
+	nights = (exempt and _locked_nights(reservation)) or _quoted_nights(reservation)
+	return [(tax, rate if (night in with_levy if night in billed else not exempt) else 0.0)
+	        for night, rate, tax in nights]
 
 
-def _voucher_levy_discount(reservation) -> tuple[float, float, str]:
-	"""(amount, tax %, label) of the voucher's share of the room levy.
+def _voucher_levy_discount(reservation) -> tuple[dict[float, float], str]:
+	"""({tax %: amount}, label) of the voucher's share of the room levy.
 
 	The quote takes a voucher off the room and then charges the levy (service
 	charge, city tax) on what is left; the nights post the levy on the full
@@ -174,51 +207,61 @@ def _voucher_levy_discount(reservation) -> tuple[float, float, str]:
 	percentage of the room rate follows the discount; a fixed or per-person levy
 	does not, as in the quote. Only the room's share of the voucher carries a
 	levy, and only on nights that are billed one."""
-	from kamra.pricing import levy_digits, levy_is_percent
-	discount = float(reservation.discount_amount or 0)
+	from kamra.pricing import levy_digits, levy_is_percent, levy_is_taxed
 	prop = frappe.get_cached_doc("Property", reservation.property)
 	pct = float(prop.get("room_levy_percent") or 0)
 	if not pct or not levy_is_percent(prop):
-		return 0.0, 0.0, ""
-	taxed = prop.get("room_levy_taxable")
-	gst = _room_gst(reservation) if (1 if taxed is None else int(taxed)) else 0.0
-	label = (prop.get("room_levy_label") or "Room levy").lower()
-	if discount <= 0:
-		return 0.0, gst, label  # no voucher now: one posted before is taken back
-	off, _room, _meals = _voucher_on_room(reservation)
-	amount = round(off * pct / 100 * _levied_part(reservation),
-	               levy_digits(reservation.property))
-	return amount, gst, label
+		return {}, ""
+	nights = _levied_nights(reservation)
+	if not levy_is_taxed(reservation.property):
+		nights = [(0.0, price) for _tax, price in nights]
+	digits = levy_digits(reservation.property)
+	off, room, _meals = _voucher_on_room(reservation)
+	# 0 with no voucher now: one posted before is taken back
+	amount = round(off * pct / 100 * sum(price for _tax, price in nights) / (room or 1.0), digits)
+	return _by_tax(amount, nights, digits), (prop.get("room_levy_label") or "Room levy").lower()
 
 
 def _voucher_lines(reservation) -> list[dict]:
-	"""What a voucher takes off the bill, each part at its own tax: the room with
-	the meals, the meals alone where their tax is not the room's (0 where both
-	are taxed alike), and its share of the room levy."""
+	"""What a voucher takes off the bill, a line for each tax: the room's nights
+	with the meals where they are taxed alike, the meals alone where no night has
+	their tax, and its share of the room levy. As the quote, which lowers the tax
+	of every night and of the meals in the same proportion."""
 	from kamra.pricing import levy_digits, room_rate_digits
 	from kamra.tax_split import meal_rate, meal_split
 	digits = room_rate_digits(reservation.property)
-	gst = _room_gst(reservation)
-	meals, meal_gst, split = 0.0, 0.0, None
-	if reservation.get("meal_plan"):
-		nights = reservation.get("night_rates")
+	meals = round(_voucher_on_room(reservation)[2], digits) if reservation.get("meal_plan") else 0.0
+	nights = [(tax, rate) for _night, rate, tax in _quoted_nights(reservation)]
+	lines = [{"description": VOUCHER_LINE, "gst_rate": tax, "off": off, "digits": digits}
+	         for tax, off in _by_tax(
+		float(reservation.discount_amount or 0) - meals, nights, digits).items()]
+	if meals:
+		locked = reservation.get("night_rates")
 		# the last night: one billed before a change can keep an older split
-		split = nights[-1].get("meal_tax_split") if nights else meal_split(
+		split = locked[-1].get("meal_tax_split") if locked else meal_split(
 			reservation.property, frappe.get_cached_doc("Meal Plan", reservation.meal_plan))
-		meal_gst = float(meal_rate(reservation.property, split))
-		if abs(meal_gst - gst) >= 0.001:
-			meals = round(_voucher_on_room(reservation)[2], digits)
-	levy, levy_gst, label = _voucher_levy_discount(reservation)
-	lines = [
-		{"description": VOUCHER_LINE, "gst_rate": gst, "digits": digits,
-		 "off": float(reservation.discount_amount or 0) - meals},
-		{"description": VOUCHER_ON_MEALS, "gst_rate": meal_gst, "tax_split": split or None,
-		 "digits": digits, "off": meals},
-	]
-	if label:  # no % levy here, so never a line for it
-		lines.append({"description": VOUCHER_ON_LEVY + label, "gst_rate": levy_gst,
-		              "digits": levy_digits(reservation.property), "off": levy})
-	return lines
+		tax = float(meal_rate(reservation.property, split))
+		line = _line_at(lines, tax)
+		if line:
+			line["off"] += meals
+		else:
+			lines.append({"description": VOUCHER_ON_MEALS, "gst_rate": tax, "off": meals,
+			              "tax_split": split or None, "digits": digits})
+	levy, label = _voucher_levy_discount(reservation)
+	return lines + [
+		{"description": VOUCHER_ON_LEVY + label, "gst_rate": tax, "off": off,
+		 "digits": levy_digits(reservation.property)} for tax, off in levy.items()]
+
+
+def _same_tax(one: float, other: float) -> bool:
+	"""A billed night's tax is read back at 2 decimals (charged_nights), so 13.88
+	is 13.875."""
+	return abs(one - other) < 0.01
+
+
+def _line_at(lines: list[dict], tax: float) -> dict | None:
+	"""The line taxed at `tax` %."""
+	return next((line for line in lines if _same_tax(line["gst_rate"], tax)), None)
 
 
 def _voucher_charge(line: dict, off: float, date) -> dict:
@@ -231,10 +274,10 @@ def _voucher_charge(line: dict, off: float, date) -> dict:
 
 def sync_voucher_discount(reservation):
 	"""The voucher's discount goes on the bill once, when the folio opens: a
-	line for the room and meals (two where their tax differs), one for its share
-	of the levy. When the stay is priced again after that (a Percent voucher
-	follows the new price, #842) or its levy exemption changes, post the
-	difference, so the bill still comes to the booked total."""
+	line for each tax of the room and meals, and of its share of the levy. When
+	the stay is priced again after that (a Percent voucher follows the new price,
+	#842) or its levy exemption changes, post the difference at each tax, so the
+	bill still comes to the booked total."""
 	from kamra.business_date import get_business_date
 	folio = frappe.db.get_value(
 		"Folio", {"reservation": reservation.name, "folio_type": "Guest"})
@@ -251,23 +294,19 @@ def sync_voucher_discount(reservation):
 		{"res": reservation.name, "own": (VOUCHER_LINE, VOUCHER_ON_MEALS),
 		 "levy": VOUCHER_ON_LEVY + "%"}, as_dict=True)
 	lines = _voucher_lines(reservation)
-	room, meals, *levy = lines
-	meals_apart = bool(meals["off"])
+	on_levy = [line for line in lines if line["description"].startswith(VOUCHER_ON_LEVY)]
+	on_room = lines[:len(lines) - len(on_levy)]
 	for row in posted:
-		if row.description.startswith(VOUCHER_ON_LEVY):
-			line = levy[0] if levy else None
-		elif meals_apart and abs(row.gst_rate - meals["gst_rate"]) < 0.001:
-			line = meals  # or the one line for both, from when they were taxed alike
-		elif row.description == VOUCHER_ON_MEALS:
-			# the meals are gone or taxed otherwise now: back off as it was posted
-			line = {**row, "digits": meals["digits"], "off": 0.0}
-			lines.append(line)
-		else:
-			line = room
-		if line:
-			line["off"] += float(row.amount or 0)
+		same = on_levy if row.description.startswith(VOUCHER_ON_LEVY) else on_room
+		if not same:
+			continue  # no % levy here now, so nothing to compare its line with
+		line = _line_at(same, row.gst_rate)
+		if not line:  # nothing is taxed like this now: back off as it was posted
+			line = {**row, "digits": same[0]["digits"], "off": 0.0}
+			same.append(line)
+		line["off"] += float(row.amount or 0)
 	day = get_business_date(reservation.property)
-	lines = [_voucher_charge(line, off, day) for line in lines
+	lines = [_voucher_charge(line, off, day) for line in on_room + on_levy
 	         if (off := round(line["off"], line["digits"]))]
 	if not lines:
 		return
@@ -699,8 +738,8 @@ def _bed_line_stands(reservation_name: str, date: str) -> bool:
 
 
 def _room_gst(reservation) -> float:
-	"""Effective GST for this reservation's first night (used for the
-	discount line). Slab-aware."""
+	"""Effective GST for this reservation's first night (used for policy
+	fees, and for a voucher with no night to read). Slab-aware."""
 	from kamra.pricing import room_gst_rate
 
 	locked = locked_night(reservation, reservation.check_in_date)
