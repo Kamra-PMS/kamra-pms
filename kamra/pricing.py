@@ -964,13 +964,27 @@ def room_rate_digits(property: str) -> int:
 	return calc_digits(property)
 
 
+def rate_plan_meal_factor(rate_plan: str | None) -> Decimal:
+	"""What a rate plan multiplies the meal plan price by: its percent when
+	"Discount also applies to meals" is ticked, 1 otherwise."""
+	if not rate_plan:
+		return Decimal(1)
+	rp = frappe.get_cached_doc("Rate Plan", rate_plan)
+	if not cint(rp.get("modifier_on_meals")) or rp.get("own_prices") \
+			or rp.modifier_type != "Percent":
+		return Decimal(1)
+	return max(Decimal(0), Decimal(1) + _dec(rp.modifier_value) / Decimal(100))
+
+
 def meal_night_net(property: str, plan, adults, children,
-                   reading: dict | None = None) -> Decimal:
+                   reading: dict | None = None, rate_plan: str | None = None) -> Decimal:
 	"""One night of a meal plan before tax (and levy) - what the quote adds up,
 	the booking locks and the folio bills. `plan` is the Meal Plan (or its two
-	prices), read like any extra (`extra_net`)."""
+	prices), read like any extra (`extra_net`). `rate_plan`: the plan that
+	priced the room, when one did (`rate_plan_meal_factor`)."""
 	price = (int(adults or 0) * _dec(plan.get("price_per_adult"))
 	         + int(children or 0) * _dec(plan.get("price_per_child")))
+	price *= rate_plan_meal_factor(rate_plan)
 	from kamra.tax_split import meal_rate, meal_split
 	return extra_net(property, price, meal_rate(property, meal_split(property, plan)), reading)
 
@@ -1885,7 +1899,9 @@ def quote(
 	else:
 		rate_plan_applied = False
 
-	if rate_plan and not agreed_rate and not rate_plan_applied:
+	# the plan that moves this stay's room price, and its meals when it says so
+	room_plan = rate_plan if not agreed_rate and not rate_plan_applied else None
+	if room_plan:
 		old_room_total = room_total
 		room_total = max(apply_rate_plan(rate_plan, room_total), los_floor)
 		if old_room_total:
@@ -1901,7 +1917,7 @@ def quote(
 	if meal_plan:
 		mp = frappe.get_doc("Meal Plan", meal_plan)
 		meal_total = billable_nights * meal_night_net(property, mp, adults, children,
-		                                              reading)
+		                                              reading, room_plan)
 	if meal_plan:
 		from kamra.tax_split import meal_rate, meal_split
 		FNB_GST = meal_rate(property, meal_split(property, mp))

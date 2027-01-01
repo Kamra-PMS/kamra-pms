@@ -759,6 +759,18 @@ class Reservation(Document):
 		return min(self.billable_children(), sum(
 			1 for o in self.occupants if o.age and free < int(o.age) <= age))
 
+	def plan_on_price(self) -> str | None:
+		"""The rate plan that moved this stay's room price, as pricing.quote
+		applies it: not under an agreed rate, nor on an hourly or block day-use
+		plan, which sets the price by itself."""
+		if flt(self.get("agreed_rate")) > 0:
+			return None
+		if cint(self.get("is_day_use")):
+			from kamra.day_use import plan_billing
+			if plan_billing(self.rate_plan):
+				return None
+		return self.rate_plan or None
+
 	def quote_inputs(self) -> dict:
 		"""What the pricing engine needs to price this stay as it stands."""
 		voucher_code = None
@@ -1021,7 +1033,8 @@ class Reservation(Document):
 				["price_per_adult", "price_per_child", "tax_split"], as_dict=True) or {}
 			split = meal_split(self.property, mp)
 			meal = round(float(meal_night_net(
-				self.property, mp, self.adults or 1, self.children)), 6)
+				self.property, mp, self.adults or 1, self.children,
+				rate_plan=self.plan_on_price())), 6)
 		return [{"stay_date": d,
 		         "rate": round(_nightly_room_rate(self, d), digits),
 		         "gst_rate": _nightly_gst(self, d), "meal_amount": meal,
@@ -1287,7 +1300,8 @@ class Reservation(Document):
 			split = meal_split(self.property, mp)
 			meal = round(float(meal_night_net(
 				self.property, mp, self.adults or 1, self.children,
-				extra_reading(self.property, q.get("levy_on_extras")))), 6)
+				extra_reading(self.property, q.get("levy_on_extras")),
+				self.plan_on_price())), 6)
 		# a price shown with tax / the levy inside it is split by division; the
 		# pieces only add back up to the shown price at 6 decimals
 		from kamra.pricing import room_rate_digits
