@@ -83,18 +83,26 @@ def availability_cells(conn, date_from, date_to) -> dict[str, dict[str, dict]]:
 
 
 def _plan_night_rate(property: str, room_type: str, rate_plan: str | None, d,
-                     adults: int | None = None) -> Decimal | None:
+                     adults: int | None = None, meal_code: str | None = None) -> Decimal | None:
 	"""The pricing engine's room total for one night from `d`, on `rate_plan`
 	(None: the room type's base price), for `adults` (default the type's base
-	occupancy, or 2), to 2 decimals. None when the night cannot be quoted or
-	is not worth more than 0."""
+	occupancy, or 2), to 2 decimals. With `meal_code`, that meal plan for the
+	same guests is in it. None when the night cannot be quoted or is not worth
+	more than 0."""
 	from kamra.pricing import quote
 	adults = adults or frappe.db.get_value("Room Type", room_type, "base_occupancy") or 2
 	try:
 		q = quote(property, room_type, str(d), str(add_days(d, 1)), adults=int(adults),
 		          children=0, rate_plan=rate_plan or None, check_restrictions=False,
 		          booking_window=False)
-		total = Decimal(str(q["room_total"])).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+		total = Decimal(str(q["room_total"]))
+		if meal_code and total > 0:
+			from kamra.channel_meals import meal_to_send
+			meal = meal_to_send(property, meal_code, adults, rate_plan, 1, q["nightly"][0]["gst_rate"])
+			if meal is None:
+				return None
+			total += meal
+		total = total.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 	except Exception:
 		return None
 	return total if total > 0 else None
@@ -138,10 +146,11 @@ def _night_rates(property: str, mapping, d):
 	"""A plan's price for night `d`: one rate, or [{occupancy, rate}] when the
 	provider's plan sells several occupancies. None when any is missing."""
 	occ = _occupancies(mapping)
+	meal = {"meal_code": mapping.meal_plan_code} if mapping.get("meal_plan_code") else {}
 	if not occ:
-		return _plan_night_rate(property, mapping.room_type, mapping.rate_plan, d)
+		return _plan_night_rate(property, mapping.room_type, mapping.rate_plan, d, **meal)
 	rates = [{"occupancy": o, "rate": _plan_night_rate(
-		property, mapping.room_type, mapping.rate_plan, d, adults=o)} for o in occ]
+		property, mapping.room_type, mapping.rate_plan, d, adults=o, **meal)} for o in occ]
 	return None if any(r["rate"] is None for r in rates) else rates
 
 
@@ -712,7 +721,7 @@ def enqueue_ari_flushes() -> None:
 # Triggers, the full sync on demand and the nightly sweep
 # ---------------------------------------------------------------------------
 
-_HORIZON_SOURCES = ("Rate Plan", "Room Type", "Hurdle Rate", "Rate Guardrail")
+_HORIZON_SOURCES = ("Rate Plan", "Meal Plan", "Room Type", "Hurdle Rate", "Rate Guardrail")
 
 
 def _dates(*values) -> list:

@@ -24,11 +24,12 @@ from kamra.tests.audit_fixtures import (
 
 
 class RatePlanMealsCase(AuditTestCase):
-	"""A room at 330 and a breakfast at 50 a guest, tax and a 10% levy inside."""
+	"""A room at 330,000 and a breakfast at 50,000 a guest, with 10% tax and a
+	10% levy inside both."""
 
 	properties = (PROP_A,)
-	PROP = {"rates_include_tax": 1, "rates_include_levy": 1, "room_levy_percent": 10,
-	        "room_levy_taxable": 1, "levy_room_only": 0}
+	PROP = {"country": "Indonesia", "currency": "IDR", "rates_include_tax": 1, "rates_include_levy": 1,
+	        "room_levy_percent": 10, "room_levy_taxable": 1, "levy_room_only": 0}
 	ROOM, MEAL = 330000, 50000
 
 	def setUp(self):
@@ -153,7 +154,8 @@ class TestRatePlanMeals(RatePlanMealsCase):
 
 
 class TestPricesBeforeTax(RatePlanMealsCase):
-	PROP = {"rates_include_tax": 0, "rates_include_levy": 0, "room_levy_percent": 0}
+	PROP = {"country": "Indonesia", "currency": "IDR", "rates_include_tax": 0,
+	        "rates_include_levy": 0, "room_levy_percent": 0}
 
 	def test_the_meal_before_tax_is_ten_percent_less(self):
 		def meal(plan):
@@ -163,7 +165,7 @@ class TestPricesBeforeTax(RatePlanMealsCase):
 
 
 class TestThreeDecimals(RatePlanMealsCase):
-	PROP = {"currency": "KWD", "rates_include_tax": 1, "rates_include_levy": 1,
+	PROP = {"country": "Kuwait", "currency": "KWD", "rates_include_tax": 1, "rates_include_levy": 1,
 	        "room_levy_percent": 10, "room_levy_taxable": 1, "levy_room_only": 0}
 	ROOM, MEAL = 33.335, 5.125
 

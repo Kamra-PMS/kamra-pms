@@ -84,7 +84,8 @@ def _connections(property: str | None = None, only_active=True):
 def _mappings(connection: str) -> list[dict]:
 	return frappe.get_all(
 		"Channel Room Mapping", filters={"connection": connection},
-		fields=["room_type", "external_room_id", "external_rate_id", "rate_plan", "occupancies"])
+		fields=["room_type", "external_room_id", "external_rate_id", "rate_plan",
+		        "meal_plan_code", "occupancies"])
 
 
 def _sellable_by_night(property: str, room_type: str, check_in,
@@ -147,8 +148,8 @@ def ari_snapshot(property: str, connection: str | None, days: int = 90, start=No
 	start = str(start or nowdate())
 	end = add_days(start, days)
 
-	def rate(room_type, d, d2):
-		return _one_night_rate(property, room_type, d, d2) if with_rates else None
+	def rate(m, d, d2):
+		return _one_night_rate(property, m.room_type, d, d2, m.get("meal_plan_code")) if with_rates else None
 
 	for m in mappings:
 		row = {"room_type": m.room_type,
@@ -171,7 +172,7 @@ def ari_snapshot(property: str, connection: str | None, days: int = 90, start=No
 			d2 = add_days(d, 1)
 			if str(d) in locked:
 				row["days"].append({"date": str(d), "available": 0,
-				                    "rate": rate(m.room_type, d, d2)})
+				                    "rate": rate(m, d, d2)})
 				continue
 			hold = _block_hold(property, m.room_type, d, d2)
 			if use_siu:
@@ -185,7 +186,7 @@ def ari_snapshot(property: str, connection: str | None, days: int = 90, start=No
 			if sellable:
 				avail = min(avail, sellable[i])
 			row["days"].append({"date": str(d), "available": avail,
-			                    "rate": rate(m.room_type, d, d2)})
+			                    "rate": rate(m, d, d2)})
 		out.append(row)
 	_apply_villa_lockout(out, meta)
 	if connection:  # a channel push, not an iCal feed
@@ -244,9 +245,10 @@ def _apply_channel_terms(rows: list[dict], connection: str) -> None:
 				day["rate"] = float(channel_price(day["rate"], m))
 
 
-def _one_night_rate(property: str, room_type: str, d, d2) -> float:
-	"""The pricing engine's one-night sell rate (2 adults), 0 when the
-	night cannot be quoted - availability still goes out for that day."""
+def _one_night_rate(property: str, room_type: str, d, d2, meal_code: str | None = None) -> float:
+	"""The pricing engine's one-night sell rate (2 adults), with the meal plan
+	`meal_code` in it when the mapping names one. 0 when the night cannot be
+	quoted - availability still goes out for that day."""
 	from kamra.pricing import quote, rates_include_levy
 	try:
 		q = quote(property, room_type, str(d), str(d2), 2, 0, check_restrictions=False,
@@ -265,6 +267,12 @@ def _one_night_rate(property: str, room_type: str, d, d2) -> float:
 			if not _levy_is_taxed(property):
 				levy /= 1 + float(night.get("gst_rate") or 0) / 100
 			rate += levy
+		if meal_code and rate > 0:
+			from kamra.channel_meals import meal_to_send
+			meal = meal_to_send(property, meal_code, 2, None, rate / float(night["rate"]), night["gst_rate"])
+			if meal is None:
+				return 0.0
+			rate += float(meal)
 		return round(rate, 2)
 	except Exception:
 		return 0.0
