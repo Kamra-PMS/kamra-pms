@@ -25,14 +25,14 @@ _MONEY_FIELDS = ("auto_price", "amount_before_tax", "tax_amount", "amount_after_
                  "rate_lock_key", "price_kept_for", "package_override", "extra_guest_on_top")
 _MONEY_ROWS = {"night_rates": ("stay_date", "rate", "gst_rate", "meal_amount",
                                "hand_price", "demand_premium_pct", "extra_guest_rate",
-                               "meal_tax_split"),
+                               "meal_tax_split", "meal_package"),
                "addons": ("experience", "qty", "rate", "amount", "gst_rate",
                           "levy_percent", "posted")}
 
 
 def _money_rows(doc, table) -> list[tuple]:
 	return [tuple(str(r.get(f)) if f == "stay_date" else
-	              (round(flt(r.get(f)), 6) if f not in ("experience", "meal_tax_split")
+	              (round(flt(r.get(f)), 6) if f not in ("experience", "meal_tax_split", "meal_package")
 	               else r.get(f) or None)
 	              for f in _MONEY_ROWS[table])
 	        for r in doc.get(table) or []]
@@ -1013,19 +1013,22 @@ class Reservation(Document):
 		from kamra.folio import _nightly_gst, _nightly_room_rate
 		from kamra.pricing import meal_night_net, room_rate_digits
 		from kamra.tax_split import meal_split
+		from kamra.package import meal_package
 		digits = room_rate_digits(self.property)
-		meal, split = 0.0, None
+		meal, split, package = 0.0, None, None
 		if self.meal_plan:
 			mp = frappe.db.get_value(
 				"Meal Plan", self.meal_plan,
-				["price_per_adult", "price_per_child", "tax_split"], as_dict=True) or {}
+				["price_per_adult", "price_per_child", "tax_split",
+				 "package_components", "label", "code"], as_dict=True) or {}
 			split = meal_split(self.property, mp)
+			package = meal_package(self.property, mp)
 			meal = round(float(meal_night_net(
 				self.property, mp, self.adults or 1, self.children)), 6)
 		return [{"stay_date": d,
 		         "rate": round(_nightly_room_rate(self, d), digits),
 		         "gst_rate": _nightly_gst(self, d), "meal_amount": meal,
-		         "meal_tax_split": split,
+		         "meal_tax_split": split, "meal_package": package,
 		         "demand_premium_pct": 0, "hand_price": 0} for d in sorted(dates)]
 
 	def _night_money(self, row, on_top: bool = True) -> tuple[float, float]:
@@ -1061,8 +1064,15 @@ class Reservation(Document):
 			extras.append((flt(extra_net(self.property, over, gst, reading)), gst, reading))
 		meal = flt(row.meal_amount) if self.meal_plan else 0.0
 		if meal:
-			extras.append((meal, flt(meal_rate(self.property, row.get("meal_tax_split"))),
-			               booking_reading(self)))
+			from kamra.package import locked_package, split_locked_net
+			parts = locked_package(self.property, None, row.get("meal_package"))
+			if parts:
+				reading = booking_reading(self)
+				for part, net in split_locked_net(meal, parts):
+					extras.append((float(net), float(part["rate"]), reading))
+			else:
+				extras.append((meal, flt(meal_rate(self.property, row.get("meal_tax_split"))),
+				               booking_reading(self)))
 		for amount, rate, reading in extras:
 			base, tax = base + amount, tax + amount * rate / 100
 			if reading["levy_on_extras"] and not cint(self.get("levy_exempt")) \
@@ -1277,14 +1287,17 @@ class Reservation(Document):
 		plan_free = sum(float(n["rate"]) for n in nightly)
 		room_total = float(q.get("room_total") or 0)
 		factor = room_total / plan_free if plan_free else 1.0
-		meal, split = 0.0, None
+		meal, split, package = 0.0, None, None
 		if self.meal_plan:
 			mp = frappe.db.get_value(
 				"Meal Plan", self.meal_plan,
-				["price_per_adult", "price_per_child", "tax_split"], as_dict=True) or {}
+				["price_per_adult", "price_per_child", "tax_split",
+				 "package_components", "label", "code"], as_dict=True) or {}
 			from kamra.pricing import extra_reading, meal_night_net
 			from kamra.tax_split import meal_split
+			from kamra.package import meal_package
 			split = meal_split(self.property, mp)
+			package = meal_package(self.property, mp)
 			meal = round(float(meal_night_net(
 				self.property, mp, self.adults or 1, self.children,
 				extra_reading(self.property, q.get("levy_on_extras")))), 6)
@@ -1304,6 +1317,7 @@ class Reservation(Document):
 				"gst_rate": float(n.get("gst_rate") or 0),
 				"meal_amount": meal,
 				"meal_tax_split": split,
+				"meal_package": package,
 				"demand_premium_pct": float(n.get("demand_premium_pct") or 0),
 				# what the desk typed for the night (0: Kamra priced it)
 				"hand_price": float(n.get("typed_price") or 0),
@@ -1438,6 +1452,17 @@ class Reservation(Document):
 		prev_meals = {str(r.stay_date): flt(r.meal_amount)
 		              for r in self.get("night_rates") or []}
 		meal_gst = flt(_fnb_gst(self.property))
+		if self.meal_plan:
+			from kamra.package import meal_package, parse_components
+			from kamra.tax_split import effective_rate, meal_rate, meal_split
+			mp = frappe.get_cached_doc("Meal Plan", self.meal_plan)
+			pkg = meal_package(self.property, mp)
+			if pkg:
+				meal_gst = float(effective_rate([
+					{"share": p["share"], "rate": p["rate"]}
+					for p in parse_components(pkg)]))
+			else:
+				meal_gst = float(meal_rate(self.property, meal_split(self.property, mp)))
 		meal_reading = booking_reading(self)
 		meal_levy = (meal_reading["levy_on_extras"] and not exempt
 		             and percent)

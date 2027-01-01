@@ -5654,6 +5654,7 @@ Pack list,Pack list,قائمة التجهيز,Lista de materiales,Lista de pacot
 PACK TO GO,PACK TO GO,للتغليف والأخذ,EMPACAR PARA LLEVAR,PACOTE PARA IR,打包外带,,,translated
 package,package,باقة,paquete,pacote,套餐,screens/Recreation.tsx,,translated
 Package,Package,الباقة,Paquete,Pacote,套餐,screens/BanquetFunction.tsx,,translated
+Package components,Package components,,,,,screens/configs.ts,,needs_translation
 Package Nights,Package Nights,ليالي الباقة,Noches del paquete,Noites do pacote,套餐晚数,,,translated
 Package of treatments,Package of treatments,باقة علاجات,Paquete de tratamientos,Pacote de tratamentos,疗程套餐,screens/Recreation.tsx,,translated
 Package price for 3 occupants,Package price for 3 occupants,سعر الباقة لثلاثة أشخاص,Precio del paquete para 3 ocupantes,Preço do pacote para 3 ocupantes,3 人入住套餐价,,,translated

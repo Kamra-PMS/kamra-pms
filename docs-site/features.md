@@ -139,8 +139,8 @@ The property's country picks a **localisation pack**: tax rules and
 labels, invoice wording, currency and number format, the ID documents the
 desk accepts and the ways to pay. Packs exist for India (GST), Indonesia,
 Thailand, Malaysia, the Philippines, the UAE and Saudi Arabia (with ZATCA
-e-invoicing), Argentina, Brazil, Germany (7% MwSt on lodging, 19% on food and
-services), Nicaragua, Laos and Samoa, plus a flat-tax pack for everywhere else. Adding
+e-invoicing), Argentina, Brazil, Germany (7% MwSt on lodging and restaurant food, 19% on
+drinks and services; breakfast posts as food and drinks lines), Nicaragua, Laos and Samoa, plus a flat-tax pack for everywhere else. Adding
 a country is one Python file. See [Country setup](/country-setup).
 
 ## Short-term rentals

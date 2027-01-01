@@ -31,6 +31,7 @@ class TestTaxSplit(IntegrationTestCase):
 			"doctype": "Property",
 			"property_name": "TEST SPLIT " + frappe.generate_hash(length=6),
 			"country": "Germany", "currency": "EUR",
+			"rates_include_tax": 1,
 		}).insert(ignore_permissions=True).name
 		rt = frappe.get_doc({
 			"doctype": "Room Type", "property": prop, "room_type_code": "STD",
@@ -58,11 +59,9 @@ class TestTaxSplit(IntegrationTestCase):
 		post_room_night(res, ci)
 		folio = frappe.get_doc("Folio", folio_name)
 		meals = [c for c in folio.charges if c.charge_type == "Meal Plan"]
-		self.assertEqual(len(meals), 1)
-		self.assertEqual(meals[0].tax_split, plan.tax_split)
-		self.assertAlmostEqual(float(meals[0].amount), 20, places=2)
-		tax = 20 * float(effective_rate(parse_split(SPLIT))) / 100
-		self.assertAlmostEqual(float(meals[0].gst_amount), tax, places=2)
+		# Germany sells the split as a package: two invoice lines, one per rate
+		self.assertEqual(len(meals), 2)
+		self.assertAlmostEqual(sum(float(c.total) for c in meals), 20, places=2)
 		from kamra.api import folio_invoice
 		inv = folio_invoice(folio_name)
 		rates = {row["rate"]: row for row in inv["tax_summary"]}
@@ -71,9 +70,10 @@ class TestTaxSplit(IntegrationTestCase):
 		# the room night is also 7% in Germany; the breakfast adds its 70% share
 		room_taxable = sum(float(c.amount or 0) for c in folio.charges
 		                   if c.charge_type == "Room")
-		paid = 20 + tax
-		self.assertAlmostEqual(rates[7.0]["taxable"], room_taxable + paid * 0.7 / 1.07, places=2)
-		self.assertAlmostEqual(rates[19.0]["taxable"], paid * 0.3 / 1.19, places=2)
+		food = next(c for c in meals if float(c.gst_rate) == 7)
+		drinks = next(c for c in meals if float(c.gst_rate) == 19)
+		self.assertAlmostEqual(rates[7.0]["taxable"], room_taxable + float(food.amount), places=2)
+		self.assertAlmostEqual(rates[19.0]["taxable"], float(drinks.amount), places=2)
 
 	def german_stay(self, inclusive=1, **prop):
 		"""A two-night booking with a €20 breakfast on a plan with no split set."""
@@ -104,10 +104,11 @@ class TestTaxSplit(IntegrationTestCase):
 	def test_a_german_breakfast_is_split_without_any_setting(self):
 		res = self.german_stay()
 		folio, lines = self.meals(res, *self.nights)
-		self.assertEqual(len(lines), 2)
-		for line in lines:
-			self.assertAlmostEqual(line.total, 20, places=2)
-			self.assertAlmostEqual(line.gst_amount, 1.87, places=2)
+		self.assertEqual(len(lines), 4)
+		for night in self.nights:
+			night_lines = [c for c in lines if str(c.posting_date) == night]
+			self.assertEqual(len(night_lines), 2)
+			self.assertAlmostEqual(sum(c.total for c in night_lines), 20, places=2)
 		# what was booked is what is billed
 		self.assertAlmostEqual(res.amount_after_tax, 254, places=2)
 		self.assertAlmostEqual(sum(c.total for c in folio.charges), 254, places=2)
@@ -124,12 +125,12 @@ class TestTaxSplit(IntegrationTestCase):
 		plan.tax_split = '[{"share":100,"rate":7}]'
 		plan.save(ignore_permissions=True)
 		_folio, lines = self.meals(res, self.nights[0])
-		self.assertAlmostEqual(lines[0].total, 20, places=2)
-		self.assertAlmostEqual(lines[0].gst_amount, 1.87, places=2)
+		self.assertAlmostEqual(sum(c.total for c in lines), 20, places=2)
+		self.assertAlmostEqual(round(sum(c.gst_amount for c in lines), 2), 1.87, places=2)
 
 	def test_no_tax_hotel_and_exempt_guest_pay_no_breakfast_tax(self):
 		_folio, lines = self.meals(self.german_stay(no_tax=1), self.nights[0])
-		self.assertEqual(lines[0].gst_amount, 0)
+		self.assertTrue(all(c.gst_amount == 0 for c in lines))
 		res = self.german_stay()
 		folio, _lines = self.meals(res, self.nights[0])
 		from kamra.tax_exempt import set_folio
@@ -138,15 +139,15 @@ class TestTaxSplit(IntegrationTestCase):
 		self.assertEqual(folio.tax_total, 0)
 		set_folio(folio.name, False, None)
 		folio.reload()
-		line = next(c for c in folio.charges if c.charge_type == "Meal Plan")
-		self.assertAlmostEqual(line.gst_amount, 1.87, places=2)
+		meal_tax = sum(c.gst_amount for c in folio.charges if c.charge_type == "Meal Plan")
+		self.assertAlmostEqual(round(meal_tax, 2), 1.87, places=2)
 
 	def test_a_corrected_breakfast_stays_split(self):
 		from kamra.api import correct_folio_charge, folio_invoice
 		folio, lines = self.meals(self.german_stay(), self.nights[0])
 		correct_folio_charge(folio.name, lines[0].name, amount=10, reason="One child less")
 		folio.reload()
-		self.assertEqual(folio.charges[-1].tax_split, lines[0].tax_split)
+		self.assertAlmostEqual(float(folio.charges[-1].gst_rate), float(lines[0].gst_rate), places=2)
 		rates = {r["rate"] for r in folio_invoice(folio.name)["tax_summary"]}
 		self.assertEqual(rates, {7.0, 19.0})
 
@@ -154,24 +155,31 @@ class TestTaxSplit(IntegrationTestCase):
 		from kamra.patches.v50.split_german_meal_nights import execute
 		for inclusive in (1, 0):
 			with self.subTest(inclusive=inclusive), \
-					patch("kamra.localization.germany.MEAL_TAX_SPLIT", None):
+					patch("kamra.localization.germany.MEAL_TAX_SPLIT", None), \
+					patch("kamra.localization.germany.MEAL_PACKAGE", None):
 				res = self.german_stay(inclusive)
 				_folio, lines = self.meals(res, self.nights[0])
 				was = res.amount_after_tax
-				self.assertAlmostEqual(lines[0].gst_rate, 19)
+				self.assertAlmostEqual(lines[0].gst_rate, 7)
 			execute()
 			execute()
+			from kamra.patches.v51.lock_meal_packages import execute as lock_packages
+			lock_packages()
 			res.reload()
 			folio, lines = self.meals(res, self.nights[1])
-			self.assertAlmostEqual(lines[0].gst_rate, 19)  # billed before: as it was
-			self.assertEqual(lines[1].tax_split, SPLIT)
+			first = [c for c in lines if str(c.posting_date) == self.nights[0]]
+			later = [c for c in lines if str(c.posting_date) == self.nights[1]]
+			self.assertAlmostEqual(first[0].gst_rate, 7)  # billed before: as it was
+			self.assertEqual(len(later), 2)
 			self.assertAlmostEqual(sum(c.total for c in folio.charges),
 			                       res.amount_after_tax, places=2)
 			if inclusive:
 				self.assertAlmostEqual(res.amount_after_tax, was, places=2)
-				self.assertAlmostEqual(lines[1].total, 20, places=2)
+				self.assertAlmostEqual(sum(c.total for c in later), 20, places=2)
 			else:
-				self.assertLess(res.amount_after_tax, was)
+				# tax on top: the package taxes drinks at 19%, so the open
+				# night can cost more than a night billed at the food rate
+				self.assertNotAlmostEqual(res.amount_after_tax, was, places=2)
 			have = {str(r.stay_date): r for r in res.night_rates}
 			self.assertTrue(res._total_follows_nights(list(have), have))
 

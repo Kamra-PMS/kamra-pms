@@ -39,8 +39,10 @@ class TestGermanyPack(unittest.TestCase):
 			)
 
 	def test_fnb_and_services_use_standard_rate(self):
-		self.assertEqual(germany.fnb_tax_rate("P"), 19.0)
+		self.assertEqual(germany.fnb_tax_rate("P"), 7.0)
 		self.assertEqual(germany.services_tax_rate("P"), 19.0)
+		self.assertIn('"Food"', germany.MEAL_PACKAGE)
+		self.assertIn('"Beverages"', germany.MEAL_PACKAGE)
 		self.assertEqual(localization.services_tax_rate(germany, "P"), 19.0)
 		self.assertEqual(germany.tax_rate_options("P"), [0, 7, 19])
 

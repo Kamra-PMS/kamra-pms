@@ -971,6 +971,10 @@ def meal_night_net(property: str, plan, adults, children,
 	prices), read like any extra (`extra_net`)."""
 	price = (int(adults or 0) * _dec(plan.get("price_per_adult"))
 	         + int(children or 0) * _dec(plan.get("price_per_child")))
+	from kamra.package import meal_night_package_net
+	packaged = meal_night_package_net(property, plan, adults, children, reading)
+	if packaged is not None:
+		return packaged
 	from kamra.tax_split import meal_rate, meal_split
 	return extra_net(property, price, meal_rate(property, meal_split(property, plan)), reading)
 
@@ -1902,10 +1906,22 @@ def quote(
 		mp = frappe.get_doc("Meal Plan", meal_plan)
 		meal_total = billable_nights * meal_night_net(property, mp, adults, children,
 		                                              reading)
+	meal_tax = Decimal(0)
 	if meal_plan:
-		from kamra.tax_split import meal_rate, meal_split
-		FNB_GST = meal_rate(property, meal_split(property, mp))
-	meal_tax = meal_total * _dec(FNB_GST) / Decimal(100)
+		from kamra.package import meal_package, package_nets, parse_components
+		raw = meal_package(property, mp)
+		if raw:
+			price = (int(adults or 0) * _dec(mp.get("price_per_adult"))
+			         + int(children or 0) * _dec(mp.get("price_per_child")))
+			night_tax = sum(
+				(net * part["rate"] / Decimal(100)
+				 for part, net in package_nets(property, price, parse_components(raw), reading)),
+				Decimal(0))
+			meal_tax = billable_nights * night_tax
+		else:
+			from kamra.tax_split import meal_rate, meal_split
+			FNB_GST = meal_rate(property, meal_split(property, mp))
+			meal_tax = meal_total * _dec(FNB_GST) / Decimal(100)
 
 	subtotal = room_total + meal_total
 

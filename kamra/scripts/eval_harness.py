@@ -3252,7 +3252,7 @@ def t46():
 	assert uae.invoice_context(
 		frappe.get_doc("Property", "EVAL Dubai Hotel"))["tax_id_label"] == "TRN"
 	from kamra.localization import germany
-	assert germany.fnb_tax_rate("EVAL Berlin Hotel") == 19.0
+	assert germany.fnb_tax_rate("EVAL Berlin Hotel") == 7.0
 	assert germany.services_tax_rate("EVAL Berlin Hotel") == 19.0
 	gctx = germany.invoice_context(frappe.get_doc("Property", "EVAL Berlin Hotel"))
 	assert gctx["tax_id_label"] == "USt-IdNr.", gctx
@@ -3261,6 +3261,14 @@ def t46():
 	parts = parse_split('[{"share":70,"rate":7},{"share":30,"rate":19}]')
 	# EUR 20 with tax inside is 14 at 7% and 6 at 19%
 	assert round(float(split_tax(18.126135, parts)), 2) == 1.87, split_tax(18.126135, parts)
+	from kamra.package import allocate_gross, parse_components, split_nets
+	comps = parse_components(germany.MEAL_PACKAGE)
+	grosses = allocate_gross(20, comps, 2)
+	assert [float(g) for g in grosses] == [14.0, 6.0], grosses
+	nets = split_nets(grosses, comps, True)
+	assert round(float(nets[0][0]), 2) == 13.08 and round(float(nets[1][0]), 2) == 5.04, nets
+	odd = allocate_gross(19.99, comps, 2)
+	assert round(sum(float(g) for g in odd), 2) == 19.99, odd
 
 
 @check("generic pack: currency symbol comes from the Currency master")

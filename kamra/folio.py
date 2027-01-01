@@ -1201,27 +1201,55 @@ def post_room_night(reservation, date, folios=None) -> bool:
 		if locked is not None:
 			meal_amount = float(locked.meal_amount or 0)
 			meal_split = locked.get("meal_tax_split")
+			meal_pkg = locked.get("meal_package")
 		else:
 			from kamra.pricing import meal_night_net
 			from kamra.tax_split import meal_split as split_of
+			from kamra.package import meal_package as package_of
 			meal_split = split_of(reservation.property, mp)
+			meal_pkg = package_of(reservation.property, mp)
 			meal_amount = round(float(meal_night_net(
 				reservation.property, mp, reservation.adults or 1,
 				reservation.children, reading)), 6)
 		if meal_amount:
-			from kamra.tax_split import meal_rate
-			_append_extra(folios, reservation, "Meal Plan", {
-				"posting_date": date,
-				"charge_type": "Meal Plan",
-				"reservation": reservation.name,
-				"description": f"{mp.label or mp.code} × {reservation.adults} adult(s)",
-				"qty": 1,
-				"rate": meal_amount,
-				"amount": meal_amount,
-				"gst_rate": float(meal_rate(reservation.property, meal_split)),
-				"tax_split": meal_split or None,
-				"auto_posted": 1,
-			}, reading)
+			from kamra.package import locked_package, split_locked_net
+			parts = locked_package(reservation.property, mp, meal_pkg)
+			if not parts and meal_split:
+				from kamra.package import meal_package as package_of
+				# a night locked with a one-line split still itemises when the
+				# country pack sells meals as a package
+				parts = locked_package(
+					reservation.property, mp, package_of(reservation.property, mp))
+			if parts:
+				key = frappe.generate_hash(length=12)
+				party = f"{mp.label or mp.code} × {reservation.adults} adult(s)"
+				for part, net in split_locked_net(meal_amount, parts):
+					_append_extra(folios, reservation, "Meal Plan", {
+						"posting_date": date,
+						"charge_type": "Meal Plan",
+						"reservation": reservation.name,
+						"description": f"{part['label']} · {party}"[:140],
+						"qty": 1,
+						"rate": float(net),
+						"amount": float(net),
+						"gst_rate": float(part["rate"]),
+						"package_key": key,
+						"auto_posted": 1,
+					}, reading)
+			else:
+				from kamra.tax_split import meal_rate
+				_append_extra(folios, reservation, "Meal Plan", {
+					"posting_date": date,
+					"charge_type": "Meal Plan",
+					"reservation": reservation.name,
+					"description": f"{mp.label or mp.code} × {reservation.adults} adult(s)",
+					"qty": 1,
+					"rate": meal_amount,
+					"amount": meal_amount,
+					"gst_rate": float(meal_rate(reservation.property, meal_split)),
+					"tax_split": meal_split or None,
+					"auto_posted": 1,
+				}, reading)
 
 	if own_batch:
 		save_folios(folios)
@@ -2133,6 +2161,7 @@ def void_charge(folio_name: str, charge_row: str, reason: str = "",
 		"amount": -float(row.amount or 0),
 		"gst_rate": row.gst_rate,
 		"tax_split": row.get("tax_split"),
+		"package_key": row.get("package_key"),
 		"auto_posted": row.auto_posted,
 		"is_alcohol": row.get("is_alcohol"),
 		"reversal_of": row.name,
@@ -2152,7 +2181,16 @@ def void_charge(folio_name: str, charge_row: str, reason: str = "",
 	reversal = folio.charges[-1].name
 	for levy in levies:  # an extra's levy goes with it, as one action
 		void_charge(folio.name, levy, reason, record=False)
-	if levies:
+	# a package posts several lines; voiding one takes the rest with it
+	pkg = (row.get("package_key") or "").strip()
+	if pkg:
+		folio.reload()
+		partners = [c.name for c in folio.charges
+		            if (c.get("package_key") or "") == pkg and c.name != row.name
+		            and not c.get("reversal_of") and not voided_rows(folio).get(c.name)]
+		for partner in partners:
+			void_charge(folio.name, partner, reason, record=False)
+	if levies or pkg:
 		folio.reload()
 	from kamra.webhooks import emit_charge_voided
 	emit_charge_voided(folio, line, reason or "")

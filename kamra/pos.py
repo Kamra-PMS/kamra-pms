@@ -12,6 +12,7 @@ kitchen display shows it as started, and the till prints the slip without
 a separate Start or a per-browser printer switch.
 """
 
+import json
 import re
 from decimal import Decimal
 
@@ -136,16 +137,47 @@ def _load_items(rows):
 	for r in rows:
 		mi = frappe.db.get_value(
 			"Menu Item", r.get("menu_item"),
-			["item_name", "price", "available", "tax_split"], as_dict=True)
+			["item_name", "price", "available", "tax_split",
+			 "package_components", "property", "outlet"], as_dict=True)
 		if not mi or not mi.available:
 			continue
 		chosen, extra = menu_modifiers.resolve(
 			mi.item_name, offered.get(r["menu_item"], []), r.get("modifiers"))
+		qty = max(1, float(r.get("qty") or 1))
+		price = float(mi.price or 0) + extra
+		from kamra.package import components_of, allocate_gross, split_locked_net
+		parts = components_of(mi)
+		if parts:
+			from kamra.ledger import calc_digits
+			key = frappe.generate_hash(length=12)
+			included = cint(frappe.db.get_value(
+				"POS Outlet", mi.outlet, "prices_include_tax"))
+			if included:
+				shares = [float(g) for g in allocate_gross(
+					price, parts, calc_digits(mi.property))]
+			else:
+				shares = [float(net) for _p, net in split_locked_net(price, parts)]
+			for part, share in zip(parts, shares):
+				out.append({
+					"menu_item": part.get("menu_item") or r["menu_item"],
+					"item_name": part["label"],
+					"qty": qty,
+					"rate": share,
+					"modifiers": menu_modifiers.dump(chosen),
+					"modifier_total": extra,
+					"instructions": (r.get("instructions") or "")[:140] or None,
+					"tax_split": json.dumps(
+						[{"share": 100, "rate": float(part["rate"])}],
+						separators=(",", ":")),
+					"package_key": key,
+					"kot_status": "New",
+				})
+			continue
 		out.append({
 			"menu_item": r["menu_item"],
 			"item_name": mi.item_name,
-			"qty": max(1, float(r.get("qty") or 1)),
-			"rate": float(mi.price or 0) + extra,
+			"qty": qty,
+			"rate": price,
 			"modifiers": menu_modifiers.dump(chosen),
 			"modifier_total": extra,
 			"instructions": (r.get("instructions") or "")[:140] or None,
@@ -944,7 +976,7 @@ def _fire(doc, course: str | None = None) -> dict:
 	from kamra.inventory import consume_for_lines
 	alerts = consume_for_lines(doc, [
 		{"row": it.name, "menu_item": it.menu_item, "qty": it.qty,
-		 "stock_posted": it.stock_posted,
+		 "stock_posted": it.stock_posted, "package_key": it.get("package_key"),
 		 "modifiers": option_ids_of(it.modifiers)} for it in fired_rows])
 	ticket = {
 		"kot_no": doc.kot_no, "at": now, "round": _next_kot_round(doc),
@@ -2043,15 +2075,19 @@ def void_item(order: str, item_row: str, reason: str = "",
 		frappe.throw(_("Order line not found."))
 	if target.voided:
 		frappe.throw(_("That line is already voided."))
-	was_sent = (target.kot_status or "New") != "New"
-	app, text, reply = _void_app(doc, [target], reason, reason_code, approve, cancel=False) \
+	pkg = (target.get("package_key") or "").strip()
+	group = [it for it in doc.items
+	         if pkg and (it.get("package_key") or "") == pkg and not it.voided] \
+		or [target]
+	was_sent = any((it.kot_status or "New") != "New" for it in group)
+	app, text, reply = _void_app(doc, group, reason, reason_code, approve, cancel=False) \
 		if was_sent else (None, None, None)
 	if reply:
 		return reply
 	text = text or _reason_text(reason, reason_code)
 	approver = (app.user if app else _approve_kitchen_void(doc, supervisor, supervisor_pin)) \
 		if was_sent else None
-	_void_lines(doc, [target], text, approver)
+	_void_lines(doc, group, text, approver)
 	doc.save(ignore_permissions=True)
 	if was_sent:
 		from kamra.printing import void_slip
@@ -2082,10 +2118,19 @@ def remove_item(order: str, item_row: str):
 	if (target.kot_status or "New") != "New":
 		frappe.throw(_("The kitchen already has {0}. Void it with a reason "
 		              "instead.").format(target.item_name))
-	if not [it for it in doc.items if not it.voided and it.name != item_row]:
+	pkg = (target.get("package_key") or "").strip()
+	siblings = [it for it in doc.items
+	            if pkg and (it.get("package_key") or "") == pkg]
+	removing = siblings or [target]
+	keep = [it for it in doc.items if not it.voided and it not in removing]
+	if not keep:
 		frappe.throw(_("That is the last item on the bill. Cancel the bill "
 		              "instead."))
-	doc.remove(target)
+	for line in removing:
+		if (line.kot_status or "New") != "New":
+			frappe.throw(_("The kitchen already has {0}. Void it with a reason "
+			              "instead.").format(line.item_name))
+		doc.remove(line)
 	doc.save(ignore_permissions=True)
 	_log(doc, "pos_remove_item", f"{_dishes([target])} taken off before the kitchen had it")
 	return {"ok": True, "order_total": doc.order_total, "subtotal": doc.subtotal}

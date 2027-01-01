@@ -15,6 +15,7 @@
   "category",
   "price",
   "tax_split",
+  "package_components",
   "is_veg",
   "is_alcohol",
   "available",
@@ -72,10 +73,16 @@
    "description": "Leave this at 0 only for a complimentary dish. Sending it to the kitchen asks the captain to confirm."
   },
   {
-   "description": "Optional. JSON such as [{\"share\":70,\"rate\":7},{\"share\":30,\"rate\":19}]. Shares must add up to 100. Leave blank to use the outlet rate.",
+   "description": "Optional. JSON such as [{\"share\":70,\"rate\":7},{\"share\":30,\"rate\":19}]. Shares must add up to 100. Leave blank to use the outlet rate. A package posts separate bill lines instead.",
    "fieldname": "tax_split",
    "fieldtype": "Small Text",
    "label": "Tax Split"
+  },
+  {
+   "description": "Optional. JSON such as [{\"label\":\"Breakfast Food\",\"share\":70,\"rate\":7,\"menu_item\":\"MI-00001\"},{\"label\":\"Breakfast Beverages\",\"share\":30,\"rate\":19}]. Shares must add up to 100. Adding this item posts every component. Link a menu item so stock and cost follow that component.",
+   "fieldname": "package_components",
+   "fieldtype": "Small Text",
+   "label": "Package Components"
   },
   {
    "default": "0",
