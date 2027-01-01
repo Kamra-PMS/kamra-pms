@@ -3939,6 +3939,43 @@
      }
     },
     {
+     "name": "save_id_to_profile",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.api.save_id_to_profile",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.api.save_id_to_profile"
+       ]
+      },
+      "description": "The desk confirms that the ID picture on this booking is the guest's\nown, so their profile keeps it too. Asked when the guest has another room\nfor the same nights: upload_id_document then answers `ask_own_id`, and\n`replaces_id` when the profile holds another picture.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"reservation\": \"RES-2026-00001\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
      "name": "id_document_image",
      "request": {
       "method": "POST",

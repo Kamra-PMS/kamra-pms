@@ -12,7 +12,8 @@ matched profile before the desk has seen it (public_api._precheckin_submit).
 
 Nothing is carried where the picture may be someone else's, or may not be kept:
 - the guest has another stay at the same time (one person booked two rooms, and
-  nobody knows whose card was taken for which);
+  nobody knows whose card was taken for which). The desk is asked instead, and
+  its Yes puts the picture on the profile (ask_whose, save_as_own);
 - the guest sent it online and the desk has not pressed Verify identity yet;
 - a property on Verify & Discard keeps no ID pictures, and one on the profile
   goes when the guest leaves such a property, so no other stay copies it before.
@@ -21,6 +22,7 @@ Nothing is carried where the picture may be someone else's, or may not be kept:
 from __future__ import annotations
 
 import frappe
+from frappe import _
 from frappe.utils import add_days, get_datetime, getdate
 
 from kamra.authz import act_as
@@ -158,6 +160,38 @@ def _carry(res) -> None:
 	if on_profile and (on_profile.file_url == on_stay.file_url or (taken and on_profile.creation > taken)):
 		return
 	_to_profile(on_stay, res.guest, taken)
+
+
+def ask_whose(res) -> dict:
+	"""The desk just took an ID picture on this stay. With another stay at the
+	same time it is not carried by itself, so the desk is asked whether it is
+	the guest's own ID. `res` as it is saved now."""
+	ask = bool(res.guest and res.status in ("Confirmed", "Checked In") and _kept(res.property)
+	           and _shares_nights(res, _guest_stays(res.guest)))
+	on_profile = ask and frappe.db.get_value("Guest", res.guest, PROFILE_FIELD)
+	if on_profile == res.get(DOC_FIELD):  # the profile has this very picture
+		ask = False
+	return {"ask_own_id": ask, "replaces_id": bool(ask and on_profile)}
+
+
+def save_as_own(res) -> None:
+	"""The desk says the stay's ID picture is the guest's own: the profile
+	takes it, whatever other stays there are."""
+	if not res.guest or res.status not in ("Confirmed", "Checked In"):
+		frappe.throw(_("This booking is over, or has no guest profile."))
+	if not _kept(res.property):
+		frappe.throw(_("This property does not keep ID images. Verify the ID at check-in instead."))
+	if _unchecked(res):
+		frappe.throw(_("The guest sent this ID online. Press Verify identity first."))
+	picture = _file("Reservation", res.name, res.get(DOC_FIELD), DOC_FIELD)
+	if not picture:
+		frappe.throw(_("There is no ID picture on this booking."))
+	if frappe.db.get_value("Guest", res.guest, PROFILE_FIELD) != picture.file_url:
+		_to_profile(picture, res.guest, res.id_document_on and get_datetime(res.id_document_on))
+	if res.status == "Confirmed":
+		# the booking may still move to someone else: this ID is the guest's
+		# own, so it stays on their profile then (api.change_booking_guest)
+		res.db_set("id_document_source", FROM_PROFILE, update_modified=False)
 
 
 def keep_on_stay(res) -> None:

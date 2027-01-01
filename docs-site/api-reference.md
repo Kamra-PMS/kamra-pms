@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **760 endpoints**, generated from the source
+the UI and the AI use. **761 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -1670,6 +1670,19 @@ fixes it in the same breath instead of turning the guest away.
 | --- | --- | --- |
 | `reservation` | yes |  |
 | `data` | yes |  |
+
+### `kamra.api.save_id_to_profile`
+
+**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+The desk confirms that the ID picture on this booking is the guest's
+own, so their profile keeps it too. Asked when the guest has another room
+for the same nights: upload_id_document then answers `ask_own_id`, and
+`replaces_id` when the profile holds another picture.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `reservation` | yes |  |
 
 ### `kamra.api.id_document_image`
 

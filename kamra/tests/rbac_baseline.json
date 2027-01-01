@@ -946,6 +946,13 @@
 "Revenue Manager",
 "System Manager"
 ],
+"api.save_id_to_profile": [
+"Administrator",
+"Front Desk",
+"Hotel Admin",
+"Kamra Agent",
+"System Manager"
+],
 "api.security_deposit": [
 "Administrator",
 "Finance",

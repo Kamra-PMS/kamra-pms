@@ -8451,5 +8451,12 @@
   "Remind once more this many days before arrival": "Ingatkan sekali lagi sekian hari sebelum kedatangan",
   "0 = no reminder. Sent only if it is still unpaid.": "0 = tanpa pengingat. Hanya dikirim jika masih belum dibayar.",
   "Payment request: subject": "Permintaan pembayaran: subjek",
-  "Payment request: text": "Permintaan pembayaran: teks"
+  "Payment request: text": "Permintaan pembayaran: teks",
+  "Does this ID belong to {name}?": "Apakah identitas ini milik {name}?",
+  "If yes, the ID will be saved to the guest profile and used for the other room and future reservations.": "Jika ya, identitas akan disimpan ke profil tamu dan digunakan untuk kamar lain serta reservasi berikutnya.",
+  "The ID picture currently on the profile will be replaced.": "Foto identitas yang saat ini ada di profil akan diganti.",
+  "Yes, save to profile": "Ya, simpan ke profil",
+  "No, another person's": "Tidak, milik orang lain",
+  "Saved to {name}'s profile.": "Disimpan ke profil {name}.",
+  "Kept on this booking only.": "Hanya disimpan di reservasi ini."
 }

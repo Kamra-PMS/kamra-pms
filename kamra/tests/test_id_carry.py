@@ -276,6 +276,92 @@ class AtCheckInTestCase(_CarryCase):
 		self.assertTrue(frappe.db.exists("Error Log", {"method": ["like", f"%{res.name}%"]}))
 
 
+class WhoseIdTestCase(_CarryCase):
+	"""Two rooms at once: the desk is asked whose card it took, and only its
+	Yes puts the picture on the profile."""
+
+	def two_rooms(self):
+		return self.booking(), self.booking(prop=PROP_B)
+
+	def take(self, res, shade=20):
+		return api.upload_id_document(res.name, _picture(shade))
+
+	def test_one_room_is_not_asked(self):
+		self.assertFalse(self.take(self.booking())["ask_own_id"])
+
+	def test_two_rooms_ask_and_nothing_is_saved_until_the_answer(self):
+		first, _second = self.two_rooms()
+		self.assertTrue(self.take(first)["ask_own_id"])
+		self.arrive(first)
+		self.assertIsNone(self.on_profile())
+
+	def test_yes_saves_it_and_the_other_room_finds_it(self):
+		first, second = self.two_rooms()
+		self.take(first)
+		api.save_id_to_profile(first.name)
+		self.assertEqual((self.on_profile(), self.on_stay(first), self.on_stay(second)), (20, 20, None))
+		self.assertEqual(checkin.checkin_flow(second.name)["guest"]["id_picture"], "profile")
+		self.arrive(first)
+		self.arrive(second)
+		self.assertEqual((self.on_profile(), self.on_stay(first), self.on_stay(second)), (20, 20, None))
+
+	def test_yes_works_after_check_in_too(self):
+		first, _second = self.two_rooms()
+		self.arrive(first)
+		self.assertTrue(self.take(first)["ask_own_id"])
+		api.save_id_to_profile(first.name)
+		self.assertEqual(self.on_profile(), 20)
+
+	def test_it_says_when_another_picture_would_be_replaced(self):
+		first, second = self.two_rooms()
+		self.assertFalse(self.take(first)["replaces_id"])
+		self.profile_picture(200)
+		self.assertTrue(self.take(second)["replaces_id"])
+		api.save_id_to_profile(second.name)
+		self.assertEqual(self.on_profile(), 20)
+
+	def test_the_picture_the_profile_already_has_is_not_asked_about(self):
+		first, second = self.two_rooms()
+		self.take(first)
+		api.save_id_to_profile(first.name)
+		self.assertFalse(self.take(second)["ask_own_id"])
+
+	def test_twice_is_the_same_as_once(self):
+		first, _second = self.two_rooms()
+		self.take(first)
+		api.save_id_to_profile(first.name)
+		api.save_id_to_profile(first.name)
+		self.assertEqual((self.on_profile(), self.on_stay(first)), (20, 20))
+
+	def test_the_guests_own_id_stays_when_the_booking_moves(self):
+		first, _second = self.two_rooms()
+		self.take(first)
+		api.save_id_to_profile(first.name)
+		api.change_booking_guest(first.name, make_guest("UT Carry Other"))
+		self.assertEqual((self.on_profile(), self.on_stay(first)), (20, None))
+
+	def test_an_unchecked_online_picture_is_refused(self):
+		first, _second = self.two_rooms()
+		self.take(first)
+		frappe.db.set_value("Reservation", first.name, {
+			"id_document_source": "Guest", "precheckin_status": "Submitted"})
+		with self.assertRaises(frappe.ValidationError):
+			api.save_id_to_profile(first.name)
+		self.assertIsNone(self.on_profile())
+
+	def test_a_property_that_discards_ids_neither_asks_nor_saves(self):
+		first, _second = self.two_rooms()
+		frappe.db.set_value("Property", PROP_A, "id_retention", "Verify & Discard")
+		self.assertFalse(self.take(first)["ask_own_id"])
+		with self.assertRaises(frappe.ValidationError):
+			api.save_id_to_profile(first.name)
+		self.assertIsNone(self.on_profile())
+
+	def test_a_booking_without_a_picture_is_refused(self):
+		with self.assertRaises(frappe.ValidationError):
+			api.save_id_to_profile(self.booking().name)
+
+
 class OnlineCheckInTestCase(_CarryCase):
 	def test_an_unchecked_online_picture_does_not_reach_the_profile(self):
 		self.profile_picture(200, saved="2026-05-02 10:00")

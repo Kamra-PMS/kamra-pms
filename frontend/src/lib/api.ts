@@ -2226,6 +2226,14 @@ export const reservationDetail = (name: string) =>
 export const idDocumentImage = (reservation: string) =>
   call<{ data: string; captured_on: string }>("kamra.api.id_document_image", { reservation })
 
+/** What saving an ID picture answers: should the desk be asked whether it is
+ *  the guest's own, and does the profile hold another one now? */
+export type IdUploadResult = { ask_own_id?: boolean; replaces_id?: boolean }
+
+/** The desk said Yes: the booking's ID picture goes on the profile too. */
+export const saveIdToProfile = (reservation: string) =>
+  call<{ ok: boolean }>("kamra.api.save_id_to_profile", { reservation })
+
 export const removeIdDocument = (reservation: string) =>
   call<{ ok: boolean }>("kamra.api.remove_id_document", { reservation })
 /** An extra guest's ID picture or photo, on this stay's register. */

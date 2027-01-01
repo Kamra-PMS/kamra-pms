@@ -6543,12 +6543,29 @@ def upload_id_document(reservation: str, data: str):
 
 	res = frappe.get_doc("Reservation", reservation)
 	store_id_document(res, data, source="Desk")
-	from kamra.id_carry import carry
+	from kamra.id_carry import ask_whose, carry
 	carry(res.reload())  # already in house: the profile takes it now
 	from kamra.savings import log_action
 	log_action("id_document_capture", "Reservation", res.name, res.property,
 	           minutes_saved=1,
 	           rationale=f"ID captured at the desk for {res.guest_name}")
+	return {"ok": True, **ask_whose(res)}
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Reservation", "handle_stays")
+def save_id_to_profile(reservation: str):
+	"""The desk confirms that the ID picture on this booking is the guest's
+	own, so their profile keeps it too. Asked when the guest has another room
+	for the same nights: upload_id_document then answers `ask_own_id`, and
+	`replaces_id` when the profile holds another picture."""
+	from kamra.id_carry import save_as_own
+
+	res = frappe.get_doc("Reservation", reservation)
+	save_as_own(res)
+	from kamra.savings import log_action
+	log_action("id_document_own", "Reservation", res.name, res.property,
+	           rationale=f"Desk confirmed the ID picture is {res.guest_name}'s own; saved to the profile")
 	return {"ok": True}
 
 

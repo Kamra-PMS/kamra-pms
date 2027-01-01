@@ -33,6 +33,7 @@ import {
 } from "../lib/api"
 import DeletePicture from "../components/DeletePicture"
 import { IdDocumentField } from "../components/IdDocumentField"
+import OwnIdQuestion, { type TakenId } from "../components/OwnIdQuestion"
 import { listResource, serverError, updateResource, type Row } from "../lib/resource"
 import { Badge } from "../components/ui/badge"
 import { Button } from "../components/ui/button"
@@ -116,6 +117,7 @@ function IdentityCard({ d, reload }: { d: Detail; reload: () => void }) {
   const [img, setImg] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
+  const [taken, setTaken] = useState<TakenId | null>(null)
 
   useEffect(() => {
     setImg(null)
@@ -179,6 +181,7 @@ function IdentityCard({ d, reload }: { d: Detail; reload: () => void }) {
             onDelete={async () => {
               await removeIdDocument(d.name)
               setImg(null)
+              setTaken(null)
               reload()
             }} />}
         </div>
@@ -196,11 +199,21 @@ function IdentityCard({ d, reload }: { d: Detail; reload: () => void }) {
             method="kamra.api.upload_id_document"
             params={{ reservation: d.name }}
             uploaded={false}
-            onUploaded={reload}
+            onUploaded={(saved) => {
+              setTaken(saved ?? null)
+              reload()
+            }}
             label={translate("Photograph the guest's ID")}
           />
         </div>
       ) : null}
+
+      {taken && (
+        <div className="mt-3">
+          <OwnIdQuestion reservation={d.name} guestName={d.guest?.full_name ?? ""} taken={taken} onSaved={reload}
+            onAnswer={(answer) => setTaken((was) => was && { ...was, answer })} />
+        </div>
+      )}
 
       {err && (
         <p className="mt-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
@@ -614,7 +627,8 @@ export default function ReservationDetail({
           )}
         </Card>
 
-        <IdentityCard d={d} reload={refresh} />
+        {/* another guest on the booking: a question about the last one's ID goes away */}
+        <IdentityCard key={d.guest?.name ?? ""} d={d} reload={refresh} />
 
         {/* room */}
         <Card

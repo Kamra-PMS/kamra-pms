@@ -235,7 +235,13 @@ picture** in the permissions.
 Nothing is copied when the picture could be someone else's:
 
 - **Two rooms at the same time.** If one person books both, each stay keeps
-  only the ID taken for it, and the profile is left as it is.
+  only the ID taken for it. When a picture is taken, Kamra asks **Does this
+  ID belong to (guest)?** **Yes, save to profile** keeps it on the guest's
+  profile, so it does not need to be taken again for the other room or for
+  future reservations. With **No, another person's**, or no answer, the
+  picture stays on that booking only. This is asked at check-in and on the
+  booking. An ID added on the registration card always goes on the guest's
+  profile, so add only the guest's own there.
 - **Sent online, not checked yet.** Press **Verify identity** first: the
   picture then goes on the profile.
 
