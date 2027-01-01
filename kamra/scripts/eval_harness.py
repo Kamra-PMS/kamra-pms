@@ -8545,10 +8545,54 @@ def t324():
 	from kamra.dashboards import _whole, portfolio_dashboard
 	assert _whole(11792.5) == 11793 and _whole(0.5) == 1 and _whole(2.49) == 2
 	out = portfolio_dashboard()
+	one_currency = len({r["currency"] for r in out["properties"]}) == 1
 	for key in ("collections_today", "revenue_today", "outstanding"):
 		rows = [r[key] for r in out["properties"]]
 		assert all(float(v).is_integer() for v in rows), (key, rows)
-		assert out["totals"][key] == sum(rows), (key, out["totals"][key], sum(rows))
+		total = sum(rows) if one_currency else None
+		assert out["totals"][key] == total, (key, out["totals"][key], total)
+
+
+@check("portfolio: each hotel in its own currency; rupees and dollars are never added up")
+def t_portfolio_mixed_currencies():
+	from unittest.mock import patch
+
+	from kamra import reports
+	from kamra.api import my_properties
+	from kamra.dashboards import portfolio_dashboard
+	day_stats = reports._day_stats
+
+	def disable(hotels, value):
+		for name in hotels:
+			frappe.db.set_value("Property", name, "disabled", value)
+
+	# earlier checks leave hotels in other currencies behind
+	foreign = [r["property"] for r in portfolio_dashboard()["properties"] if r["currency"] != "INR"]
+	disable(foreign, 1)
+	annex = frappe.get_doc({
+		"doctype": "Property", "property_name": "Eval Annex", "city": "Testville",
+		"country": "India", "currency": "INR"}).insert(ignore_permissions=True).name
+	revenue = {P: 50000, annex: 1000}
+	try:
+		with patch.object(reports, "_day_stats", lambda prop, date, rooms: {
+				**day_stats(prop, date, rooms), "total_revenue": revenue.get(prop, 0)}):
+			rupees = portfolio_dashboard()
+			frappe.db.set_value("Property", annex, {
+				"country": "United States", "currency": "USD"})
+			mixed = portfolio_dashboard()
+		by_name = [p["name"] for p in my_properties()]
+	finally:
+		disable([annex], 1)
+		disable(foreign, 0)
+	assert rupees["totals"]["revenue_today"] == 51000, rupees["totals"]
+	assert [r["property"] for r in rupees["properties"]][:2] == [P, annex], rupees["properties"]
+	symbols = {r["property"]: r["currency_symbol"] for r in mixed["properties"]}
+	assert symbols[annex] == "$" and symbols[P] == "₹", symbols
+	for key in ("revenue_today", "collections_today", "outstanding"):
+		assert mixed["totals"][key] is None, mixed["totals"]
+	assert mixed["totals"]["properties"] == len(rupees["properties"])
+	assert by_name.index(annex) < by_name.index(P), by_name
+	assert [r["property"] for r in mixed["properties"]] == by_name, mixed["properties"]
 
 
 @check("ledgers: an open folio's balance is not an imbalance; a folio the ledger disagrees with is")
@@ -15742,7 +15786,7 @@ def execute():
 		           t_ar_reverse_payment, t_ar_agent_payment_confirm, t_ar_received_dispute_aging,
 		           t_ar_chase_disputed_and_bounced,
 		           t_cash_count, t_export_gl, t_gl_stamp, t_mcp_occupancy_on_books,
-		           t_forecast_short_history,
+		           t_forecast_short_history, t_portfolio_mixed_currencies,
 		           t_mcp_correct, t_mcp_refund,
 		           t_ar_tax_withheld, t_money_calculations_keep_the_decimals,
 		           t_capacity_roomless_stays, t_room_check_before_checkout, t_room_check_alerts, t_kitchen_order_alerts, t_push_subscription_limits,

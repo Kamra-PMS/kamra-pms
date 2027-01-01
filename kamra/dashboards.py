@@ -276,12 +276,14 @@ def _whole(amount) -> float:
 def _property_summary(property: str, date: str):
 	"""Compact headline numbers for one property in the portfolio table."""
 	total_rooms = frappe.db.count("Room", {"property": property}) or 0
+	from kamra.crs import _locale
 	from kamra.reports import _day_stats
 	s = _day_stats(property, date, total_rooms)
 	finance = _finance_slice(property, date)
 	return {
 		"property": property,
 		"property_name": frappe.db.get_value("Property", property, "property_name"),
+		**_locale(property),
 		"total_rooms": total_rooms,
 		"occupancy_pct": s.get("occupancy_pct", 0),
 		"rooms_sold": s.get("rooms_sold", 0),
@@ -303,7 +305,9 @@ def _property_summary(property: str, date: str):
 @require_perm("Property", "view_performance")
 def portfolio_dashboard(date: str | None = None):
 	"""The chain's central view: headline metrics rolled up across every
-	property the signed-in user may access, plus a per-property table."""
+	property the signed-in user may access, plus a per-property table. Each
+	row carries its own currency; a money total is None when the properties
+	bill in different currencies."""
 	date = date or nowdate()
 	from kamra.api import my_properties
 	props = [p["name"] for p in my_properties()]
@@ -311,6 +315,7 @@ def portfolio_dashboard(date: str | None = None):
 
 	rooms = sum(r["total_rooms"] for r in rows)
 	sold = sum(r["rooms_sold"] for r in rows)
+	one_currency = len({r["currency"] for r in rows}) <= 1
 	totals = {
 		"properties": len(rows),
 		"total_rooms": rooms,
@@ -319,11 +324,12 @@ def portfolio_dashboard(date: str | None = None):
 		"departures": sum(r["departures"] for r in rows),
 		"in_house": sum(r["in_house"] for r in rows),
 		# sums of the already-rounded rows: the tile equals the table
-		"revenue_today": sum(r["revenue_today"] for r in rows),
-		"collections_today": sum(r["collections_today"] for r in rows),
-		"outstanding": sum(r["outstanding"] for r in rows),
+		**{k: sum(r[k] for r in rows) if one_currency else None
+		   for k in ("revenue_today", "collections_today", "outstanding")},
 	}
-	rows.sort(key=lambda r: r["revenue_today"], reverse=True)
+	# amounts in two currencies don't rank either: by name, as my_properties has them
+	if one_currency:
+		rows.sort(key=lambda r: r["revenue_today"], reverse=True)
 	return {"date": date, "totals": totals, "properties": rows}
 
 

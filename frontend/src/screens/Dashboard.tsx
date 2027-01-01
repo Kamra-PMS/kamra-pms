@@ -73,13 +73,15 @@ interface Portfolio {
     arrivals: number
     departures: number
     in_house: number
-    revenue_today: number
-    collections_today: number
-    outstanding: number
+    /** null when the properties bill in different currencies */
+    revenue_today: number | null
+    collections_today: number | null
+    outstanding: number | null
   }
   properties: {
     property: string
     property_name: string
+    currency_symbol: string
     total_rooms: number
     occupancy_pct: number
     arrivals: number
@@ -140,6 +142,9 @@ export default function Dashboard() {
   }, [scope, t])
   useEffect(load, [load])
   useRealtime(load)
+
+  const portMoney = (v: number | null) =>
+    v == null ? t("Mixed currencies") : `${port?.properties[0]?.currency_symbol ?? cur()}${inr(v)}`
 
   return (
     <div className="space-y-5">
@@ -250,8 +255,8 @@ export default function Dashboard() {
             <Tile icon={BedDouble} label={t("Occupancy")} value={`${port.totals.occupancy_pct}%`} tone="text-brand-600" />
             <Tile icon={LogIn} label={t("Arrivals")} value={String(port.totals.arrivals)} />
             <Tile icon={Users} label={t("In house")} value={String(port.totals.in_house)} />
-            <Tile icon={Banknote} label={t("Revenue")} value={`${cur()}${inr(port.totals.revenue_today)}`} sub={t("today")} />
-            <Tile icon={Wallet} label={t("Collections")} value={`${cur()}${inr(port.totals.collections_today)}`} sub={t("today")} />
+            <Tile icon={Banknote} label={t("Revenue")} value={portMoney(port.totals.revenue_today)} sub={t("today")} />
+            <Tile icon={Wallet} label={t("Collections")} value={portMoney(port.totals.collections_today)} sub={t("today")} />
           </div>
 
           <Card>
@@ -279,9 +284,9 @@ export default function Dashboard() {
                         <td className="py-2 pr-3 text-right tabular-nums">{p.arrivals}</td>
                         <td className="py-2 pr-3 text-right tabular-nums">{p.departures}</td>
                         <td className="py-2 pr-3 text-right tabular-nums">{p.in_house}</td>
-                        <td className="py-2 pr-3 text-right tabular-nums">{cur()}{inr(p.revenue_today)}</td>
-                        <td className="py-2 pr-3 text-right tabular-nums">{cur()}{inr(p.collections_today)}</td>
-                        <td className="py-2 text-right tabular-nums">{cur()}{inr(p.outstanding)}</td>
+                        <td className="py-2 pr-3 text-right tabular-nums">{p.currency_symbol}{inr(p.revenue_today)}</td>
+                        <td className="py-2 pr-3 text-right tabular-nums">{p.currency_symbol}{inr(p.collections_today)}</td>
+                        <td className="py-2 text-right tabular-nums">{p.currency_symbol}{inr(p.outstanding)}</td>
                       </tr>
                     ))}
                   </tbody>
