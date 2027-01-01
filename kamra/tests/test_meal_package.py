@@ -190,7 +190,7 @@ class TestMealPackage(IntegrationTestCase):
 		                 {"Food", "Beverages"})
 		self.assertTrue(live[0].package_key)
 		self.assertEqual(live[0].package_key, live[1].package_key)
-		self.assertAlmostEqual(float(doc.order_total), 20.0, places=1)
+		self.assertAlmostEqual(pos.bill_data(doc.name)["grand_total"], 20.0, places=1)
 		pos.void_item(doc.name, live[0].name, "Guest cancelled breakfast")
 		doc.reload()
 		self.assertTrue(all(it.voided for it in doc.items))
