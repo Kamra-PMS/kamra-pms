@@ -13717,6 +13717,47 @@ def t_charged_night_levy():
 		frappe.clear_document_cache("Property", name)
 
 
+@check("a rate credit on a charged night lowers room revenue, ADR and RevPAR over a range as it does for the day")
+def t_range_stats_rate_credit():
+	from kamra.folio import open_folio, post_rate_lines, post_room_night
+	from kamra.reports import _days, _sum_days, range_stats
+
+	sp = "range_stats_rate_credit"
+	frappe.db.savepoint(sp)
+	name = "EVAL Rate Credit Hotel"
+	try:
+		ci, co = "2033-10-10", "2033-10-12"
+		prop = frappe.get_doc({
+			"doctype": "Property", "property_name": name, "city": "Testville",
+			"business_date": ci}).insert(ignore_permissions=True)
+		rt = frappe.get_doc({
+			"doctype": "Room Type", "property": prop.name, "room_type_code": "STD",
+			"room_type_name": "Standard", "base_price": 4000, "base_occupancy": 2,
+			"adults_capacity": 2, "children_capacity": 1}).insert(ignore_permissions=True)
+		guest = frappe.get_doc({"doctype": "Guest", "first_name": "Rate Credit Eval"}
+		                       ).insert(ignore_permissions=True)
+		res = frappe.get_doc({
+			"doctype": "Reservation", "property": prop.name, "room_type": rt.name,
+			"guest": guest.name, "status": "Confirmed", "adults": 2, "children": 0,
+			"check_in_date": ci, "check_out_date": co})
+		res.flags.allow_past_check_in = True
+		res.insert(ignore_permissions=True)
+		folio = open_folio(res)
+		post_room_night(res, ci)
+		post_rate_lines(res, [{"night": ci, "folio": folio,
+		                       "amount": -1000, "gst_rate": 5,
+		                       "description": "Rate change"}])
+		keys = ("rooms_sold", "room_revenue", "total_revenue", "adr", "revpar")
+		days = _sum_days(_days(prop.name, getdate(ci), getdate(co), 2), 2)
+		span = range_stats(prop.name, ci, co, 2)
+		days, span = ({k: f[k] for k in keys} for f in (days, span))
+		assert days["adr"] == 3000, days
+		assert span == days, (span, days)
+	finally:
+		frappe.db.rollback(save_point=sp)
+		frappe.clear_document_cache("Property", name)
+
+
 @check("the bill can total the levy: every levy line folded in, nothing added or lost")
 def t_bill_levy_total():
 	from kamra.api import _apply_country_defaults, folio_invoice
@@ -15111,7 +15152,7 @@ def execute():
 		           t_change_guest_online_companions,
 		           t_night_prices_refused, t_folio_no_close_in_house,
 		           t_extra_guest_tax_inside, t_rates_include_levy, t_bill_levy_total,
-		           t_charged_night_levy, t_levy_exempt_billed, t_tax_exempt_stay, t_pos_outlet_levy, t_pos_menu_prices_include, t_pos_outlet_receipt, t_levy_on_extras,
+		           t_charged_night_levy, t_range_stats_rate_credit, t_levy_exempt_billed, t_tax_exempt_stay, t_pos_outlet_levy, t_pos_menu_prices_include, t_pos_outlet_receipt, t_levy_on_extras,
 		           t_audit_anomalies, t_early_arrival_check_in,
 		           t_ota_contact_never_drops_booking, t_card_network, t_card_network_agent_paths,
 		           t_menu_modifiers, t_kitchen_stock_pick_and_level, t_banquet_issue_indent,

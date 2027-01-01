@@ -113,7 +113,7 @@ class ChargedNightRatesTestCase(AuditTestCase):
 		self.assert_booking_matches_folio(frappe.get_doc("Reservation", res.name))
 
 	def test_credit_lowers_room_revenue_not_rooms_sold(self):
-		from kamra.reports import _day_stats
+		from kamra.reports import _day_stats, range_stats
 		self.policy("Credit the difference")
 		folio_mod.post_room_night(self.res, TODAY)
 		before = _day_stats(PROP_A, TODAY, 1)
@@ -124,6 +124,10 @@ class ChargedNightRatesTestCase(AuditTestCase):
 		self.assertAlmostEqual(after["room_revenue"], 400)
 		self.assertEqual(after["adr"], 400)
 		self.assertAlmostEqual(after["other_revenue"], before["other_revenue"])
+		# the year on year table and the group dashboard say the same
+		span = range_stats(PROP_A, TODAY, TODAY, 1)
+		for key in ("rooms_sold", "room_revenue", "total_revenue", "adr", "revpar"):
+			self.assertEqual(span[key], after[key], key)
 
 	def test_credit_never_raises_a_charged_night(self):
 		self.policy("Credit the difference")

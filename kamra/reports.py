@@ -366,7 +366,7 @@ def range_stats(property: str, start, end, total_rooms: int) -> dict:
 		  COUNT(DISTINCT CASE WHEN fc.charge_type = 'Room' AND """ + STANDS_ON_ITS_DATE + """ THEN CONCAT(
 		        COALESCE(fc.reservation, f.reservation), '|', fc.posting_date) END)
 		        AS rooms_sold,
-		  COALESCE(SUM(CASE WHEN fc.charge_type = 'Room'
+		  COALESCE(SUM(CASE WHEN fc.charge_type IN ('Room', 'Rate Adjustment')
 		        THEN fc.amount ELSE 0 END), 0) AS room_revenue,
 		  COALESCE(SUM(CASE WHEN fc.charge_type NOT IN ('Discount', 'Opening Balance')
 		        THEN fc.amount ELSE 0 END), 0) AS total_revenue
