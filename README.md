@@ -261,46 +261,55 @@ If Kamra saves your hotel a licence bill, [star the repo](https://github.com/Kam
 
 ## Contributors
 
-Every merged PR and every issue that shapes a feature is credited in the release notes and here. The full list also lives on the docs site: [Contributors](https://kamrapms.com/docs/contributors).
+Thank you to everyone who has written code, translated a screen, reported a problem from the front desk, or disclosed a security issue. Kamra is a better hotel system because of that work. The same names also live on the docs site: [Contributors](https://kamrapms.com/docs/contributors).
 
-**Code**
+**Country packs and localization**
 
-- [@Kruthikagowda12](https://github.com/Kruthikagowda12): the AioSell channel-manager adapter and its fixes ([#40](https://github.com/Kamra-PMS/kamra-pms/pull/40), [#46](https://github.com/Kamra-PMS/kamra-pms/pull/46), [#52](https://github.com/Kamra-PMS/kamra-pms/pull/52)), housekeeping proof media and room swap / upgrade ([#74](https://github.com/Kamra-PMS/kamra-pms/pull/74)), phone validation ([#69](https://github.com/Kamra-PMS/kamra-pms/pull/69)), season scoping ([#80](https://github.com/Kamra-PMS/kamra-pms/pull/80)), property / booking flow work ([#22](https://github.com/Kamra-PMS/kamra-pms/pull/22)), and per-head small-group rates with weekend / weekday guardrails ([#162](https://github.com/Kamra-PMS/kamra-pms/pull/162)), and group rooming-list booking with group rate, deposit and quotation ([#422](https://github.com/Kamra-PMS/kamra-pms/pull/422))
-- [@Mohammed-Muneef](https://github.com/Mohammed-Muneef): laundry, kitchen display v2, inventory & recipes, menu import, ID-document hardening
-- [@faresalslahi-collab](https://github.com/faresalslahi-collab): booking guest and room summary ([#83](https://github.com/Kamra-PMS/kamra-pms/pull/83))
-- [@ShaikhAmerPasha](https://github.com/ShaikhAmerPasha): saved bookings keep their voucher after it expires or hits its limit ([#142](https://github.com/Kamra-PMS/kamra-pms/issues/142), [#143](https://github.com/Kamra-PMS/kamra-pms/pull/143)), folio charges refuse zero or minus amounts and unknown tax rates ([#146](https://github.com/Kamra-PMS/kamra-pms/issues/146), [#147](https://github.com/Kamra-PMS/kamra-pms/pull/147)), and the bill screen's Void button, which now asks for a reason ([#160](https://github.com/Kamra-PMS/kamra-pms/issues/160), [#161](https://github.com/Kamra-PMS/kamra-pms/pull/161))
-- [@ernestoruiz89](https://github.com/ernestoruiz89): Spanish localization and menu navigation fixes (fork [#320](https://github.com/Kamra-PMS/kamra-pms/pull/320), landed via [#324](https://github.com/Kamra-PMS/kamra-pms/pull/324), included in 2.6.21), international guest phone prefixes ([#345](https://github.com/Kamra-PMS/kamra-pms/pull/345), [#360](https://github.com/Kamra-PMS/kamra-pms/pull/360)), and the chat assistant using the property's currency ([#368](https://github.com/Kamra-PMS/kamra-pms/pull/368), 2.6.22), and the MCP OAuth discovery fix ([#387](https://github.com/Kamra-PMS/kamra-pms/pull/387), 2.7.0)
-- [@SandroG1977](https://github.com/SandroG1977): Brazil country pack: ISS, BRL, CNPJ/CPF, NFS-e ([#378](https://github.com/Kamra-PMS/kamra-pms/pull/378)); Portuguese (pt-BR) staff UI ([#377](https://github.com/Kamra-PMS/kamra-pms/pull/377), landed via [#383](https://github.com/Kamra-PMS/kamra-pms/pull/383)); the Portuguese review and wording glossary ([#410](https://github.com/Kamra-PMS/kamra-pms/pull/410)); the assistant quoting with exact occupancy and tax-inclusive totals ([#432](https://github.com/Kamra-PMS/kamra-pms/pull/432)); room pricing fields and children on quote cards ([#444](https://github.com/Kamra-PMS/kamra-pms/pull/444)); multilingual weekday picker for seasons ([#1009](https://github.com/Kamra-PMS/kamra-pms/pull/1009)), extra adult and child charges in season rules ([#1010](https://github.com/Kamra-PMS/kamra-pms/pull/1010)), holiday packages from MCP ([#1011](https://github.com/Kamra-PMS/kamra-pms/pull/1011)), manager override for closed dates ([#1021](https://github.com/Kamra-PMS/kamra-pms/pull/1021)) and editing a guest's name in place ([#1022](https://github.com/Kamra-PMS/kamra-pms/pull/1022))
-- [@pmwanje2](https://github.com/pmwanje2): the hotel's own name and logo next to Kamra's ([#431](https://github.com/Kamra-PMS/kamra-pms/pull/431), landed via [#436](https://github.com/Kamra-PMS/kamra-pms/pull/436))
-- [@diegolweb](https://github.com/diegolweb): Channex sends only the dates that changed ([#650](https://github.com/Kamra-PMS/kamra-pms/pull/650), 2.8.0); a country pack can supply the exchange-rate source ([#644](https://github.com/Kamra-PMS/kamra-pms/pull/644)); the missing Spanish front-desk and server strings ([#651](https://github.com/Kamra-PMS/kamra-pms/pull/651))
-- [@madhukarah](https://github.com/madhukarah): the desk no longer closes an in-house guest's own bill ([#648](https://github.com/Kamra-PMS/kamra-pms/pull/648), 2.8.0)
-- [@kentrick22](https://github.com/kentrick22): Bahasa Indonesia for Today, the reservation and the folio ([#625](https://github.com/Kamra-PMS/kamra-pms/pull/625), 2.8.0); single sign-on with OpenID Connect and roles from sign-in groups ([#531](https://github.com/Kamra-PMS/kamra-pms/issues/531), [#1045](https://github.com/Kamra-PMS/kamra-pms/pull/1045)); money in each currency's own decimals ([#991](https://github.com/Kamra-PMS/kamra-pms/pull/991), [#1027](https://github.com/Kamra-PMS/kamra-pms/pull/1027), [#1028](https://github.com/Kamra-PMS/kamra-pms/pull/1028)); safer push subscriptions ([#992](https://github.com/Kamra-PMS/kamra-pms/pull/992))
-- [@baiyu0616a](https://github.com/baiyu0616a): Simplified Chinese staff UI ([#618](https://github.com/Kamra-PMS/kamra-pms/pull/618)) and the hotel-term refinements ([#647](https://github.com/Kamra-PMS/kamra-pms/pull/647), 2.8.0)
-- [@ankitxxdevil](https://github.com/ankitxxdevil): Frappe payments dependency moved to v16 ([#641](https://github.com/Kamra-PMS/kamra-pms/pull/641), 2.8.0)
+- [@ricardocasares](https://github.com/ricardocasares): Argentina country pack and Mercado Pago payment links
+- [@SandroG1977](https://github.com/SandroG1977): Brazil country pack, Portuguese (pt-BR) staff UI and a Portuguese wording review; holiday packages, multi-room booking, and MCP rate and package tools
+- [@ernestoruiz89](https://github.com/ernestoruiz89): Spanish staff UI, the Nicaragua country pack, international guest phone prefixes, the assistant using the property currency, and the MCP OAuth discovery fix
+- [@baiyu0616a](https://github.com/baiyu0616a): Simplified Chinese staff UI and hotel-term refinements
+- [@andreasnewuser](https://github.com/andreasnewuser): complete German translation, and a native-speaker review of the German strings
+- [@CymonMachera](https://github.com/CymonMachera): Swahili staff UI
+- [@mfkaptan](https://github.com/mfkaptan): Turkish staff and guest screens, and separate words for a vacant room and a free request
+- [@RyusakiChan](https://github.com/RyusakiChan): Thai wording on the front desk screens
+- [@caseylee-TC](https://github.com/caseylee-TC): [Write a country pack](https://kamrapms.com/docs/write-a-country-pack) tutorial
 
-- [@neerajkalwani](https://github.com/neerajkalwani): Recreation tax on room charges and walk-ins ([#1025](https://github.com/Kamra-PMS/kamra-pms/pull/1025), [#1030](https://github.com/Kamra-PMS/kamra-pms/pull/1030)) and levies in the currency's own decimals ([#1026](https://github.com/Kamra-PMS/kamra-pms/pull/1026))
-- [@monlex13](https://github.com/monlex13): availability dates stay on the right day outside UTC ([#1042](https://github.com/Kamra-PMS/kamra-pms/pull/1042)), first contribution
-- [@vyuhahq](https://github.com/vyuhahq): cancellation risk, overbooking level and group pickup advice ([#1044](https://github.com/Kamra-PMS/kamra-pms/pull/1044), landed via [#1047](https://github.com/Kamra-PMS/kamra-pms/pull/1047)), first contribution
+**Front desk and hotel operations**
 
-**Docs and guides**
+- [@kentrick22](https://github.com/kentrick22): Bahasa Indonesia; restaurant till, inventory, booking, billing, housekeeping and sign-in work across dozens of merged changes
+- [@Kruthikagowda12](https://github.com/Kruthikagowda12): AioSell channel manager, housekeeping, group rooming lists, Kannada, the fiscal event register, and many front-desk fixes
+- [@pmwanje2](https://github.com/pmwanje2): property-scope and inventory fixes, manager flash, guest names, voids as reversal lines, reversing a same-day check-in, and the hotel's own name and logo
+- [@madhukarah](https://github.com/madhukarah): outlet bills booked with tax, blocked rooms kept out of capacity, an in-house guest's own bill left open, and early arrivals moved to today
+- [@ShaikhAmerPasha](https://github.com/ShaikhAmerPasha): voucher kept on saved bookings, charge validation, void with a reason, room assignment at booking, split payments at check-out, booking times, and card network on card payments
+- [@Mohammed-Muneef](https://github.com/Mohammed-Muneef): laundry, kitchen display, inventory and recipes, menu import, and ID-document checks
+- [@muneef-m](https://github.com/muneef-m): laundry pickup, and kitchen stock recipes that deduct when a KOT fires
+- [@faresalslahi-collab](https://github.com/faresalslahi-collab): booking guest and room summary
+- [@monlex13](https://github.com/monlex13): availability dates stay on the right day outside UTC
+- [@michakfromparis](https://github.com/michakfromparis): a stay that names only its room counts against that room's own unit
+- [@msranjana](https://github.com/msranjana): built-in agent engines with manual, suggest and autopilot modes, and new tape chart, booking window and group performance screenshots
+- [@vyuhahq](https://github.com/vyuhahq): cancellation risk, overbooking level and group pickup advice, and mailbox settings on Frappe 17
 
-- [@caseylee-TC](https://github.com/caseylee-TC): [Write a country pack](https://kamrapms.com/docs/write-a-country-pack) tutorial ([#362](https://github.com/Kamra-PMS/kamra-pms/pull/362), fixes [#258](https://github.com/Kamra-PMS/kamra-pms/issues/258))
-- [@msranjana](https://github.com/msranjana): new tape chart, booking window and group performance screenshots ([#1008](https://github.com/Kamra-PMS/kamra-pms/pull/1008))
+**Finance, billing and reports**
 
-**Hotels and users who shaped it through issues**
+- [@neerajkalwani](https://github.com/neerajkalwani): hotel phones, recreation tax on room charges and walk-ins, and levies in the currency's own decimals
+- [@davidcelekli](https://github.com/davidcelekli): receivables chase order that skips disputed bills and reversed payments, and forecast nights before the hotel's first sale
+- [@leishen8806](https://github.com/leishen8806): whole-unit currency tax rounding cases and tests
+- [@skavenger06-hash](https://github.com/skavenger06-hash): payment references for group deposits and direct settlements
+- [@Shivani193](https://github.com/Shivani193): sortable columns on the manager flash trend table
 
-- [@lhertig](https://github.com/lhertig): folio payments in the property currency ([#341](https://github.com/Kamra-PMS/kamra-pms/issues/341)), `max_total_occupants` on mixed adult/child bookings ([#342](https://github.com/Kamra-PMS/kamra-pms/issues/342)), pre-arrival advance refunds releasing Deposit and reducing `advance_paid` ([#343](https://github.com/Kamra-PMS/kamra-pms/issues/343)), and concurrent booking `tabSeries` deadlock retries ([#344](https://github.com/Kamra-PMS/kamra-pms/issues/344))
-- [@faresalslahi-collab](https://github.com/faresalslahi-collab) (Sarawat Park Hotel & Resort): the one-screen walk-in ([#97](https://github.com/Kamra-PMS/kamra-pms/issues/97)), which led to the Saudi Arabia pack and ZATCA, Arab-world dial codes ([#98](https://github.com/Kamra-PMS/kamra-pms/issues/98)), and Kamra's kitchen ledger clashing with ERPNext stock on a shared site ([#131](https://github.com/Kamra-PMS/kamra-pms/issues/131))
-- [@atomic-glitch](https://github.com/atomic-glitch): the housekeeping Room Board and role checks ([#99](https://github.com/Kamra-PMS/kamra-pms/issues/99)), room change from the reservation and GRC ([#113](https://github.com/Kamra-PMS/kamra-pms/issues/113)), and deposits before arrival ([#114](https://github.com/Kamra-PMS/kamra-pms/issues/114))
-- [@ali-qa-sudo](https://github.com/ali-qa-sudo): role-aware Walk-in / New booking buttons ([#120](https://github.com/Kamra-PMS/kamra-pms/issues/120))
-- [@omar99elnemr](https://github.com/omar99elnemr): checkout refused until the bill is settled ([#132](https://github.com/Kamra-PMS/kamra-pms/issues/132))
-- [@Syzygy2048](https://github.com/Syzygy2048): current OpenAI models in the assistant ([#23](https://github.com/Kamra-PMS/kamra-pms/issues/23))
-- [@andreasnewuser](https://github.com/andreasnewuser): the Germany country pack, 7% MwSt on lodging ([#623](https://github.com/Kamra-PMS/kamra-pms/issues/623), 2.8.0); the simultaneous-booking error ([#1043](https://github.com/Kamra-PMS/kamra-pms/issues/1043)), channel inbox gaps ([#1051](https://github.com/Kamra-PMS/kamra-pms/issues/1051)) and full guest details in online check-in ([#1056](https://github.com/Kamra-PMS/kamra-pms/issues/1056))
+**Integrations, AI and platform**
 
-**Security**
+- [@diegolweb](https://github.com/diegolweb): Channex sends only the dates that changed, a country pack can supply exchange rates, missing Spanish front-desk strings, day-use times, and keeping an OTA booking when a phone or email is refused
+- [@Himanshu72](https://github.com/Himanshu72): AioSell webhook checks, multi-room tax, commission and pay-at-hotel
+- [@ankit-sharmx](https://github.com/ankit-sharmx): Frappe payments dependency moved to v16
+- [@jperla](https://github.com/jperla): TrustedRouter in the AI provider presets
 
-- **[@archnexus707](https://github.com/archnexus707)**: found and responsibly disclosed cross-property access ([GHSA-6cr2](https://github.com/Kamra-PMS/kamra-pms/security/advisories/GHSA-6cr2-jm8f-6jrx)), fixed in 2.6.5
-- [@kta1kri](https://github.com/kta1kri): unauthenticated webhooks ([GHSA-5hcx](https://github.com/Kamra-PMS/kamra-pms/security/advisories/GHSA-5hcx-h257-qr5j)) and an independent report of GHSA-6cr2, both fixed in 2.6.5
+**Reports, reviews and security**
+
+Also thanks to [@lhertig](https://github.com/lhertig), [@atomic-glitch](https://github.com/atomic-glitch), [@ali-qa-sudo](https://github.com/ali-qa-sudo), [@omar99elnemr](https://github.com/omar99elnemr), [@Syzygy2048](https://github.com/Syzygy2048), [@GashawKB](https://github.com/GashawKB), [@augustinussent](https://github.com/augustinussent), [@superd0g](https://github.com/superd0g) and [@yuzzihe](https://github.com/yuzzihe), whose reports led to fixes, and to [@archnexus707](https://github.com/archnexus707) and [@kta1kri](https://github.com/kta1kri) for responsible security reports.
+
+Want to help? Read [CONTRIBUTING.md](CONTRIBUTING.md), open a pull request, or say hello in [Discussions](https://github.com/Kamra-PMS/kamra-pms/discussions).
 
 ---
 
