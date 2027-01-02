@@ -484,7 +484,7 @@ doc_events["Reservation"] = {
 # with an outbox (kamra.channel_ari: only changes, in ranges, under the
 # provider's rate limit). Reservations go through on_reservation_change.
 for _doctype in ("Season", "Rate Restriction", "Night Occupancy Price", "Rate Plan", "Room Type", "Hurdle Rate", "Rate Guardrail",
-                 "Room", "Room Block", "Channel Room Mapping"):
+                 "Room", "Room Block", "Group Booking", "Holiday Package", "Property", "Channel Room Mapping"):
 	_events = doc_events.setdefault(_doctype, {})
 	for _event in ("on_update", "after_insert", "on_trash"):
 		_current = _events.get(_event) or []

@@ -42,10 +42,13 @@ Endpoint Override** to `https://staging.channex.io/api/v1`.
 Channex does not get a fresh copy of the whole calendar every hour.
 Kamra sends **only the dates that changed**, joined into ranges:
 
-- A booking, a season, a rate plan, a room going out of order, or a
+- A booking, rooms kept for a group, a season, a holiday package, a rate
+  plan, the taxes inside your prices, a room going out of order, or a
   mapping queues those dates. A worker sends them within about a
   minute. Rate edits made inside the **Rate batch window (seconds)**
   (default 30) go out together.
+- A rate plan you switch off is closed on the channels, and a connection
+  you switch on again sends what changed while it was off.
 - Availability and restrictions are separate calls. **ARI calls per
   minute** (default 10, which is what Channex allows) caps each of
   them. If Channex answers 429, that kind pauses and retries.

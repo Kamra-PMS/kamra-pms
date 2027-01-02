@@ -809,6 +809,105 @@ class ChannexAriTriggersTestCase(_AriWorkerMixin, IntegrationTestCase):
 		room.save(ignore_permissions=True)
 		self.assertEqual([r.kinds for r in self.rows()], ["availability"])
 
+	def told(self) -> list:
+		"""What the channels were told since the last look."""
+		rows = [(str(r.date_from), str(r.date_to), r.kinds) for r in self.rows()]
+		frappe.db.delete("Channel ARI Outbox", {"connection": self.conn.name})
+		return rows
+
+	def test_housekeeping_takes_a_room_out_of_order_and_back(self):
+		from kamra.api import set_housekeeping_status
+		from kamra.housekeeping import hk_fail_inspection
+		room = frappe.db.get_value("Room", {"room_type": self.twin})
+		everything = [(day(0), day(self.ari.ARI_HORIZON_DAYS - 1), "availability")]
+
+		def task(kind, status):
+			t = frappe.get_doc({"doctype": "Housekeeping Task", "property": self.property, "room": room,
+				"task_type": kind, "status": "Pending"}).insert(ignore_permissions=True)
+			if status == "Failed":
+				return hk_fail_inspection(t.name, "dust")
+			t.status = status
+			return t.save(ignore_permissions=True)
+
+		set_housekeeping_status(room, "Dirty")
+		self.told()
+		for back in (lambda: set_housekeeping_status(room, "Clean"), lambda: task("Checkout Clean", "Done"),
+		             lambda: task("Inspection", "Verified"), lambda: task("Inspection", "Failed")):
+			set_housekeeping_status(room, "Out of Order")
+			self.assertEqual(self.told(), everything)
+			back()
+			self.assertNotEqual(frappe.db.get_value("Room", room, "housekeeping_status"), "Out of Order")
+			self.assertEqual(self.told(), everything)
+		task("Checkout Clean", "Done")  # a room in use that is cleaned changes nothing to sell
+		self.assertEqual(self.told(), [])
+
+	def test_the_rooms_kept_for_a_group(self):
+		from kamra import api
+		kept = lambda n: [{"room_type": self.twin, "rooms_blocked": n}]  # noqa: E731
+		api.create_group_block(self.property, "Wedding", day(20), day(22), kept(3))
+		group = frappe.db.get_value("Group Booking", {"property": self.property})
+		self.told()
+		api.save_group_blocks(group, kept(3), status="Confirmed")
+		self.assertEqual(self.told(), [(day(20), day(22), "availability")])
+		api.group_amend_dates(group, day(25), day(26))
+		self.assertEqual(self.told(), [(day(20), day(26), "availability")])
+		stay = self.book(self.twin, 25)
+		stay.db_set("group_booking", group)
+		self.told()
+		api.group_cancel(group)
+		self.assertIn((day(0), day(self.ari.ARI_HORIZON_DAYS - 1), "availability"), self.told())
+
+	def test_a_holiday_package(self):
+		package = frappe.get_doc({"doctype": "Holiday Package", "property": self.property, "package_name": "New Year",
+			"room_type": self.twin, "start_date": day(10), "end_date": day(12), "package_nights": 1,
+			"price_2_pax": 400}).insert(ignore_permissions=True)
+		self.assertEqual(self.told(), [(day(10), day(12), "restrictions")])
+		package.end_date = day(11)
+		package.save(ignore_permissions=True)
+		self.assertEqual(self.told(), [(day(10), day(12), "restrictions")])
+		package.delete(ignore_permissions=True)
+		self.assertEqual(self.told(), [(day(10), day(11), "restrictions")])
+
+	def test_the_taxes_inside_the_prices(self):
+		prop = frappe.get_doc("Property", self.property)
+		for field in ("rates_include_tax", "gst_rate_low", "room_levy_percent"):
+			prop.set(field, 0 if prop.get(field) else 1)
+			prop.save(ignore_permissions=True)
+			self.assertEqual(self.told(), [(day(0), day(499), "restrictions")], field)
+		prop.phone = "+62 21 555 0100"  # nothing that moves a price
+		prop.save(ignore_permissions=True)
+		self.assertEqual(self.told(), [])
+
+	def test_a_connection_switched_on_again(self):
+		conn = frappe.get_doc("Channel Manager Connection", self.conn.name)
+		conn.update({"active": 0}).save(ignore_permissions=True)
+		self.season(self.twin, 5)
+		self.assertEqual(self.told(), [])
+		conn.update({"active": 1}).save(ignore_permissions=True)
+		self.assertEqual(self.told(), [(day(0), day(499), "both")])
+		conn.save(ignore_permissions=True)
+		self.assertEqual(self.told(), [])
+
+	def test_a_green_room_given_back(self):
+		venue = frappe.get_doc({"doctype": "Venue", "property": self.property, "venue_name": "Hall"}).insert(ignore_permissions=True)
+		event = frappe.get_doc({"doctype": "Venue Booking", "property": self.property, "venue": venue.name,
+			"customer_name": "Ana", "event_date": day(8), "status": "Confirmed",
+			"green_room": frappe.db.get_value("Room", {"room_type": self.twin})}).insert(ignore_permissions=True)
+		self.assertEqual([t[2] for t in self.told()], ["availability"])
+		event.green_room = None
+		event.save(ignore_permissions=True)
+		self.assertEqual([t[2] for t in self.told()], ["availability"])
+
+	def test_a_rate_plan_switched_off_is_closed(self):
+		sells = lambda: self.ari.restriction_cells(self.conn, day(5), day(5))["rp-twin-bb"][day(5)]  # noqa: E731
+		self.assertEqual(sells(), {"rate": Decimal("120.00"), "stop_sell": False})
+		plan = frappe.get_doc("Rate Plan", self.bb)
+		plan.update({"disabled": 1}).save(ignore_permissions=True)
+		self.assertEqual(sells(), {"stop_sell": True})
+		self.assertIn("rate", self.ari.restriction_cells(self.conn, day(5), day(5))["rp-twin-bar"][day(5)])
+		plan.update({"disabled": 0}).save(ignore_permissions=True)
+		self.assertEqual(sells(), {"rate": Decimal("120.00"), "stop_sell": False})
+
 	def test_a_moved_booking_covers_the_old_and_new_dates(self):
 		res = self.book(self.twin, 10)
 		frappe.db.delete("Channel ARI Outbox", {"connection": self.conn.name})
