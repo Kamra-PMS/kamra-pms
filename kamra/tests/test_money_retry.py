@@ -83,7 +83,7 @@ class MoneyRetryTestCase(AuditTestCase):
 		stay = make_reservation(PROP_A, rt, d(-1), d(2), status="Checked In",
 		                        room=make_room(PROP_A, rt, "102"))
 		folio = guest_folio(stay.name)
-		api.add_folio_payment(folio, 80, "Cash")
+		api.add_folio_payment(folio, "Cash", 80)
 
 		def refunds():
 			return frappe.db.count("Folio Payment", {"parent": folio, "amount": ("<", 0)})
