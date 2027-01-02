@@ -11,6 +11,7 @@ import frappe
 from frappe.utils import flt
 
 from kamra import api, checkin, extra_bed
+from kamra.channel_manager import lock_channel_rates
 from kamra.folio import post_remaining_nights, post_room_night
 from kamra.tests.audit_fixtures import (
 	PROP_A,
@@ -331,6 +332,59 @@ class TestSavedBooking(ExtraBedCase):
 		posted = self.meal_nights(res)
 		for night, amount in ((d(-2), two), (d(-1), two), (d(0), three), (d(1), three)):
 			self.assertAlmostEqual(posted[night], amount, places=5)
+
+	def ota(self, total, **kw):
+		"""Sold by a channel at one total, breakfast inside it: the channel's own
+		lock leaves no meal of its own on the nights."""
+		res = self.fresh(self.plain(**{"meal_plan": self.meal_plan(), **kw}))
+		res.auto_price = 0
+		res.amount_after_tax = total
+		lock_channel_rates(res, total)
+		res.save()
+		self.assert_meals(self.locked_meals(res), [0, 0, 0])
+		return res
+
+	def test_an_ota_total_with_meals_inside_adds_only_the_new_guests_meal(self):
+		bare = self.plain(first=d(5), last=d(8))
+		frappe.db.set_value("Reservation", bare.name, "auto_price", 0)
+		bed = self.change(bare)["difference"]
+		two = self.plain(first=d(10), last=d(13), meal_plan=self.meal_plan())
+		one = self.locked_meals(two)[0] / 2
+		meals = flt(self.fresh(two).amount_after_tax) - flt(self.fresh(
+			self.plain(first=d(15), last=d(18))).amount_after_tax)
+		res = self.ota(6000)
+		self.assertAlmostEqual(self.change(res)["difference"], bed + meals / 2, delta=0.05)
+		self.assert_meals(self.locked_meals(res), [one] * 3)
+		self.change(res, 2, 0, 0)  # a mistake taken back: the channel's total again
+		self.assertAlmostEqual(flt(self.fresh(res).amount_after_tax), 6000, delta=0.05)
+		self.change(res)
+		api.check_in(res.name)
+		self.assert_bill_is_the_total(res)
+
+	def test_a_guest_leaving_an_ota_total_never_raises_it(self):
+		res = self.ota(6000, adults=3)
+		self.assertLess(self.change(res, 2, 0, 0)["difference"], 0)
+		self.assert_meals(self.locked_meals(res), [0, 0, 0])
+		api.check_in(res.name)
+		self.assert_bill_is_the_total(res)
+
+	def test_a_meal_at_two_tax_rates_still_comes_to_the_total(self):
+		mp = self.meal_plan()
+		frappe.db.set_value("Meal Plan", mp, "tax_split",
+		                    '[{"share":70,"rate":5},{"share":30,"rate":18}]')
+		frappe.clear_document_cache("Meal Plan", mp)
+		for change in ((3, 0, 1), (1, 0, 0)):
+			for whole in (False, True):
+				with self.subTest(change=change, whole=whole):
+					res = self.in_house(meal_plan=mp)
+					if whole:
+						frappe.db.set_value("Reservation", res.name, "auto_price", 0)
+					self.change(res, *change)
+					self.bill(res)
+					folio = frappe.get_doc("Folio", guest_folio(res.name))
+					self.assertAlmostEqual(sum(flt(c.total) for c in folio.charges),
+					                       flt(self.fresh(res).amount_after_tax), delta=0.06)
+					frappe.db.set_value("Reservation", res.name, "status", "Checked Out")
 
 	def test_taken_off_mid_stay_keeps_the_billed_nights(self):
 		res = self.in_house(adults=3, extra_beds=1)
