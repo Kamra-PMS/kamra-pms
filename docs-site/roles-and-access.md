@@ -104,6 +104,10 @@ screen, list, search, report and CSV export, to Desk, to the REST API,
 to Claude (MCP) and to the in-app Kamra Agent. Desk exports are refused
 for them, because a file can't be masked.
 
+On a site that also runs other apps, a person whose roles have no rule on
+any Kamra record or on emails, and who has no Kamra record shared with
+them, is not hotel staff. Their own PDFs and lists stay as they are.
+
 ![A guest profile as a person without guest contact sees it: the phone number masked](/img/settings/masked-contact.png)
 
 The hotel still uses the real details. Booking confirmations, guest

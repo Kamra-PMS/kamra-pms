@@ -173,6 +173,46 @@ class TestGuestContact(AuditTestCase):
 		self.assertEqual(r.status_code, 200)
 		self.assertIn(PHONE, r.get_data(as_text=True))
 
+	def test_people_outside_the_hotel_are_not_under_the_rule(self):
+		# another app's user on the same site: no rule on any Kamra doctype
+		role, user = "UT Books Only", "ut.books@example.com"
+		if not frappe.db.exists("Role", role):
+			frappe.get_doc({"doctype": "Role", "role_name": role, "desk_access": 1}
+			               ).insert(ignore_permissions=True)
+		ensure_user(user, [role])
+		self.assertTrue(can_view_contact(user))
+		# their own papers print; the hotel's records stay closed to them
+		printed = {"doc": "User", "name": user}
+		cmd = "frappe.www.printview.get_html_and_style"
+		self.assertEqual(_api(user, cmd, **printed).status_code, 200)
+		self.assertEqual(_api(MASKED, cmd, doc="User", name=MASKED).status_code, 403)
+		for doctype, name in (("Guest", self.guest), ("Reservation", self.res)):
+			with self.assertRaises(frappe.PermissionError):
+				_api(user, "frappe.client.get", doctype=doctype, name=name)
+
+		def rule(doctype):
+			return frappe.get_doc({"doctype": "Custom DocPerm", "parent": doctype, "parenttype": "DocType",
+			                       "parentfield": "permissions", "role": role, "permlevel": 0, "read": 1,
+			                       }).insert(ignore_permissions=True)
+
+		# any single hotel doctype, or guest mail, puts the role under the rule
+		for doctype in ("Reservation", "Phone Call", "WhatsApp Message", "Communication"):
+			row = rule(doctype)
+			frappe.clear_cache()
+			self.assertFalse(can_view_contact(user), doctype)
+			frappe.db.delete("Custom DocPerm", {"name": row.name})
+			frappe.clear_cache()
+			self.assertTrue(can_view_contact(user), doctype)
+		# so does one shared record
+		share = frappe.share.add("Reservation", self.res, user, read=1,
+		                         flags={"ignore_share_permission": True})
+		self.assertFalse(can_view_contact(user))
+		body = _api(user, "frappe.client.get", doctype="Reservation", name=self.res).get_data(as_text=True)
+		self.assertNotIn(PHONE, body)
+		self.assertNotIn(EMAIL, body)
+		share.delete(ignore_permissions=True)
+		self.assertTrue(can_view_contact(user))
+
 	def test_kamra_endpoint_and_mcp_are_masked(self):
 		body = _api(MASKED, "kamra.api.reservation_detail", reservation=self.res).get_data(as_text=True)
 		self.assertIn("Asha", body)
