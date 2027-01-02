@@ -173,7 +173,7 @@ def rate_calendar(property: str, from_date: str | None = None, days: int = 14,
 @price_cache
 def rate_options(property: str, room_type: str, check_in_date: str, check_out_date: str,
                  adults: int = 2, children: int = 0, meal_plan: str | None = None,
-                 voucher_code: str | None = None):
+                 voucher_code: str | None = None, meal_guests: int = 0):
 	"""For the booking dialog: this stay night by night (BAR, season,
 	demand), the whole stay under each active rate plan against the plain
 	rate, and what the voucher would do. Each total is a real quote."""
@@ -215,7 +215,7 @@ def rate_options(property: str, room_type: str, check_in_date: str, check_out_da
 	def total(rate_plan=None, voucher=None):
 		q = quote(property, room_type, check_in_date, check_out_date, int(adults), int(children),
 		          meal_plan or None, rate_plan, voucher, check_voucher_limits=False,
-		          check_restrictions=False)
+		          check_restrictions=False, meal_guests=cint(meal_guests))
 		return {"room_total": q["room_total"], "amount_after_tax": q["amount_after_tax"],
 		        "discount": q.get("discount", 0)}
 

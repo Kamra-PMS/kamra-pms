@@ -74,3 +74,10 @@ export function singleRoomMaxCapacity(roomTypes: RoomCapacity[] | undefined): nu
   })
   return totals.length ? Math.max(...totals) : 0
 }
+
+/** What a saved booking is told about its meals: always the number on screen.
+ * Left out when it equals the old one, "2 of 3 guests" on a booking where both
+ * guests ate would read as "everyone", and the added guest would pay too. */
+export function mealsToSend(meals: number, plan: string, current?: string | null) {
+  return meals > 0 && plan !== current ? { meals, meal_plan: plan } : { meals }
+}

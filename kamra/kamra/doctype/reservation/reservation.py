@@ -462,6 +462,7 @@ class Reservation(Document):
 		self.validate_status_transition()
 		self.validate_blacklist()
 		self.validate_occupancy()
+		self.settle_meal_guests()
 		self.validate_room_belongs_to_type()
 		self.validate_no_overlap()
 		self.validate_itinerary_leg()
@@ -759,6 +760,17 @@ class Reservation(Document):
 		return min(self.billable_children(), sum(
 			1 for o in self.occupants if o.age and free < int(o.age) <= age))
 
+	def settle_meal_guests(self):
+		"""`meal_guests` is only kept when fewer guests eat than stay: 0 means
+		everyone, so a guest added later eats too."""
+		if not self.meal_plan or not 0 < cint(self.get("meal_guests")) < cint(self.adults) + cint(self.children):
+			self.meal_guests = 0
+
+	def meal_party(self) -> tuple[int, int]:
+		"""(adults, children) the meal plan is charged for."""
+		from kamra.pricing import meal_party
+		return meal_party(self.adults or 1, self.children, self.get("meal_guests"))
+
 	def quote_inputs(self) -> dict:
 		"""What the pricing engine needs to price this stay as it stands."""
 		voucher_code = None
@@ -788,6 +800,8 @@ class Reservation(Document):
 		# same rule: only when set, so existing rate-lock keys stay put
 		if flt(self.get("agreed_rate")) > 0:
 			inputs["agreed_rate"] = flt(self.get("agreed_rate"))
+		if self.meal_plan and cint(self.get("meal_guests")) > 0:
+			inputs["meal_guests"] = cint(self.get("meal_guests"))
 		if cint(self.get("levy_exempt")):
 			inputs["levy_exempt"] = True
 		# same rule: only when a child is exempt by age
@@ -1021,7 +1035,7 @@ class Reservation(Document):
 				["price_per_adult", "price_per_child", "tax_split"], as_dict=True) or {}
 			split = meal_split(self.property, mp)
 			meal = round(float(meal_night_net(
-				self.property, mp, self.adults or 1, self.children)), 6)
+				self.property, mp, *self.meal_party())), 6)
 		return [{"stay_date": d,
 		         "rate": round(_nightly_room_rate(self, d), digits),
 		         "gst_rate": _nightly_gst(self, d), "meal_amount": meal,
@@ -1286,7 +1300,7 @@ class Reservation(Document):
 			from kamra.tax_split import meal_split
 			split = meal_split(self.property, mp)
 			meal = round(float(meal_night_net(
-				self.property, mp, self.adults or 1, self.children,
+				self.property, mp, *self.meal_party(),
 				extra_reading(self.property, q.get("levy_on_extras")))), 6)
 		# a price shown with tax / the levy inside it is split by division; the
 		# pieces only add back up to the shown price at 6 decimals
@@ -1316,7 +1330,7 @@ class Reservation(Document):
 		the dates and meals. Pets and the levy exemption have their own lines,
 		so changing them leaves the room price alone."""
 		inputs = self.quote_inputs()
-		for k in ("check_in_date", "check_out_date", "meal_plan", "night_prices",
+		for k in ("check_in_date", "check_out_date", "meal_plan", "meal_guests", "night_prices",
 		          "pets", "levy_exempt", "levy_free_children", "extra_on_top"):
 			inputs.pop(k, None)
 		return self.rate_lock_key_for(inputs)
@@ -1434,10 +1448,9 @@ class Reservation(Document):
 		voided = voided_levy_nights(self.name) if follows else set()
 		# a night already on the bill keeps the meal it was locked with: a later
 		# change of guests prices only the nights still to come
-		from kamra.folio import _fnb_gst, booking_reading
-		prev_meals = {str(r.stay_date): flt(r.meal_amount)
-		              for r in self.get("night_rates") or []}
-		meal_gst = flt(_fnb_gst(self.property))
+		from kamra.folio import booking_reading
+		from kamra.tax_split import meal_rate
+		prev_meals = {str(r.stay_date): r for r in self.get("night_rates") or []}
 		meal_reading = booking_reading(self)
 		meal_levy = (meal_reading["levy_on_extras"] and not exempt
 		             and percent)
@@ -1504,19 +1517,19 @@ class Reservation(Document):
 				row["extra_guest_rate"] = flt(b.get("extra_guest_rate"))
 			if not c:
 				continue
-			held_meal = flt(b.meal_amount) if b else prev_meals.get(night)
-			if held_meal is not None:
-				quoted_meal = flt(row.get("meal_amount"))
-				delta = held_meal - quoted_meal
-				if abs(delta) > 0.0000005:
-					out["base"] += delta
-					out["tax"] += delta * meal_gst / 100
-					if meal_levy:
-						one = delta * levy_pct
-						out["base"] += one
-						if levy_taxed:
-							out["tax"] += one * meal_gst / 100
-				row["meal_amount"] = held_meal
+			kept = b or prev_meals.get(night)
+			if kept is not None:
+				# each at its own tax: a meal can be split over two rates
+				for sign, meal in ((1, kept), (-1, row)):
+					one = sign * flt(meal.get("meal_amount"))
+					if not one:
+						continue
+					rate = flt(meal_rate(self.property, meal.get("meal_tax_split"))) / 100
+					levy = one * levy_pct if meal_levy else 0.0
+					out["base"] += one + levy
+					out["tax"] += (one + (levy if levy_taxed else 0)) * rate
+				row["meal_amount"] = flt(kept.meal_amount)
+				row["meal_tax_split"] = kept.get("meal_tax_split")
 			new, new_gst = flt(row["rate"]), flt(row["gst_rate"])
 			base, gst = c["base"], c["gst_rate"]
 			changed = abs(new - base) >= cent_tol(0.01, digits) or (correct and abs(new_gst - gst) >= cent_tol(0.01, digits))

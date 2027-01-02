@@ -97,6 +97,7 @@ export function RateOptions({
   adults,
   children,
   mealPlan,
+  mealGuests,
   voucher,
   ratePlan,
   onPickPlan,
@@ -115,6 +116,8 @@ export function RateOptions({
   adults: number
   children: number
   mealPlan?: string
+  /** how many guests the meal plan is for; blank: everyone */
+  mealGuests?: number
   voucher?: string
   ratePlan: string
   onPickPlan: (plan: string) => void
@@ -153,6 +156,7 @@ export function RateOptions({
         adults,
         children,
         meal_plan: mealPlan || undefined,
+        meal_guests: mealGuests || undefined,
         voucher_code: voucher || undefined,
       })
         .then((d) => {
@@ -173,7 +177,7 @@ export function RateOptions({
       live = false
       clearTimeout(h)
     }
-  }, [roomType, checkIn, checkOut, adults, children, mealPlan, voucher, t])
+  }, [roomType, checkIn, checkOut, adults, children, mealPlan, mealGuests, voucher, t])
 
   if (err) return <p className="text-xs text-zinc-400">{translate(err)}</p>
   if (!data) return null

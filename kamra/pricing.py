@@ -964,6 +964,15 @@ def room_rate_digits(property: str) -> int:
 	return calc_digits(property)
 
 
+def meal_party(adults, children, meal_guests=0) -> tuple[int, int]:
+	"""(adults, children) the meal plan is charged for: everyone, or the
+	`meal_guests` the desk counted, adults first."""
+	adults, children, eats = cint(adults), cint(children), cint(meal_guests)
+	if not 0 < eats < adults + children:
+		return adults, children
+	return min(eats, adults), max(0, eats - adults)
+
+
 def meal_night_net(property: str, plan, adults, children,
                    reading: dict | None = None) -> Decimal:
 	"""One night of a meal plan before tax (and levy) - what the quote adds up,
@@ -1578,8 +1587,11 @@ def quote(
 	booking_window: bool = True,
 	override_package: bool = False,
 	extra_on_top: bool = False,
+	meal_guests: int = 0,
 ) -> dict:
-	"""`extra_on_top`: a typed night price or an agreed rate is the room's own,
+	"""`meal_guests`: how many of the party the meal plan is for, 0 for everyone.
+
+	`extra_on_top`: a typed night price or an agreed rate is the room's own,
 	and the guests above the base occupancy pay the rate card's extra adult /
 	child price on top. Without it (bookings made before) it covers the party.
 
@@ -1900,9 +1912,8 @@ def quote(
 	meal_total = Decimal(0)
 	if meal_plan:
 		mp = frappe.get_doc("Meal Plan", meal_plan)
-		meal_total = billable_nights * meal_night_net(property, mp, adults, children,
-		                                              reading)
-	if meal_plan:
+		meal_total = billable_nights * meal_night_net(
+			property, mp, *meal_party(adults, children, meal_guests), reading)
 		from kamra.tax_split import meal_rate, meal_split
 		FNB_GST = meal_rate(property, meal_split(property, mp))
 	meal_tax = meal_total * _dec(FNB_GST) / Decimal(100)

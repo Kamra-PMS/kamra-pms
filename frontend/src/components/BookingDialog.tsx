@@ -30,6 +30,7 @@ import PhoneInput from "./PhoneInput"
 import { CountInput } from "./CountInput"
 import { clampGuests, sleeps } from "../lib/occupancy"
 import { ExtraBedChoice, TooManyGuests } from "./GuestCountDialog"
+import { eating, MealCount, paysMeals, useMealWords } from "./MealCount"
 import { useT, t as translate, useUILanguage } from "../lib/i18n"
 import { petChargeBasis } from "../lib/pets"
 import { useCashierAuth } from "../lib/cashierAuth"
@@ -63,6 +64,8 @@ interface ExtraRoom {
   adults: number
   children: number
   meal_plan: string
+  /** how many of them the meal plan is for; 0 or unset: everyone */
+  meal_guests?: number
   /** blank → the main guest; named later from the rooming list */
   guest_name: string
   /** rooms of this kind ("Deluxe × 5") */
@@ -198,6 +201,8 @@ export function BookingDialog(props: {
     adults: props.initial.adults ?? 2,
     children: props.initial.children ?? 0,
     meal_plan: "",
+    // how many guests the meal plan is for; 0 = everyone
+    meal_guests: 0,
     // "" = no plan picked: the company's negotiated plan applies, if any
     rate_plan: "",
     voucher_code: "",
@@ -593,6 +598,7 @@ export function BookingDialog(props: {
         adults: form.adults,
         children: form.children,
         meal_plan: form.meal_plan || undefined,
+        meal_guests: mealGuests(form),
         rate_plan: form.rate_plan || undefined,
         company: form.company || undefined,
         voucher_code: form.voucher_code || undefined,
@@ -630,6 +636,7 @@ export function BookingDialog(props: {
     form.adults,
     form.children,
     form.meal_plan,
+    form.meal_guests,
     form.rate_plan,
     form.company,
     form.voucher_code,
@@ -668,6 +675,7 @@ export function BookingDialog(props: {
                 adults: r.adults,
                 children: r.children,
                 meal_plan: r.meal_plan || undefined,
+                meal_guests: mealGuests(r),
                 rate_plan: form.rate_plan || undefined,
                 company: form.company || undefined,
                 ...(r.night_prices?.length && canSetPrice ? { night_prices: r.night_prices } : {}),
@@ -764,6 +772,13 @@ export function BookingDialog(props: {
     return !!rt && r.adults + r.children > (Number(rt.base_occupancy) || 2)
   }
 
+  /** The number to send: only when fewer guests eat than stay. */
+  function mealGuests(r: { meal_plan: string; meal_guests?: number; adults: number; children: number }) {
+    const n = r.meal_guests ?? 0
+    return paysMeals(options?.meal_plans.find((m) => m.name === r.meal_plan)) && n > 0 && n < r.adults + r.children
+      ? n : undefined
+  }
+
   async function submit(waitlist = false, hold = false) {
     setBusy(true)
     setError(null)
@@ -788,7 +803,7 @@ export function BookingDialog(props: {
           levy_exempt: form.levy_exempt ? 1 : undefined,
           company: form.company || undefined,
           waitlist: 1,
-          stay_details: { extra_beds: extra.extra_beds || undefined },
+          stay_details: { extra_beds: extra.extra_beds || undefined, meal_guests: mealGuests(form) },
           ...nightPricesParam,
           ...slotArgs,
           blacklist_override_reason: blacklistOverride,
@@ -806,6 +821,7 @@ export function BookingDialog(props: {
             adults: form.adults,
             children: form.children,
             meal_plan: form.meal_plan || undefined,
+            meal_guests: mealGuests(form),
             extra_beds: extra.extra_beds || undefined,
             // the main room's own nights; each extra room carries its own below
             ...nightPricesParam,
@@ -816,6 +832,7 @@ export function BookingDialog(props: {
             adults: r.adults,
             children: r.children,
             meal_plan: r.meal_plan || undefined,
+            meal_guests: mealGuests(r),
             extra_beds: aboveIncluded(r) && (r.extra_bed ?? bedTicked) ? 1 : undefined,
             guest_name: (r.count === 1 && r.guest_name.trim()) || undefined,
             night_prices: (canSetPrice && r.night_prices?.length ? r.night_prices : undefined),
@@ -892,6 +909,7 @@ export function BookingDialog(props: {
           arrival_datetime: extra.arrival_datetime || undefined,
           purpose: extra.purpose || undefined,
           extra_beds: extra.extra_beds || undefined,
+          meal_guests: mealGuests(form),
           pickup_required: extra.pickup_required ? 1 : undefined,
           valet_parking: extra.valet_parking ? 1 : undefined,
           early_checkin: extra.early_checkin ? 1 : undefined,
@@ -971,6 +989,7 @@ export function BookingDialog(props: {
         pets: form.pets || undefined,
         levy_exempt: form.levy_exempt ? 1 : undefined,
         meal_plan: form.meal_plan || undefined,
+        meal_guests: mealGuests(form),
         rate_plan: form.rate_plan || undefined,
         company: form.company || undefined,
         voucher_code: form.voucher_code || undefined,
@@ -1008,6 +1027,8 @@ export function BookingDialog(props: {
     (rt) => rt.name === form.room_type,
   )
   const roomTypeName = selectedRt?.room_type_name ?? ""
+  const words = useMealWords()
+  const mainPlan = options?.meal_plans.find((m) => m.name === form.meal_plan)
   // Adults and Children stop at what the room sleeps; anyone above that is an
   // extra guest by arrangement, counted on its own up to the room type's
   // extra beds, at a price the desk agrees and a reason that records who did
@@ -1985,7 +2006,7 @@ export function BookingDialog(props: {
                     <select
                       className={inputCls}
                       value={form.meal_plan}
-                      onChange={(e) => set("meal_plan", e.target.value)}
+                      onChange={(e) => setForm((f) => ({ ...f, meal_plan: e.target.value, meal_guests: 0 }))}
                     >
                       <option value="">{t("Room only")}</option>
                       {options?.meal_plans.map((mp) => (
@@ -1993,16 +2014,19 @@ export function BookingDialog(props: {
                           {translate(mp.label)}</option>
                       ))}
                     </select>
-                    {/* price under the box: inside the option it cut off the plan name */}
-                    {(() => {
-                      const mp = options?.meal_plans.find((m) => m.name === form.meal_plan)
-                      return mp ? (
-                        <span className="mt-1 block text-xs text-zinc-500">
-                          (+{cur()}{inr(mp.price_per_adult)}{translate("/adult)")}
-                        </span>
-                      ) : null
-                    })()}
                   </Field>
+                  {/* the plan's price stands under the count: inside the option it cut off the plan name */}
+                  {mainPlan && paysMeals(mainPlan) && (
+                    <MealCount
+                      plan={mainPlan}
+                      min={1}
+                      party={form.adults + form.children}
+                      value={eating(form.meal_guests, form.adults + form.children)}
+                      inputClassName={inputCls}
+                      titleClassName="mb-1.5 block text-sm font-medium text-zinc-600"
+                      onChange={(n) => set("meal_guests", n >= form.adults + form.children ? 0 : n)}
+                    />
+                  )}
                   {(options?.rate_plans.length ?? 0) > 0 && (
                     <Field label={t("Rate plan")}>
                       <select
@@ -2112,6 +2136,7 @@ export function BookingDialog(props: {
                     adults={form.adults}
                     children={form.children}
                     mealPlan={form.meal_plan || undefined}
+                    mealGuests={mealGuests(form)}
                     voucher={form.voucher_code || undefined}
                     ratePlan={form.rate_plan}
                     onPickPlan={(p) => set("rate_plan", p)}
@@ -2314,7 +2339,7 @@ export function BookingDialog(props: {
                       onChange={(e) =>
                         setMoreRooms((rs) =>
                           rs.map((x, j) =>
-                            j === i ? { ...x, meal_plan: e.target.value } : x,
+                            j === i ? { ...x, meal_plan: e.target.value, meal_guests: 0 } : x,
                           ),
                         )
                       }
@@ -2326,6 +2351,24 @@ export function BookingDialog(props: {
                         </option>
                       ))}
                     </select>
+                    {paysMeals(options?.meal_plans.find((m) => m.name === r.meal_plan)) && (
+                      <div className="flex shrink-0 items-center gap-1.5 text-xs font-medium text-zinc-700">
+                        {words.title(options?.meal_plans.find((m) => m.name === r.meal_plan)?.code)}
+                        <CountInput
+                          min={1}
+                          max={r.adults + r.children}
+                          aria-label={translate("Room {v0} guests with meals", { v0: String(i + 2) })}
+                          className="!w-32 shrink-0"
+                          inputClassName={inputCls}
+                          value={eating(r.meal_guests ?? 0, r.adults + r.children)}
+                          onChange={(n) =>
+                            setMoreRooms((rs) =>
+                              rs.map((x, j) => (j === i ? { ...x, meal_guests: n >= x.adults + x.children ? 0 : n } : x)),
+                            )
+                          }
+                        />
+                      </div>
+                    )}
                     <button
                       className="rounded p-1.5 text-zinc-400 hover:text-rose-500"
                       aria-label={translate("Remove room {v0}", { v0: String(i + 2) })}
@@ -2366,6 +2409,7 @@ export function BookingDialog(props: {
                               adults={r.adults}
                               children={r.children}
                               mealPlan={r.meal_plan || undefined}
+                              mealGuests={mealGuests(r)}
                               ratePlan=""
                               onPickPlan={() => {}}
                               showPlans={false}
@@ -2865,7 +2909,9 @@ export function BookingDialog(props: {
                     )}
                     {quote.meal_total > 0 && (
                       <div className="flex justify-between text-zinc-600">
-                        <span>{t("Meals")}</span>
+                        <span>
+                          {mainPlan?.code === "CP" ? t("Breakfasts") : t("Meals")} × {eating(form.meal_guests, form.adults + form.children)}
+                        </span>
                         <span className="tabular-nums">
                           {cur()}
                           {inr(quote.meal_total)}

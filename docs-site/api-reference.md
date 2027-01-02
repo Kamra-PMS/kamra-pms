@@ -1794,7 +1794,8 @@ work as in create_booking (the stay's source is then OTA). night_prices
 books nights at the desk's own prices, as in create_booking, and so do
 the extra guests by arrangement (over_capacity_*), pets and an exempt
 stay (levy_exempt): the stay saved is the one the desk was quoted.
-extra_beds asks housekeeping for that many beds (kamra.extra_bed).
+extra_beds asks housekeeping for that many beds (kamra.extra_bed);
+meal_guests is how many of the party the meal plan is for (0: everyone).
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -1837,6 +1838,7 @@ extra_beds asks housekeeping for that many beds (kamra.extra_bed).
 | `pets` | no | `0` |
 | `levy_exempt` | no | `0` |
 | `extra_beds` | no | `0` |
+| `meal_guests` | no | `0` |
 
 ### `kamra.api.upload_occupant_id`
 
@@ -2562,7 +2564,8 @@ Everything the booking form needs to render its dropdowns.
 
 **GET/POST** · permission: `Rate Plan: quote` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
 
-Price a stay. With a company and no rate plan, the company's
+Price a stay. `meal_guests`: how many of the party the meal plan is for
+(0: everyone). With a company and no rate plan, the company's
 negotiated plan applies - the same plan create_booking stores.
 check_in_time / check_out_time price an hourly or block day-use plan.
 
@@ -2592,6 +2595,7 @@ refused.
 | `levy_exempt` | no | `0` |
 | `agreed_rate` | no | `None` |
 | `override_package` | no | `0` |
+| `meal_guests` | no | `0` |
 
 ### `kamra.api.create_booking`
 
@@ -2745,7 +2749,8 @@ Create a Group Booking plus one reservation per requested room.
 every room.
 `rooms` = [{"room_type": &lt;name>, "count": 2, "room": &lt;optional>,
 "guest_name": &lt;optional>, "night_prices": &lt;optional>, "extra_beds":
-&lt;optional, beds each room needs>}, ...] (JSON string ok). A row's `night_prices` ([{date, price}], as in create_booking) price
+&lt;optional, beds each room needs>, "meal_guests": &lt;optional, how many of the
+room's guests the meal plan is for>}, ...] (JSON string ok). A row's `night_prices` ([{date, price}], as in create_booking) price
 that row's rooms night by night; every row keeps its own.
 
 `master_index` picks the main room (the index of the room as expanded
@@ -4218,6 +4223,7 @@ rate, and what the voucher would do. Each total is a real quote.
 | `children` | no | `0` |
 | `meal_plan` | no | `None` |
 | `voucher_code` | no | `None` |
+| `meal_guests` | no | `0` |
 
 ### `kamra.rates.set_night_prices`
 
@@ -4967,13 +4973,16 @@ Tick (or untick) one checklist step on an open clean.
 What another number of guests would do to the booking's total, before
 anything is saved. Extra adults and children pay the room type's own extra
 adult / child price. Nights already on the bill stay as they are
-(`kept_nights`).
+(`kept_nights`). `meals`: how many of them the meal plan is for (left out:
+as it is), on `meal_plan` where the property sells more than one.
 
 | Param | Required | Default |
 | --- | --- | --- |
 | `reservation` | yes |  |
 | `adults` | yes |  |
 | `children` | no | `0` |
+| `meals` | no | `None` |
+| `meal_plan` | no | `None` |
 
 ### `kamra.extra_bed.set_guests`
 
@@ -4982,8 +4991,9 @@ adult / child price. Nights already on the bill stay as they are
 Change how many adults and children stay on a confirmed or in-house
 booking, and whether they need extra beds (`beds`): housekeeping is asked on
 the arrival day, or at once for a guest in house. The bed itself costs
-nothing; the extra guest does. Call guests_preview first, show the new
-total, and send it as expected_total.
+nothing; the extra guest does. `meals`: how many of them eat (0: room only,
+left out: as it is). Call guests_preview first, show the new total, and send
+it as expected_total.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -4992,6 +5002,8 @@ total, and send it as expected_total.
 | `children` | no | `0` |
 | `beds` | no | `0` |
 | `expected_total` | no | `None` |
+| `meals` | no | `None` |
+| `meal_plan` | no | `None` |
 
 
 ## Room assets (rooms x items sheet, housekeeping counts, missing items at checkout)

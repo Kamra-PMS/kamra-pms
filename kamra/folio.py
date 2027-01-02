@@ -1265,15 +1265,16 @@ def post_room_night(reservation, date, folios=None) -> bool:
 			from kamra.tax_split import meal_split as split_of
 			meal_split = split_of(reservation.property, mp)
 			meal_amount = round(float(meal_night_net(
-				reservation.property, mp, reservation.adults or 1,
-				reservation.children, reading)), 6)
+				reservation.property, mp, *reservation.meal_party(), reading)), 6)
 		if meal_amount:
 			from kamra.tax_split import meal_rate
 			_append_extra(folios, reservation, "Meal Plan", {
 				"posting_date": date,
 				"charge_type": "Meal Plan",
 				"reservation": reservation.name,
-				"description": f"{mp.label or mp.code} × {reservation.adults} adult(s)",
+				"description": f"{mp.label or mp.code} × " + (
+					f"{eats} guest(s)" if (eats := int(reservation.get("meal_guests") or 0)) > 0
+					else f"{reservation.adults} adult(s)"),
 				"qty": 1,
 				"rate": meal_amount,
 				"amount": meal_amount,

@@ -174,11 +174,62 @@ def state(res) -> dict:
 	rt = (frappe.db.get_value("Room Type", res.room_type, [
 		"base_occupancy", "adults_capacity", "children_capacity", "max_total_occupants"],
 		as_dict=True) if res.room_type else None) or frappe._dict()
-	return {"adults": cint(res.adults), "children": cint(res.children),
+	plans = _meal_plans(res.property, res.meal_plan)
+	return {"meal_plan": res.meal_plan or None, "meals": _eating(res), "meal_plans": plans,
+	        "adults": cint(res.adults), "children": cint(res.children),
 	        "infants": cint(res.get("infants")), "beds": cint(res.get("extra_beds")),
 	        "included": cint(rt.base_occupancy) or 2, "max_adults": cint(rt.adults_capacity),
 	        "max_children": cint(rt.children_capacity), "max_total": cint(rt.max_total_occupants),
 	        "ticked": 1 if get_setting(res.property, "extra_bed_ticked") else 0}
+
+
+def _meal_plans(property: str, current: str | None = None) -> list[dict]:
+	"""The plans a guest pays for (not "Room only" at 0): those on sale, and the
+	`current` one of a booking even where it has since been taken off sale."""
+	return [p for p in frappe.get_all(
+		"Meal Plan", filters={"property": property},
+		or_filters={"disabled": 0, "name": current or ""},
+		fields=["name", "code", "label", "price_per_adult", "price_per_child"],
+		order_by="is_default desc, price_per_adult asc")
+		if flt(p.price_per_adult) > 0 or flt(p.price_per_child) > 0]
+
+
+def _pays_meals(res) -> bool:
+	return bool(res.meal_plan) and any(
+		flt(x) > 0 for x in frappe.get_cached_value(
+			"Meal Plan", res.meal_plan, ["price_per_adult", "price_per_child"]))
+
+
+def _eating(res) -> int:
+	"""How many of the party the meal plan is for."""
+	if not _pays_meals(res):
+		return 0
+	return cint(res.get("meal_guests")) or cint(res.adults) + cint(res.children)
+
+
+def _set_meals(res, meals, meal_plan) -> None:
+	"""Put how many eat on the loaded booking, its new party already on it. None
+	leaves it: everyone stays everyone, a number stays that number."""
+	if meals not in (None, ""):
+		meals = cint(meals)
+		if meals < 0:
+			frappe.throw(_("The number of guests with meals must be zero or more."))
+		if meals > cint(res.adults) + cint(res.children):
+			frappe.throw(_("There can't be more guests with meals than guests staying."))
+		if not meals:
+			if _pays_meals(res):  # back to room only: no other plan at 0, its meals would be free
+				res.meal_plan = frappe.db.get_value("Meal Plan", {
+					"property": res.property, "disabled": 0, "code": "EP",
+					"price_per_adult": 0, "price_per_child": 0})
+		else:
+			if meal_plan or not _pays_meals(res):
+				plans = [p.name for p in _meal_plans(res.property, res.meal_plan)]
+				meal_plan = meal_plan or next(iter(plans), None)
+				if meal_plan not in plans:
+					frappe.throw(_("Pick a meal plan of this property."))
+				res.meal_plan = meal_plan
+			res.meal_guests = meals
+	res.settle_meal_guests()
 
 
 def _above(s: dict) -> int:
@@ -210,7 +261,7 @@ def _priced_as_one(res) -> bool:
 		or active_holiday_package(res.property, res.check_in_date, res.check_out_date, res.room_type))
 
 
-def _change(res, adults, children) -> dict:
+def _change(res, adults, children, meals=None, meal_plan=None) -> dict:
 	"""Put the new party on the loaded booking and return its price preview.
 	Every night still to be billed keeps the price it was sold at and moves by
 	what the rate card asks for the extra (or fewer) guests; a night on the bill
@@ -230,7 +281,12 @@ def _change(res, adults, children) -> dict:
 	       "needs_confirmation": False, "nights": []}
 	charged = charged_nights(res.name, room_rate_digits(res.property))
 	out["kept_nights"] = len(charged)
-	if (adults, children) == (cint(res.adults), cint(res.children)):
+	trial = frappe.copy_doc(res)
+	trial.adults, trial.children = adults, children
+	_set_meals(trial, meals, meal_plan)
+	meal = (trial.meal_plan, trial.meal_guests)
+	if (adults, children, *meal) == (cint(res.adults), cint(res.children),
+	                                 res.meal_plan, cint(res.get("meal_guests"))):
 		return out
 	res.charge_extra_guests_on_top(convert=True)
 	was = _card_nights(res)
@@ -249,6 +305,7 @@ def _change(res, adults, children) -> dict:
 	on_top = get_setting(res.property, "extra_guests_on_top")
 	old = money() if whole else None
 	res.adults, res.children = adults, children
+	res.meal_plan, res.meal_guests = meal
 	res.validate_occupancy()
 	now = _card_nights(res)
 	digits = calc_digits(res.property)
@@ -260,8 +317,10 @@ def _change(res, adults, children) -> dict:
 				continue
 			r.extra_guest_rate = flt(now[night].get("extra_guest_rate"))
 			# meals follow the party on nights still to come; billed nights
-			# are not in `open_` and keep the meal they were locked with
-			r.meal_amount = flt(now[night].get("meal_amount"))
+			# are not in `open_` and keep the meal they were locked with. By the
+			# difference: an OTA total holds its own guests' meals in the room price
+			r.meal_amount = max(0.0, flt(r.meal_amount) + flt(now[night].get("meal_amount"))
+			                    - flt(was[night].get("meal_amount")))
 			more = flt(now[night]["rate"]) - flt(was[night]["rate"])
 			if flt(r.hand_price) > 0:
 				if cint(res.get("extra_guest_on_top")) or not on_top:
@@ -291,31 +350,35 @@ def _change(res, adults, children) -> dict:
 
 @frappe.whitelist()
 @require_perm("Reservation", "handle_stays")
-def guests_preview(reservation: str, adults: int, children: int = 0):
+def guests_preview(reservation: str, adults: int, children: int = 0,
+                   meals: int | None = None, meal_plan: str | None = None):
 	"""What another number of guests would do to the booking's total, before
 	anything is saved. Extra adults and children pay the room type's own extra
 	adult / child price. Nights already on the bill stay as they are
-	(`kept_nights`)."""
+	(`kept_nights`). `meals`: how many of them the meal plan is for (left out:
+	as it is), on `meal_plan` where the property sells more than one."""
 	res = frappe.get_doc("Reservation", reservation)
 	assert_property_access(res.property)
-	return _change(res, adults, children)
+	return _change(res, adults, children, meals, meal_plan)
 
 
 @frappe.whitelist(methods=["POST"])
 @require_perm("Reservation", "handle_stays")
 def set_guests(reservation: str, adults: int, children: int = 0, beds: int = 0,
-               expected_total: float | None = None):
+               expected_total: float | None = None, meals: int | None = None,
+               meal_plan: str | None = None):
 	"""Change how many adults and children stay on a confirmed or in-house
 	booking, and whether they need extra beds (`beds`): housekeeping is asked on
 	the arrival day, or at once for a guest in house. The bed itself costs
-	nothing; the extra guest does. Call guests_preview first, show the new
-	total, and send it as expected_total."""
+	nothing; the extra guest does. `meals`: how many of them eat (0: room only,
+	left out: as it is). Call guests_preview first, show the new total, and send
+	it as expected_total."""
 	from kamra.api import _require_shown_total
 	from kamra.savings import log_action
 	res = frappe.get_doc("Reservation", reservation)
 	assert_property_access(res.property)
 	was = state(res)
-	preview = _change(res, adults, children)
+	preview = _change(res, adults, children, meals, meal_plan)
 	beds = cint(beds)
 	if beds < 0 or beds > max(_above(state(res)), was["beds"]):
 		frappe.throw(_("There can't be more extra beds than guests above the {0} the room price includes.").format(
@@ -324,7 +387,7 @@ def set_guests(reservation: str, adults: int, children: int = 0, beds: int = 0,
 	res.extra_beds = beds
 	res.save()
 	now = state(res)
-	what = ", ".join(f"{k} {was[k]} → {now[k]}" for k in ("adults", "children", "beds") if was[k] != now[k])
+	what = ", ".join(f"{k} {was[k]} → {now[k]}" for k in ("adults", "children", "beds", "meals") if was[k] != now[k])
 	if what:
 		res.add_comment("Comment", _("Guests changed: {0}").format(what))
 		log_action("set_guests", "Reservation", res.name, res.property, rationale=what,
