@@ -904,7 +904,7 @@ def fetch_property_details(conn) -> dict:
 	        "timezone": prop.get("timezone"), "per_rate_plan": True, "rooms": rooms}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 @require_perm("Channel Manager Connection", "sync_channels")
 def create_rooms(connection: str) -> dict:
 	"""Create the property at Nestiz with a listing for each room type and a
@@ -1103,7 +1103,7 @@ def booking_sites(connection: str) -> dict:
 	return {"sites": sites, "rooms": rooms}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 @require_perm("Channel Manager Connection", "sync_channels")
 def connect_site(connection: str, channel: str, listing: str, hotel_id: str | None = None, credentials=None) -> dict:
 	"""Ask a site for the property, for one room. Returns {"options"}: the
@@ -1131,7 +1131,7 @@ def connect_site(connection: str, channel: str, listing: str, hotel_id: str | No
 	                    and o.get("listing_id") in (None, listing)]}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 @require_perm("Channel Manager Connection", "sync_channels")
 def go_live(connection: str, channel: str, listing: str, rates) -> dict:
 	"""Put one room on sale on a site: `rates` says which of the site's
@@ -1156,7 +1156,7 @@ def go_live(connection: str, channel: str, listing: str, rates) -> dict:
 	return {"status": site.get("status"), "error": site.get("error")}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 @require_perm("Channel Manager Connection", "sync_channels")
 def disconnect_site(connection: str, channel: str, listing: str) -> dict:
 	"""Take one room off a site's connection. The site keeps selling with the
