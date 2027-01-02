@@ -7470,6 +7470,27 @@ def t183():
 	finally:
 		frappe.db.set_value("Property", P, dict(saved))
 
+@check("night audit reads the arrival time after a flight number or a guest count")
+def t_eta_after_other_numbers():
+	from kamra.folio import run_night_audit
+	yesterday = add_days(nowdate(), -1)
+	saved = frappe.db.get_value("Property", P, ["business_date", "no_show_charge",
+	                            "protect_late_arrivals"], as_dict=True)
+	frappe.db.set_value("Property", P, {"no_show_charge": "First Night",
+	                                    "protect_late_arrivals": 1})
+	try:
+		late = _res(_guest("Eval Flight ETA", "+91 70000 00983"), yesterday,
+		            nowdate(), allow_past=1)
+		frappe.db.set_value("Reservation", late.name, "eta", "Flight 6E 302, 11:30 pm")
+		out = _audit_eval(yesterday, f"{yesterday} 23:00",
+		                  lambda: run_night_audit(P))
+		assert frappe.db.get_value("Reservation", late.name, "status") == "Confirmed"
+		assert [h["reservation"] for h in out["held_late_arrivals"]] == [late.name], out
+		assert not frappe.get_all("Folio Charge", filters={
+			"reservation": late.name, "description": ("like", "No-show%")})
+	finally:
+		frappe.db.set_value("Property", P, dict(saved))
+
 @check("an OTA no-show is flagged but carries no fee (the OTA collects)")
 def t184():
 	from kamra.folio import run_night_audit
@@ -15720,7 +15741,7 @@ def execute():
 		           t142, t143, t150, t151, t152, t153, t170, t171, t172, t173, t174, t176, t393,
 		           t177, t178, t179, t160, t161, t162, t163, t164, t165, t166, t167, t130,
 		           t131, t132, t133, t134, t135, t136, t137, t138, t139, t180, t181, t182,
-		           t183, t184, t185, t186, t190, t191, t192, t193, t194,
+		           t183, t_eta_after_other_numbers, t184, t185, t186, t190, t191, t192, t193, t194,
 		           t200, t201, t202, t203, t204, t391,
 		           t205, t206, t207, t208, t209, t210, t211, t212, t213, t214,
 		           t215, t216, t300, t301, t302, t390, t303, t304, t305, t220, t221, t223, t222, t224,

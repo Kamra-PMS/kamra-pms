@@ -820,6 +820,17 @@ class NoShowPolicyTestCase(AuditTestCase):
 		self.assertEqual(self.status(later), "Confirmed")
 		self.assertEqual(self.status(earlier), "No Show")
 
+	def test_eta_after_a_flight_number_or_guest_count_is_held(self):
+		flight = self.due(eta="Flight 6E 302, 11:30 pm")
+		party = self.due(eta="2 adults, 23:45")
+		early = self.due(eta="Flight 6E 302, 9 pm")
+		out = folio_mod.run_night_audit(PROP_A)  # runs at 23:00
+		self.assertEqual(self.status(flight), "Confirmed")
+		self.assertEqual(self.status(party), "Confirmed")
+		self.assertEqual(self.status(early), "No Show")
+		self.assertEqual(out["late_arrivals_held"], 2)
+		self.assertFalse(self.fees(flight) + self.fees(party))
+
 	def test_planned_arrival_time_counts_as_an_eta(self):
 		res = self.due(planned_check_in_time="23:45")
 		folio_mod.run_night_audit(PROP_A)
@@ -868,6 +879,14 @@ class NoShowPolicyTestCase(AuditTestCase):
 		self.assertEqual(parse_eta("late night"), "late")
 		self.assertIsNone(parse_eta(""))
 		self.assertIsNone(parse_eta("not sure"))
+		# a number that is not a time does not hide the time after it
+		self.assertEqual(parse_eta("Flight 6E 302, 11:30 pm"), time(23, 30))
+		self.assertEqual(parse_eta("2 adults, 22:30"), time(22, 30))
+		self.assertEqual(parse_eta("10 or 11 pm"), time(23, 0))
+		self.assertEqual(parse_eta("30.12. 23:15"), time(23, 15))
+		self.assertEqual(parse_eta("22:00 to 23:30"), time(22, 0))
+		self.assertEqual(parse_eta("late, flight 302"), "late")
+		self.assertIsNone(parse_eta("2 adults, flight 302"))
 
 	# OTA fee waiver --------------------------------------------------------
 
