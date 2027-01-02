@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useState } from "react"
 import { Link } from "react-router-dom"
 import { Landmark, Lock, Plus, Unlock } from "lucide-react"
-import { call, getCurrentProperty } from "../lib/api"
+import { call, getCurrentProperty, newIdempotencyKey } from "../lib/api"
 import { serverError } from "../lib/resource"
 import { useAuth } from "../lib/auth"
 import { useCashierAuth } from "../lib/cashierAuth"
@@ -82,6 +82,8 @@ export default function CashierBoard() {
   const [outlets, setOutlets] = useState<Outlet[]>([])
   const [form, setForm] = useState<Draft | null>(null)
   const [bankAmt, setBankAmt] = useState<Record<string, string>>({})
+  // one key per typed amount: pressing again after a lost reply doesn't bank it twice
+  const [bankKey, setBankKey] = useState<Record<string, string>>({})
   const [err, setErr] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -139,6 +141,7 @@ export default function CashierBoard() {
         await call("kamra.cashier.bank_deposit", {
           cash_office: office,
           amount: Number(bankAmt[office] || 0),
+          idempotency_key: bankKey[office],
           pin,
         })
         setBankAmt({ ...bankAmt, [office]: "" })
@@ -249,7 +252,10 @@ export default function CashierBoard() {
                         placeholder={t("Amount to bank")}
                         inputMode="decimal"
                         value={bankAmt[tl.name] ?? ""}
-                        onChange={(e) => setBankAmt({ ...bankAmt, [tl.name!]: e.target.value })}
+                        onChange={(e) => {
+                          setBankAmt({ ...bankAmt, [tl.name!]: e.target.value })
+                          setBankKey({ ...bankKey, [tl.name!]: newIdempotencyKey() })
+                        }}
                       />
                       <Button
                         variant="outline"

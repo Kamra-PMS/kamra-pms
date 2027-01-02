@@ -11,10 +11,10 @@ import { build } from "esbuild"
 const lib = fileURLToPath(new URL("../src/lib/", import.meta.url))
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "refund-check-"))
 await build({
-  stdin: { contents: `export * from "./refunds"`, resolveDir: lib, loader: "ts" },
+  stdin: { contents: `export * from "./refunds"; export * from "./refundKeys"`, resolveDir: lib, loader: "ts" },
   bundle: true, format: "esm", platform: "node", outfile: path.join(dir, "refunds.mjs"), logLevel: "silent",
 })
-const { refundBadge, refundRequest, refundSlipHtml, newAttemptKey, refundApproval, refundClick } =
+const { refundBadge, refundRequest, refundSlipHtml, newAttemptKey, refundApproval, refundClick, refundKeys } =
   await import(pathToFileURL(path.join(dir, "refunds.mjs")).href)
 
 assert.equal(refundBadge(72600, 0), null)
@@ -82,4 +82,31 @@ for (const text of ["Refund", "ORD-1", "30.250", "Latte &amp; milk", "Cafe &lt;b
 assert.ok(!slip.includes("<script>"))
 
 fs.rmSync(dir, { recursive: true, force: true })
+
+// the check-out window: one key per refund, kept until the server no longer owes it
+{
+  let n = 0
+  const keys = refundKeys(() => `k${++n}`)
+  const bill = { kind: "folio", folio: "F1", amount: 20 }
+  const deposit = { kind: "deposit", folio: "F1", amount: 20 }
+  const first = keys.keyFor(bill, "Cash", "Overpaid")
+  assert.equal(keys.keyFor({ ...bill }, "Cash", "Overpaid"), first, "pressed again: the same key")
+  assert.notEqual(keys.keyFor(deposit, "Cash", "Overpaid"), first, "a deposit and a bill are two refunds")
+  assert.notEqual(keys.keyFor(bill, "UPI", "Overpaid"), first, "another mode is another entry")
+  assert.notEqual(keys.keyFor({ ...bill, amount: 25 }, "Cash", "Overpaid"), first)
+  // the reply was lost and the refund may still be on its way: same key
+  keys.listed([bill, deposit])
+  assert.equal(keys.keyFor(bill, "Cash", "Overpaid"), first, "still owed: keep the key")
+  // paid, but the list couldn't be read again: pressing again must not pay twice
+  keys.paid(bill, "Cash", "Overpaid")
+  assert.equal(keys.keyFor(bill, "Cash", "Overpaid"), first, "paid and not reloaded: same key")
+  // the server no longer owes it: the same amount later is a new refund
+  keys.listed([deposit])
+  const later = keys.keyFor(bill, "Cash", "Overpaid")
+  assert.notEqual(later, first, "owed again later: a new key")
+  keys.paid(bill, "Cash", "Overpaid")
+  keys.listed([bill, deposit])
+  assert.notEqual(keys.keyFor(bill, "Cash", "Overpaid"), later, "paid and owed again: a new key")
+}
+
 console.log("refund checks passed")

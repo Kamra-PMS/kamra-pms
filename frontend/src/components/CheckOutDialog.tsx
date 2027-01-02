@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { Check, ExternalLink, Lightbulb, Loader2, Printer, TriangleAlert } from "lucide-react"
 import { call, newIdempotencyKey } from "../lib/api"
+import { refundKeys } from "../lib/refundKeys"
 import { MAX_LINES, allocate, isCash, splitProblem, splitTotals, type PayLine } from "../lib/splitPayment"
 import { checkOutWithCredit } from "./CreditCheckout"
 import { useCashierAuth } from "../lib/cashierAuth"
@@ -325,6 +326,7 @@ export default function CheckOutDialog(props: {
   const [payLines, setPayLines] = useState<PayLine[]>([])
   const [refundModes, setRefundModes] = useState<Record<string, string>>({})
   const [refundReason, setRefundReason] = useState("")
+  const [keys] = useState(() => refundKeys(newIdempotencyKey))
   const [discountOn, setDiscountOn] = useState(false)
   const [withholdAmt, setWithholdAmt] = useState("")
   const [withholdReason, setWithholdReason] = useState("")
@@ -352,6 +354,7 @@ export default function CheckOutDialog(props: {
         reservation: props.reservation,
       })
       setCtx(c)
+      keys.listed(c.refunds)
       setLoadError(null)
       if (c.reservation.status !== "Checked In") setCheckedOut(true)
       return c
@@ -359,7 +362,7 @@ export default function CheckOutDialog(props: {
       setLoadError(serverError(e))
       return null
     }
-  }, [props.reservation])
+  }, [props.reservation, keys])
 
   useEffect(() => {
     void load()
@@ -571,15 +574,17 @@ export default function CheckOutDialog(props: {
     return run(async () => {
       for (const r of ctx?.refunds ?? []) {
         const mode = refundModes[r.kind + r.folio] || r.mode
+        const idempotency_key = keys.keyFor(r, mode, reason)
         if (r.kind === "deposit") {
           await call("kamra.api.refund_security_deposit", {
-            reservation: props.reservation, amount: r.amount, mode, note: reason,
+            reservation: props.reservation, amount: r.amount, mode, note: reason, idempotency_key,
           })
         } else {
           await call("kamra.api.refund_folio_payment", {
-            folio: r.folio, amount: r.amount, mode, reason,
+            folio: r.folio, amount: r.amount, mode, reason, idempotency_key,
           })
         }
+        keys.paid(r, mode, reason)
       }
     })
   }
