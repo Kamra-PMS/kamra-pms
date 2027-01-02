@@ -20,7 +20,8 @@
   "requested_at",
   "received_by",
   "received_at",
-  "notes"
+  "notes",
+  "idempotency_key"
  ],
  "fields": [
   {
@@ -121,11 +122,20 @@
    "fieldname": "notes",
    "fieldtype": "Small Text",
    "label": "Notes"
+  },
+  {
+   "fieldname": "idempotency_key",
+   "fieldtype": "Data",
+   "label": "Idempotency Key",
+   "hidden": 1,
+   "no_copy": 1,
+   "read_only": 1,
+   "unique": 1
   }
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-10-30 14:00:00.000000",
+ "modified": "2027-01-02 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Cash Transfer",
