@@ -15616,6 +15616,49 @@ def t_sign_in_groups():
 	assert holds() == ({"Front Desk"}, [P]), holds()
 
 
+@check("Nestiz: rooms made from Kamra, nights sold here leave its sites, a site's booking comes in once and its cancellation frees the room")
+def t_nestiz_both_ways():
+	from unittest.mock import patch
+
+	from kamra import channel_ari
+	from kamra import channel_manager as cm
+	from kamra.channels import nestiz
+	from kamra.tests.nestiz_fake import FakeNestiz
+	NP = "EVAL Nestiz"
+	bed, _v, _r = _inv_property(NP, "INZ", rooms=3, with_villa=False)
+	frappe.db.set_value("Property", NP, {"country": "India", "currency": "INR"})
+	conn = frappe.get_doc({"doctype": "Channel Manager Connection", "property": NP, "provider": "Nestiz", "active": 1,
+	                       "api_key": "nz_test_key", "ari_batch_seconds": 0,
+	                       "ari_calls_per_minute": 1000}).insert(ignore_permissions=True).name
+	api = FakeNestiz()
+	ci, co = str(add_days(nowdate(), 40)), str(add_days(nowdate(), 42))
+
+	with patch("kamra.webhooks.safe_request", api), patch("kamra.channels.nestiz.time.sleep"), \
+	     patch("kamra.channels.nestiz.get_url", lambda path: "https://pms.example.com" + path):
+		nestiz.create_rooms(conn)
+		listing = frappe.db.get_value("Channel Room Mapping", {"connection": conn, "room_type": bed}, "external_room_id")
+		channel_ari.flush_outbox(conn)
+		assert api.for_sale(listing, ci) == 3, api.for_sale(listing, ci)
+		_stay(NP, bed, ci, co)
+		channel_ari.flush_outbox(conn)
+		assert api.for_sale(listing, ci) == 2 and api.for_sale(listing, co) == 3, api.bookings
+		sold = api.site_books(listing, ci, co, amount=9000.0)
+		for _ in range(2):
+			frappe.cache.delete_value(f"nestiz_read::{conn}")
+			cm.pull_bookings(conn)
+		kept = frappe.get_all("Reservation", {"property": NP, "ota_ref": sold["ota_reservation_code"]},
+		                      ["status", "channel", "amount_after_tax"])
+		assert len(kept) == 1 and kept[0].status == "Confirmed" and kept[0].channel == "Booking.com", kept
+		assert float(kept[0].amount_after_tax) == 9000.0, kept
+		channel_ari.flush_outbox(conn)
+		assert api.for_sale(listing, ci) == 1, api.for_sale(listing, ci)
+		api.site_cancels(sold)
+		frappe.cache.delete_value(f"nestiz_read::{conn}")
+		cm.pull_bookings(conn)
+		channel_ari.flush_outbox(conn)
+		assert api.for_sale(listing, ci) == 2, api.for_sale(listing, ci)
+
+
 @check("AioSell webhooks reject invalid payloads and include multi-room tax")
 def t_aiosell_webhook_payload_guards():
 	from kamra.channels import aiosell
@@ -15771,7 +15814,7 @@ def execute():
 		           t_move_payments, t_csrf_token_saved_by_another_request, t_password_login_off, t_public_demo_locked, t_sign_in_groups, t_activity_log_covers_edits,
 		           t_experience_sessions,
 		           t_recreation_family_visits_and_typed_discount,
-		           t_aiosell_webhook_payload_guards):
+		           t_aiosell_webhook_payload_guards, t_nestiz_both_ways):
 			fn()
 	finally:
 		frappe.flags.kamra_checkin_steps_off = False

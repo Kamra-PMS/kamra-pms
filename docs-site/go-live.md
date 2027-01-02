@@ -88,7 +88,7 @@ links to the deeper guide.
   configure advance collection and the payment gateway if collecting
   online
 - [ ] **Channel manager** for OTA sync  - 
-  [setup guide](/channel-manager): Channex self-serve today, STAAH /
+  [setup guide](/channel-manager): Channex or Nestiz self-serve today, STAAH /
   AioSell with their partner credentials. Map room types, push ARI,
   send a **test booking from the OTA extranet** and watch it land as a
   reservation

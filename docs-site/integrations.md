@@ -24,7 +24,7 @@ a call arrives:
 | [AI agents (MCP)](#ai-agents-mcp) | in | `/mcp` with OAuth, or the stdio sidecar | Settings → AI access (MCP) |
 | [Outbound webhooks](#outbound-webhooks) | out | Signed JSON `POST` per event | Settings → Webhooks |
 | [External POS room charges](#external-pos-room-charges) | in | `kamra.pos_interface.*` | Staff & access + Developers |
-| [Channel manager (OTAs)](#channel-manager) | both | Channex, STAAH, AioSell adapters | Revenue → Channel Manager |
+| [Channel manager (OTAs)](#channel-manager) | both | Channex, Nestiz, STAAH, AioSell adapters | Revenue → Channel Manager |
 | [Payment links](#payments) | both | Gateway API out, gateway webhook in | Settings → Payments |
 | [Door locks](#door-locks) | out | Adapter interface (bring a connector) | Settings → Front Desk |
 | [Phone systems (PBX)](#phone-systems-pbx) | both | Adapter interface out (Asterisk built in), `kamra.pbx_api.*` in | Phones → Phone system |
@@ -419,7 +419,7 @@ MCP clients have the same pair as the `pos_room_lookup` and
 ## Channel manager
 
 Kamra pushes availability and rates to OTAs, and receives their bookings,
-through Channex.io, STAAH or AioSell. See
+through Channex.io, Nestiz, STAAH or AioSell. See
 [Channel manager (OTA sync)](/channel-manager).
 
 ## Payments

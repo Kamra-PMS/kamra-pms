@@ -1,7 +1,7 @@
 """Channel-manager seam - provider-agnostic OTA connectivity.
 
 Kamra never talks to an OTA directly; a channel manager does (Channex,
-STAAH, AioSell, ...). Every provider adapter is one module implementing
+STAAH, AioSell, Nestiz, ...). Every provider adapter is one module implementing
 two functions:
 
     push_ari(conn, snapshot) -> (ok: bool, detail: str)
@@ -34,6 +34,15 @@ Optional, only where the provider documents an API for it (Channex):
         with what the provider accepted or rejected.
 A provider without them is reported as not supported; never guess an API.
 
+Optional, for a provider that does not speak in Kamra's terms (Nestiz):
+    ari_cells(conn, kind, cells) -> cells
+        The outbox's cells in the provider's terms, before they are compared
+        with what was last sent (kamra.channel_ari).
+    keep_booking(conn, event)
+        Remember the booking an event came from, in the transaction that
+        saves its stay. parse_webhook then answers None for a booking that
+        was saved already.
+
 Adapters hold ONLY protocol translation. Booking creation, validation,
 availability math and pricing stay in kamra.channel_manager - an OTA
 booking obeys exactly the rules a front-desk booking does.
@@ -50,6 +59,7 @@ _BUILTIN = {
 	"Channex": "kamra.channels.channex",
 	"STAAH": "kamra.channels.staah",
 	"AioSell": "kamra.channels.aiosell",
+	"Nestiz": "kamra.channels.nestiz",
 }
 
 

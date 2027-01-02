@@ -5,6 +5,7 @@ import { serverError, type Row } from "../lib/resource"
 import { Button } from "./ui/button"
 import { t, useUILanguage } from "../lib/i18n"
 import { momentParts } from "../lib/localDates"
+import NestizSites from "./NestizSites"
 
 export type OutboxStatus = {
   outbox: boolean
@@ -42,6 +43,9 @@ export default function ChannelConnectionActions({ row, reload }: { row: Row; re
   }
   const [status, setStatus] = useState<OutboxStatus | null>(null)
   const [preview, setPreview] = useState<ImportPreview | null>(null)
+  /** What was left to check when the rooms were created on Nestiz. */
+  const [made, setMade] = useState<ImportPreview | null>(null)
+  const [madeTimes, setMadeTimes] = useState(0)
   const [confirmSince, setConfirmSince] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -77,6 +81,19 @@ export default function ChannelConnectionActions({ row, reload }: { row: Row; re
     setPreview(null)
     setNotice(t("Mapping imported: {created} created, {updated} updated.",
       { created: out.created.length, updated: out.updated.length }))
+    reload()
+  }
+
+  async function createRooms() {
+    setMade(null)
+    const out = await run(() => call<ImportPreview>("kamra.channels.nestiz.create_rooms", { connection }))
+    if (!out) return
+    setPreview(null)
+    setMade(out)
+    setMadeTimes((n) => n + 1)
+    setNotice(t("Mapping imported: {created} created, {updated} updated.",
+      { created: out.created.length, updated: out.updated.length }))
+    refresh()
     reload()
   }
 
@@ -117,6 +134,11 @@ export default function ChannelConnectionActions({ row, reload }: { row: Row; re
         </p>
       ))}
       <div className="flex flex-wrap gap-2">
+        {row.provider === "Nestiz" && (
+          <Button variant={row.external_property_id ? "outline" : "primary"} disabled={busy} onClick={() => { void createRooms() }}>
+            {t("Create rooms on Nestiz")}
+          </Button>
+        )}
         <Button variant="outline" disabled={busy} onClick={() => { void importMappings(1) }}>
           {t("Import mapping")}
         </Button>
@@ -150,20 +172,7 @@ export default function ChannelConnectionActions({ row, reload }: { row: Row; re
               ))}
             </ul>
           )}
-          {preview.unmatched.length > 0 && (
-            <ul className="space-y-0.5 text-xs text-rose-700">
-              {preview.unmatched.map((u) => (
-                <li key={`${u.room_id}|${u.rateplan_id ?? ""}`}>
-                  {u.room_name || u.room_id}{u.rateplan_name ? ` · ${u.rateplan_name}` : ""}: {u.reason}
-                </li>
-              ))}
-            </ul>
-          )}
-          {preview.warnings.length > 0 && (
-            <ul className="space-y-0.5 text-xs text-amber-700">
-              {preview.warnings.map((w, i) => <li key={`${w.code}${i}`}>{w.message}</li>)}
-            </ul>
-          )}
+          <ToCheck of={preview} />
           <div className="flex gap-2">
             <Button disabled={busy || preview.created.length + preview.updated.length === 0}
               onClick={() => { void importMappings(0) }}>{t("Apply")}</Button>
@@ -173,9 +182,33 @@ export default function ChannelConnectionActions({ row, reload }: { row: Row; re
       )}
 
       {notice && <p className="text-xs text-emerald-700">{notice}</p>}
+      {made && <ToCheck of={made} />}
       {error && <p className="text-xs text-rose-600">{t(error)}</p>}
     </div>
+    {row.provider === "Nestiz" && <NestizSites key={madeTimes} connection={connection} refresh={refresh} />}
     <ParityAndContent connection={connection} />
+    </>
+  )
+}
+
+/** What an import could not match, and what it asks to look at. */
+function ToCheck({ of }: { of: ImportPreview }) {
+  return (
+    <>
+      {of.unmatched.length > 0 && (
+        <ul className="space-y-0.5 text-xs text-rose-700">
+          {of.unmatched.map((u) => (
+            <li key={`${u.room_id}|${u.rateplan_id ?? ""}`}>
+              {u.room_name || u.room_id}{u.rateplan_name ? ` · ${u.rateplan_name}` : ""}: {u.reason}
+            </li>
+          ))}
+        </ul>
+      )}
+      {of.warnings.length > 0 && (
+        <ul className="space-y-0.5 text-xs text-amber-700">
+          {of.warnings.map((w, i) => <li key={`${w.code}${i}`}>{w.message}</li>)}
+        </ul>
+      )}
     </>
   )
 }

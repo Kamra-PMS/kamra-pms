@@ -96,6 +96,11 @@ def registry(property: str):
 				        "Airbnb). Bring your own Channex account, self-"
 				        "serve. Map rooms, paste an API key, push.",
 				        detail="Included, bring your own account"),
+				_module("Nestiz",
+				        "Two-way OTA sync set up from Kamra itself. Bring your "
+				        "own Nestiz key: Kamra creates the rooms there and "
+				        "connects Booking.com, Airbnb and others.",
+				        detail="Included, bring your own account"),
 				_module("STAAH",
 				        "Adapter ready; activates with STAAH connectivity-"
 				        "partner credentials.", detail="Partner activation"),

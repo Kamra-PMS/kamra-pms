@@ -1277,6 +1277,26 @@ No rate for {0} ({1}) - add it to the rate card first.,Belum ada tarif untuk {0}
 No restaurant or minibar charges on this stay.,Tidak ada biaya restoran atau minibar pada masa menginap ini.
 "No room could be booked, so the group was not created. {0}","Tidak ada kamar yang bisa dibooking, jadi grup tidak dibuat. {0}"
 No room mappings yet - map your room types to the provider's room and rate ids first.,Belum ada pemetaan kamar - petakan dulu tipe kamar Anda ke ID kamar dan rate milik penyedia.
+Arrival time: {0},Jam kedatangan: {0}
+Infants: {0},Bayi: {0}
+City tax to collect at the property: {0} {1},Pajak kota yang ditagih di properti: {0} {1}
+"{0} booking {1} NOT saved: its room or rate is not connected. Enter it by hand, then connect the room","Booking {0} {1} TIDAK tersimpan: kamar atau rate-nya belum terhubung. Masukkan secara manual, lalu hubungkan kamarnya"
+{0} is no longer connected: it sells with the last prices and rooms it was sent,{0} tidak lagi terhubung: situs itu masih menjual dengan harga dan kamar terakhir yang dikirim
+{0} has a problem with its connection: {1},Koneksi {0} bermasalah: {1}
+Nestiz cannot be reached right now. Try again in a minute.,Nestiz sedang tidak bisa dihubungi. Coba lagi sebentar.
+"Nestiz does not have this hotel or room any more. Press Create rooms on Nestiz, then try again.","Hotel atau kamar ini sudah tidak ada di Nestiz. Tekan Buat kamar di Nestiz, lalu coba lagi."
+This is not a Nestiz connection.,Ini bukan koneksi Nestiz.
+Enter the Nestiz API key first.,Masukkan dulu API key Nestiz.
+Create the rooms on Nestiz first.,Buat dulu kamarnya di Nestiz.
+"Nestiz cannot reach this server, so bookings are read every 5 minutes instead of at once. Nestiz opens live mode only when its calls arrive: give Kamra a public https address, then run this again.","Nestiz tidak bisa menjangkau server ini, jadi booking dibaca setiap 5 menit, tidak langsung. Nestiz baru membuka mode live jika panggilannya sampai: beri Kamra alamat https publik, lalu jalankan ini lagi."
+Set the property's country and currency first (Settings > Property).,Atur dulu negara dan mata uang properti (Pengaturan > Properti).
+Nestiz takes {0} rate plans a room. Not created: {1},Nestiz menerima {0} rate plan per kamar. Tidak dibuat: {1}
+"{0} has no rooms yet, so it was not created.","{0} belum punya kamar, jadi tidak dibuat."
+"Prices and rooms have not all reached Nestiz yet. Wait until no changes are waiting and the last push is OK, then try again.","Harga dan kamar belum semuanya sampai di Nestiz. Tunggu sampai tidak ada perubahan yang menunggu dan pengiriman terakhir OK, lalu coba lagi."
+Choose the site's room for at least one price.,Pilih kamar di situs itu untuk setidaknya satu harga.
+Two prices cannot go to the same rate of the site.,Dua harga tidak bisa masuk ke rate yang sama di situs itu.
+This room is not mapped.,Kamar ini belum dipetakan.
+Nestiz: {0},Nestiz: {0}
 No room type matches it.,Tidak ada tipe kamar yang cocok.
 No rooms blocked for {0}.,Tidak ada kamar yang diblok untuk {0}.
 No security deposit has been taken on this stay.,Belum ada uang jaminan yang diambil pada masa menginap ini.
