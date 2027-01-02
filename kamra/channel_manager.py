@@ -194,17 +194,27 @@ def ari_snapshot(property: str, connection: str | None, days: int = 90, start=No
 
 
 def channel_price(rate, mapping):
-	"""`rate` with the mapping's channel markup on top: a percent of the rate
-	or an amount per night, to 2 decimals. Only what goes to a channel is
+	"""The price a channel gets for an exact `rate`: the mapping's channel
+	markup on top (a percent of the rate or an amount per night), then rounded
+	once, half up to 2 decimals. Cutting the pre-tax rate to cents before the
+	markup sent 549,999.99 for a 550,000 night. Only what goes to a channel is
 	marked up; the desk and the booking page sell the plain price. No price
-	(None or 0) stays as it is."""
-	from decimal import ROUND_HALF_UP
-	value = Decimal(str(mapping.get("markup_value") or 0))
-	if not rate or not value or not mapping.get("markup_type"):
+	(None or 0) stays as it is.
+
+	Two decimals in every currency. Yen and rupiah too: the channel may still
+	put the tax on the price, and a pre-tax price cut to whole yen can move
+	what the guest pays by one. Dinars as well: no channel is known to take
+	three, and a price it refuses leaves the old one on sale."""
+	from kamra.ledger import round_to
+	if not rate:
 		return rate
 	r = Decimal(str(rate))
-	r += r * value / 100 if mapping.get("markup_type") == "Percent" else value
-	return r.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+	value = Decimal(str(mapping.get("markup_value") or 0))
+	if mapping.get("markup_type"):
+		r += r * value / 100 if mapping.get("markup_type") == "Percent" else value
+	# 6 decimals first: a half cent divided by the tax and multiplied back
+	# comes out as 82.22499999999999
+	return Decimal(str(round_to(round(r, 6), 2)))
 
 
 def channel_terms(connection: str) -> list:
@@ -221,7 +231,8 @@ def _apply_channel_terms(rows: list[dict], connection: str) -> None:
 	    channel_hold_back) come off what the channel may sell
 	  - then the smallest "most rooms for sale" (max_rooms) of the mappings
 	    on that provider room caps it: availability = min(left, cap)
-	  - the row's rate gets its mapping's markup (channel_price)."""
+	  - the row's rate gets its mapping's markup and is rounded
+	    (channel_price)."""
 	terms = channel_terms(connection)
 	caps: dict[str, int] = {}
 	for t in terms:
@@ -240,13 +251,14 @@ def _apply_channel_terms(rows: list[dict], connection: str) -> None:
 		for day in row["days"]:
 			left = max(0, int(day["available"]) - held[rt])
 			day["available"] = left if cap is None else min(left, cap)
-			if m and day.get("rate"):
-				day["rate"] = float(channel_price(day["rate"], m))
+			if day.get("rate"):
+				day["rate"] = float(channel_price(day["rate"], m or {}))
 
 
 def _one_night_rate(property: str, room_type: str, d, d2) -> float:
-	"""The pricing engine's one-night sell rate (2 adults), 0 when the
-	night cannot be quoted - availability still goes out for that day."""
+	"""The pricing engine's exact one-night sell rate (2 adults), 0 when the
+	night cannot be quoted - availability still goes out for that day.
+	channel_price rounds it, after the markup."""
 	from kamra.pricing import quote, rates_include_levy
 	try:
 		q = quote(property, room_type, str(d), str(d2), 2, 0, check_restrictions=False,
@@ -265,7 +277,7 @@ def _one_night_rate(property: str, room_type: str, d, d2) -> float:
 			if not _levy_is_taxed(property):
 				levy /= 1 + float(night.get("gst_rate") or 0) / 100
 			rate += levy
-		return round(rate, 2)
+		return rate
 	except Exception:
 		return 0.0
 

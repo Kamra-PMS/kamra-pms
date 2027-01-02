@@ -6705,6 +6705,46 @@ def t160():
 	assert _left(VP, bed, co, add_days(co, 1)) == 2
 
 
+@check("channel prices are rounded once, after the markup: a 550,000 night is not sent as 549,999.99")
+def t_channel_price_rounded_once():
+	from kamra import channel_ari
+	from kamra import channel_manager as cm
+	from kamra.api import _apply_country_defaults
+	from kamra.channels import channex
+	CP = "EVAL Channel Price"
+	values = {"property_name": CP, "country": "Indonesia", "city": "Jakarta",
+	          "rates_include_tax": 1, "room_levy_percent": 10, "rates_include_levy": 1}
+	_apply_country_defaults(values)
+	frappe.get_doc({"doctype": "Property", **values}).insert(ignore_permissions=True)
+	rt = frappe.get_doc({"doctype": "Room Type", "property": CP, "room_type_code": "ICP",
+	                     "room_type_name": "Eval Channel Price", "base_price": 550000,
+	                     "base_occupancy": 2, "adults_capacity": 2}).insert(ignore_permissions=True).name
+	conn = frappe.get_doc({"doctype": "Channel Manager Connection", "property": CP,
+	                       "provider": "Channex", "active": 1,
+	                       "external_property_id": "eval-icp"}).insert(ignore_permissions=True)
+	mapping = frappe.get_doc({"doctype": "Channel Room Mapping", "connection": conn.name,
+	                          "room_type": rt, "external_room_id": "icp", "external_rate_id": "icp-r",
+	                          "markup_type": "Percent", "markup_value": 21}).insert(ignore_permissions=True)
+	today = nowdate()
+
+	def sent(currency, price):
+		"""(Channex, AioSell / STAAH): the room with 21% on top, and the room
+		and its levy with 10% on top, both come back to the shown price."""
+		frappe.db.set_value("Property", CP, "currency", currency)
+		frappe.clear_document_cache("Property", CP)
+		frappe.db.set_value("Room Type", rt, "base_price", price)
+		frappe.clear_document_cache("Room Type", rt)
+		mapping.db_set("markup_value", 21)
+		cells = channel_ari._cells(conn, "restrictions", [(today, today)])
+		out = channex._ari_value("rate", cells["icp-r"][today]["rate"])
+		mapping.db_set("markup_value", 10)
+		return out, cm.ari_snapshot(CP, conn.name, days=1)[0]["days"][0]["rate"]
+
+	for currency, price in (("IDR", 550000), ("JPY", 18700), ("EUR", 100), ("USD", 249), ("KWD", 25.5)):
+		got = sent(currency, price)
+		assert got == (f"{price:.2f}", price), (currency, got)
+
+
 @check("villa lockout: any booked member room takes the whole villa off sale; ARI pushes the reduced counts")
 def t161():
 	from kamra import api
@@ -15718,7 +15758,7 @@ def execute():
 		           t394,
 		           t103, t104, t110, t111, t112, t113, t114, t115, t120, t121, t140, t141,
 		           t142, t143, t150, t151, t152, t153, t170, t171, t172, t173, t174, t176, t393,
-		           t177, t178, t179, t160, t161, t162, t163, t164, t165, t166, t167, t130,
+		           t177, t178, t179, t160, t161, t_channel_price_rounded_once, t162, t163, t164, t165, t166, t167, t130,
 		           t131, t132, t133, t134, t135, t136, t137, t138, t139, t180, t181, t182,
 		           t183, t184, t185, t186, t190, t191, t192, t193, t194,
 		           t200, t201, t202, t203, t204, t391,

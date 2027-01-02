@@ -266,6 +266,11 @@ and the booking page keep the plain price and every free room.
   value**. Percent 15 sends 115 for a 100 night. Amount adds the value
   to each night. To price one OTA differently, give it its own rate
   plan in the channel manager and map that rate plan on its own row.
+- **Rounding.** Kamra adds the markup to the exact price, then rounds
+  once, to two decimals. A 100.00 night with 21% tax inside and a 21%
+  markup is sent as 100.00. Currencies without decimals (yen, rupiah)
+  also keep two, because the channel may still add tax to the price.
+  Prices in currencies with three (Kuwaiti dinar) are rounded to two.
 - **Most rooms for sale.** On the same row, the most rooms of that
   type the channel may sell each night. Kamra sends the lower of this
   and the rooms really free. Empty or 0 means no limit. If several rows

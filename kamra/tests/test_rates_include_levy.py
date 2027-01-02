@@ -192,14 +192,15 @@ class RatesIncludeLevyTestCase(AuditTestCase):
 		"""An OTA adds its own tax to the pushed price but knows no levy, so the
 		levy goes into the pushed price: 272.727273 + 27.272727 = 300; with an
 		untaxed levy the OTA's tax would also land on the levy, so it is
-		pushed as 266.666667 + 26.666667 / 1.10 = 290.91."""
+		pushed as 266.666667 + 26.666667 / 1.10 = 290.91 (rounded on its way
+		out, test_channel_rate_rounding)."""
 		self.rates(330, tax=1, levy_included=1)
-		self.assertEqual(_one_night_rate(PROP, self.rt, d(0), d(1)), 300.0)
+		self.assertAlmostEqual(_one_night_rate(PROP, self.rt, d(0), d(1)), 300.0, places=6)
 		self.rates(320, tax=1, levy_included=1, levy_taxable=0)
-		self.assertEqual(_one_night_rate(PROP, self.rt, d(0), d(1)), 290.91)
+		self.assertAlmostEqual(_one_night_rate(PROP, self.rt, d(0), d(1)), 290.909091, places=6)
 		# a levy that is not inside the price is not the channel's business
 		self.rates(330, tax=1)
-		self.assertEqual(_one_night_rate(PROP, self.rt, d(0), d(1)), 300.0)
+		self.assertAlmostEqual(_one_night_rate(PROP, self.rt, d(0), d(1)), 300.0, places=6)
 
 	def test_an_untaxed_levy_inside_the_price_is_not_taxed_by_the_channel(self):
 		"""Tax on top, levy inside the displayed price, levy not taxed.
@@ -212,7 +213,7 @@ class RatesIncludeLevyTestCase(AuditTestCase):
 		channel's to tax: 110 pushed, 121 on the channel, same as the bill.
 		"""
 		self.rates(110, levy_included=1, levy_taxable=0)
-		self.assertEqual(_one_night_rate(PROP, self.rt, d(0), d(1)), 109.09)
+		self.assertAlmostEqual(_one_night_rate(PROP, self.rt, d(0), d(1)), 109.090909, places=6)
 		res = self.stay()
 		self.assertEqual(self.lines(res, "Room"), [100.0])
 		self.assertEqual(self.lines(res, "Room Levy"), [10.0])
@@ -222,7 +223,7 @@ class RatesIncludeLevyTestCase(AuditTestCase):
 		self.assertEqual([round(float(r.rate), 6) for r in res.night_rates], [100.0])
 
 		self.rates(110, levy_included=1, levy_taxable=1)
-		self.assertEqual(_one_night_rate(PROP, self.rt, d(0), d(1)), 110.0)
+		self.assertAlmostEqual(_one_night_rate(PROP, self.rt, d(0), d(1)), 110.0, places=6)
 		q = quote(PROP, self.rt, d(0), d(1), 2, 0)
 		self.assertAlmostEqual(q["amount_after_tax"], 121, places=5)
 

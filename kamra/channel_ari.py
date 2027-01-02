@@ -86,18 +86,18 @@ def _plan_night_rate(property: str, room_type: str, rate_plan: str | None, d,
                      adults: int | None = None) -> Decimal | None:
 	"""The pricing engine's room total for one night from `d`, on `rate_plan`
 	(None: the room type's base price), for `adults` (default the type's base
-	occupancy, or 2), to 2 decimals. None when the night cannot be quoted or
-	is not worth more than 0."""
+	occupancy, or 2), exact: _mark_up rounds it. None when the night cannot be
+	quoted or is not worth a cent."""
 	from kamra.pricing import quote
 	adults = adults or frappe.db.get_value("Room Type", room_type, "base_occupancy") or 2
 	try:
 		q = quote(property, room_type, str(d), str(add_days(d, 1)), adults=int(adults),
 		          children=0, rate_plan=rate_plan or None, check_restrictions=False,
 		          booking_window=False)
-		total = Decimal(str(q["room_total"])).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+		total = Decimal(str(q["room_total"]))
 	except Exception:
 		return None
-	return total if total > 0 else None
+	return total if round(total, 2) > 0 else None
 
 
 def _restriction_day(rate, rules: dict | None = None, lead_time: bool = False) -> dict:
@@ -485,17 +485,15 @@ def _cells(conn, kind: str, windows: list[tuple[str, str]]) -> dict:
 
 
 def _mark_up(connection: str, cells: dict) -> None:
-	"""Each provider rate plan's prices with its mapping's channel markup
-	(channel_manager.channel_price), before they are compared with what was
-	sent: Channel ARI State and the rate parity check hold the marked-up
-	price. Rates per occupancy are marked up one by one."""
+	"""Each provider rate plan's prices with its mapping's channel markup,
+	rounded (channel_manager.channel_price), before they are compared with what
+	was sent: Channel ARI State and the rate parity check hold the price as
+	sent. Rates per occupancy are marked up one by one."""
 	from kamra.channel_manager import channel_price, channel_terms
 	terms = {str(t.external_rate_id): t for t in channel_terms(connection)
 	         if t.external_rate_id and t.markup_type and t.markup_value}
 	for rate_id, days in cells.items():
-		m = terms.get(str(rate_id))
-		if not m:
-			continue
+		m = terms.get(str(rate_id)) or {}
 		for cell in days.values():
 			if cell.get("rate") is not None:
 				cell["rate"] = channel_price(cell["rate"], m)
