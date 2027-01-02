@@ -517,17 +517,20 @@ TOOLS = {
 	"find_reservations": (
 		"find_reservations",
 		"Find reservations by reservation ID, guest name (accent/typo-tolerant), "
-		"CPF/government ID, visa number, phone, email, OTA ref, or room number - "
-		"optionally filtered by status (Confirmed, Checked In, Checked Out, "
-		"Cancelled, No Show).",
+		"exact CPF/government ID or visa number, OTA ref, room number, or "
+		"(when permitted) phone/email - optionally filtered by status "
+		"(Confirmed, Checked In, Checked Out, Cancelled, No Show, Waitlist). "
+		"Use this to resolve a room number or a name to a reservation "
+		"before acting, or to list stays by status (e.g. who checked out).",
 		{"query": {"type": "string"}, "status": {"type": "string"},
 		 "limit": {"type": "integer"}}, True, False),
 	"stay_detail": (
 		"reservation_detail",
 		"Full detail for one reservation: dates, room, guest + stay history, "
 		"folio balance so far (paid/due), booker, and which actions are "
-		"available. Accepts reservation ID, guest name, CPF/ID, phone, email, "
-		"OTA ref, or room number.",
+		"available. Not the check-out amount: use checkout_context for that. "
+		"Accepts reservation ID, guest name, exact CPF/ID, OTA ref, room number, "
+		"or (when permitted) phone/email.",
 		{"reservation": {"type": "string"}}, True, False),
 	"waitlist_ready": (
 		"waitlist_ready",
@@ -616,21 +619,22 @@ TOOLS = {
 	),
 	"check_in": (
 		"check_in",
-		"Check a reservation in (optionally into a specific room). Accepts reservation ID, guest name, CPF/ID, phone, email, OTA ref, or room number.",
-		{"reservation": {"type": "string"}, "room": {"type": "string"}}, True, True),
+		"Check a reservation in (optionally into a specific room).",
+		{"reservation": {"type": "string"}, "room": {"type": "string"}}, False, True),
 	"checkout_context": (
 		"checkout_context",
 		"Read-only: what check-out will ask for. Balances per folio after the "
 		"nights check-out still posts, the total the guest owes, a held "
-		"security deposit, open restaurant bills and every blocker. Accepts "
-		"reservation ID, guest name, CPF/ID, phone, email, OTA ref, or room number.",
+		"security deposit, open restaurant bills and every blocker. Call it "
+		"before collecting a balance or checking out. Accepts reservation ID, "
+		"guest name, exact CPF/ID, OTA ref, room number, or (when permitted) phone/email.",
 		{"reservation": {"type": "string"}}, True, False),
 	"check_out": (
 		"check_out",
 		"Check a reservation out. Call checkout_context first and settle what "
-		"it says is owed. Accepts reservation ID, guest name, CPF/ID, phone, "
-		"email, OTA ref, or room number.",
-		{"reservation": {"type": "string"}}, True, True),
+		"it says is owed. If it shows room_check, call request_room_check and "
+		"check out once housekeeping has saved the count; you cannot skip it.",
+		{"reservation": {"type": "string"}}, False, True),
 	"request_room_check": (
 		"room_assets.request_room_check",
 		"Ask housekeeping to count the room's items before check-out. Use it "

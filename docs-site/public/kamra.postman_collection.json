@@ -3241,7 +3241,7 @@
         "kamra.api.guests_with_stats"
        ]
       },
-      "description": "Guest list with stay stats - the CRM index. Searches by name\n(accent/typo-tolerant), phone, email, guest ID, CPF/government ID, and\nvisa number (punctuation-insensitive)."
+      "description": "Guest list with stay stats - the CRM index. Searches by name\n(accent/typo-tolerant), guest ID, exact full CPF/government ID or visa\nnumber, and (when permitted) phone or email. Raw document numbers are not\nreturned."
      }
     },
     {
@@ -3269,7 +3269,7 @@
         "kamra.api.guest_search"
        ]
       },
-      "description": "Typeahead for attaching a booking to an existing profile (name, phone,\nemail, guest ID, CPF/government ID, or visa number).",
+      "description": "Typeahead for attaching a booking to an existing profile (name, guest ID,\nexact full CPF/government ID or visa number, and permitted phone/email).",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"q\": \"<q>\"\n}",
@@ -3667,7 +3667,7 @@
         "kamra.api.find_reservations"
        ]
       },
-      "description": "Search reservations by reservation ID, guest name (accent/typo-tolerant),\nCPF/government ID, visa number, phone, email, OTA booking ref, or room\nnumber - optionally filtered by status.",
+      "description": "Search reservations by reservation ID, guest name (accent/typo-tolerant),\nexact full CPF/government ID or visa number, OTA booking ref, room number,\nand (when permitted) phone or email - optionally filtered by status. Raw\ndocument numbers are never returned.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"property\": \"Your Property\",\n  \"limit\": 20\n}",
@@ -4074,10 +4074,10 @@
         "kamra.api.check_in"
        ]
       },
-      "description": "Check the guest in: the last step of the guided check-in.\n\nAccepts an exact reservation ID (``RES-...``) or resolves a guest name,\nCPF/government ID, phone, email, OTA ref, or room number within the\nproperty (preferring ``Confirmed`` arrivals due today).\n\nHard gate: a room must be assigned (or passed here). Soft-required\nsteps (ID, deposit, registration card, \u2026) may still be open \u2014 the desk\nis warned and finishes them later. kamra.checkin.check_in_readiness\nlists hard blockers and pending backfill. Records who checked the guest\nin and when; a connected door-lock system then makes the keys recorded\nin the Keys step.\n\nA stay booked to arrive after today is refused (EarlyArrival) unless\nearly_arrival=1: the arrival then moves to today, the nights it was\nbooked for keep their booked rate and the extra nights take today's\nprice. A stay with a voucher, an Amount or Absolute rate plan, or a\nholiday package is re-quoted for all nights. Call amend_stay_preview\nwith early_arrival=1 first and pass confirm_price=1 when the total\nchanges. A fixed price stay (an OTA total, a hand-set amount) keeps that\nprice and adds the extra nights at today's price. One with no nightly\nrates of its own, or a day-use stay, cannot arrive early here.\n\nWhile the night audit is overdue (the last business day still open\nafter the audit time) check-in is refused unless a\nsupervisor approves: the caller, or supervisor + supervisor_pin. The\nproperty setting block_check_in_audit_pending turns this off.",
+      "description": "Check the guest in: the last step of the guided check-in.\n\nHard gate: a room must be assigned (or passed here). Soft-required\nsteps (ID, deposit, registration card, \u2026) may still be open \u2014 the desk\nis warned and finishes them later. kamra.checkin.check_in_readiness\nlists hard blockers and pending backfill. Records who checked the guest\nin and when; a connected door-lock system then makes the keys recorded\nin the Keys step.\n\nA stay booked to arrive after today is refused (EarlyArrival) unless\nearly_arrival=1: the arrival then moves to today, the nights it was\nbooked for keep their booked rate and the extra nights take today's\nprice. A stay with a voucher, an Amount or Absolute rate plan, or a\nholiday package is re-quoted for all nights. Call amend_stay_preview\nwith early_arrival=1 first and pass confirm_price=1 when the total\nchanges. A fixed price stay (an OTA total, a hand-set amount) keeps that\nprice and adds the extra nights at today's price. One with no nightly\nrates of its own, or a day-use stay, cannot arrive early here.\n\nWhile the night audit is overdue (the last business day still open\nafter the audit time) check-in is refused unless a\nsupervisor approves: the caller, or supervisor + supervisor_pin. The\nproperty setting block_check_in_audit_pending turns this off.",
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"reservation\": \"RES-2026-00001\",\n  \"room\": \"Your Property-101\",\n  \"early_arrival\": 0,\n  \"confirm_price\": 0,\n  \"property\": \"Your Property\"\n}",
+       "raw": "{\n  \"reservation\": \"RES-2026-00001\",\n  \"room\": \"Your Property-101\",\n  \"early_arrival\": 0,\n  \"confirm_price\": 0\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -4521,7 +4521,7 @@
       "description": "Check a guest out. What the company pays moves to the city ledger,\nafter the property's credit control: a warning comes back in\n`credit_warnings`; a block refuses (CREDIT_BLOCKED) unless Finance or a\nHotel Admin passes `credit_override_reason` (logged). Agents can't\noverride.\n\nThe last room of a group in house is refused while the group bill has a\nbalance: collect it on the group bill (a company with credit has it moved\nto the city ledger). A Hotel Admin can let the group leave by passing\n`group_bill_override_reason` (logged). Agents can't override.\n\nLeaving before the booked date: pass `early_reason` and the stay is\nfirst shortened to today with the property's early-departure charge\n(early_departure, below). Without it, a property whose charge is not\n\"All Nights\" refuses, so unused nights are never billed by accident;\nunder \"All Nights\" every booked night is billed as before.",
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"reservation\": \"RES-2026-00001\",\n  \"property\": \"Your Property\"\n}",
+       "raw": "{\n  \"reservation\": \"RES-2026-00001\"\n}",
        "options": {
         "raw": {
          "language": "json"

@@ -268,8 +268,6 @@ Refused while a required check-in step is open; call
 check_in_readiness first and tell the desk what is missing.
 Also refused while the night audit is overdue: tell the desk to
 close the day in End of Day or have a supervisor approve it there.
-Accepts reservation ID (RES-...), guest name, CPF/government ID,
-phone, email, OTA ref, or room number (prefers today's Confirmed arrival).
 
 Endpoint: `kamra.api.check_in`.
 Classification: **Write**.
@@ -356,9 +354,10 @@ Classification: **Read**.
 ### `find_reservations(query, status, limit)`
 
 Find reservations by reservation ID, guest name (accent/typo-tolerant),
-CPF/government ID, visa number, phone, email, OTA booking ref, or room
-number - optionally filtered by status (Confirmed, Checked In, Checked Out,
-Cancelled, No Show, Waitlisted).
+exact full CPF/government ID or visa number, OTA booking ref, room
+number, or (when permitted) phone or email - optionally filtered by
+status (Confirmed, Checked In, Checked Out, Cancelled, No Show, Waitlist).
+Resolve a room or name to a reservation before acting.
 
 Endpoint: `kamra.api.find_reservations`.
 Classification: **Read**.

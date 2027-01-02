@@ -5140,15 +5140,18 @@ def gstr1_rows(from_date: str, to_date: str, property: str | None = None):
 @require_perm("Guest", "handle_guests")
 def guests_with_stats(search: str | None = None):
 	"""Guest list with stay stats - the CRM index. Searches by name
-	(accent/typo-tolerant), phone, email, guest ID, CPF/government ID, and
-	visa number (punctuation-insensitive)."""
+	(accent/typo-tolerant), guest ID, exact full CPF/government ID or visa
+	number, and (when permitted) phone or email. Raw document numbers are not
+	returned."""
 	from kamra.authz import guest_scope_sql
+	from kamra.guest_contact import can_view_contact
 	from kamra.reservation_search import (
 		normalize_identifier,
 		score_guest_match,
 		sql_normalized_expr,
 		strip_accents,
 	)
+	allow_contact = bool(can_view_contact())
 	scope_sql, params = guest_scope_sql("g")
 	base_where = f"WHERE {scope_sql}"
 	where = base_where
@@ -5159,23 +5162,23 @@ def guests_with_stats(search: str | None = None):
 		params["q"] = f"%{q_raw}%"
 		or_clauses = [
 			"g.full_name LIKE %(q)s",
-			"g.phone LIKE %(q)s",
-			"g.email LIKE %(q)s",
 			"g.name LIKE %(q)s",
-			"g.id_number LIKE %(q)s",
-			"g.visa_number LIKE %(q)s",
 		]
+		if allow_contact:
+			or_clauses.extend(("g.phone LIKE %(q)s", "g.email LIKE %(q)s"))
 		norm_q = normalize_identifier(q_raw)
 		if len(norm_q) >= 4:
-			params["norm_q"] = f"%{norm_q}%"
-			for col in ("g.id_number", "g.visa_number", "g.phone"):
-				or_clauses.append(f"{sql_normalized_expr(col)} LIKE %(norm_q)s")
+			params["norm_q_exact"] = norm_q
+			or_clauses.append(f"{sql_normalized_expr('g.id_number')} = %(norm_q_exact)s")
+			or_clauses.append(f"{sql_normalized_expr('g.visa_number')} = %(norm_q_exact)s")
+			if allow_contact:
+				params["norm_q"] = f"%{norm_q}%"
+				or_clauses.append(f"{sql_normalized_expr('g.phone')} LIKE %(norm_q)s")
 		where += f" AND ({' OR '.join(or_clauses)})"
 	rows = frappe.db.sql(  # nosemgrep: frappe-sql-format-injection -- values are parameterized; interpolated text is a constant or whitelisted identifier, not user input
 		f"""
 		SELECT
 			g.name, g.full_name, g.phone, g.email, g.vip,
-			g.id_type, g.id_number, g.visa_number,
 			COUNT(r.name) AS bookings,
 			SUM(CASE WHEN r.status IN ('Checked In','Checked Out') THEN 1 ELSE 0 END) AS stays,
 			-- a no-show or cancellation never stayed: no nights, value or last stay
@@ -5196,12 +5199,11 @@ def guests_with_stats(search: str | None = None):
 		q_clean = strip_accents(q_raw)
 		tokens = q_clean.split()
 		if tokens and all(t.isalpha() and len(t) >= 4 for t in tokens):
-			fb_params = {k: v for k, v in params.items() if k not in ("q", "norm_q")}
+			fb_params = {k: v for k, v in params.items() if k not in ("q", "norm_q", "norm_q_exact")}
 			candidates = frappe.db.sql(  # nosemgrep: frappe-sql-format-injection -- values are parameterized; interpolated scope clause is constant from authz
 				f"""
 				SELECT
 					g.name, g.full_name, g.phone, g.email, g.vip,
-					g.id_type, g.id_number, g.visa_number,
 					COUNT(r.name) AS bookings,
 					SUM(CASE WHEN r.status IN ('Checked In','Checked Out') THEN 1 ELSE 0 END) AS stays,
 					COALESCE(SUM(CASE WHEN r.status != 'Cancelled' THEN r.nights ELSE 0 END), 0) AS nights,
@@ -5217,7 +5219,7 @@ def guests_with_stats(search: str | None = None):
 				fb_params,
 				as_dict=True,
 			)
-			scored = [(score_guest_match(q_raw, g), g) for g in candidates]
+			scored = [(score_guest_match(q_raw, g, include_contact=allow_contact), g) for g in candidates]
 			scored = [item for item in scored if item[0] > 0]
 			scored.sort(key=lambda item: -item[0])
 			rows = [item[1] for item in scored[:50]]
@@ -5227,32 +5229,35 @@ def guests_with_stats(search: str | None = None):
 @frappe.whitelist()
 @require_perm("Guest", "handle_guests")
 def guest_search(q: str):
-	"""Typeahead for attaching a booking to an existing profile (name, phone,
-	email, guest ID, CPF/government ID, or visa number)."""
+	"""Typeahead for attaching a booking to an existing profile (name, guest ID,
+	exact full CPF/government ID or visa number, and permitted phone/email)."""
 	q = (q or "").strip()
 	if len(q) < 2:
 		return []
 	from kamra.authz import guest_scope_sql
+	from kamra.guest_contact import can_view_contact
 	from kamra.reservation_search import normalize_identifier, sql_normalized_expr
+	allow_contact = bool(can_view_contact())
 	scope_sql, params = guest_scope_sql("g")
 	params["q"] = f"%{q}%"
 	or_clauses = [
 		"g.full_name LIKE %(q)s",
-		"g.phone LIKE %(q)s",
-		"g.email LIKE %(q)s",
 		"g.name LIKE %(q)s",
-		"g.id_number LIKE %(q)s",
-		"g.visa_number LIKE %(q)s",
 	]
+	if allow_contact:
+		or_clauses.extend(("g.phone LIKE %(q)s", "g.email LIKE %(q)s"))
 	norm_q = normalize_identifier(q)
 	if len(norm_q) >= 4:
-		params["norm_q"] = f"%{norm_q}%"
-		for col in ("g.id_number", "g.visa_number", "g.phone"):
-			or_clauses.append(f"{sql_normalized_expr(col)} LIKE %(norm_q)s")
+		params["norm_q_exact"] = norm_q
+		or_clauses.append(f"{sql_normalized_expr('g.id_number')} = %(norm_q_exact)s")
+		or_clauses.append(f"{sql_normalized_expr('g.visa_number')} = %(norm_q_exact)s")
+		if allow_contact:
+			params["norm_q"] = f"%{norm_q}%"
+			or_clauses.append(f"{sql_normalized_expr('g.phone')} LIKE %(norm_q)s")
 	return frappe.db.sql(  # nosemgrep: frappe-sql-format-injection -- values are parameterized; interpolated clauses are internal constants
 		f"""
 		SELECT g.name, g.full_name, g.phone, g.email, g.vip, g.blacklisted,
-		       g.blacklist_reason, g.id_type, g.id_number,
+		       g.blacklist_reason,
 		       COUNT(r.name) AS stays, MAX(r.check_in_date) AS last_stay
 		FROM `tabGuest` g
 		LEFT JOIN `tabReservation` r
@@ -6210,8 +6215,9 @@ def front_desk_snapshot(property: str | None = None, date: str | None = None):
 def find_reservations(property: str, query: str | None = None,
                       status: str | None = None, limit: int = 20):
 	"""Search reservations by reservation ID, guest name (accent/typo-tolerant),
-	CPF/government ID, visa number, phone, email, OTA booking ref, or room
-	number - optionally filtered by status."""
+	exact full CPF/government ID or visa number, OTA booking ref, room number,
+	and (when permitted) phone or email - optionally filtered by status. Raw
+	document numbers are never returned."""
 	from kamra.reservation_search import search_reservations
 	return search_reservations(property, query=query, status=status, limit=limit)
 
@@ -6696,13 +6702,8 @@ def checkin_context(reservation: str):
 @require_perm("Reservation", "check_in_out")
 def check_in(reservation: str, room: str | None = None,
              early_arrival: int = 0, confirm_price: int = 0,
-             supervisor: str | None = None, supervisor_pin: str | None = None,
-             property: str | None = None):
+             supervisor: str | None = None, supervisor_pin: str | None = None):
 	"""Check the guest in: the last step of the guided check-in.
-
-	Accepts an exact reservation ID (``RES-...``) or resolves a guest name,
-	CPF/government ID, phone, email, OTA ref, or room number within the
-	property (preferring ``Confirmed`` arrivals due today).
 
 	Hard gate: a room must be assigned (or passed here). Soft-required
 	steps (ID, deposit, registration card, …) may still be open — the desk
@@ -6725,13 +6726,6 @@ def check_in(reservation: str, room: str | None = None,
 	after the audit time) check-in is refused unless a
 	supervisor approves: the caller, or supervisor + supervisor_pin. The
 	property setting block_check_in_audit_pending turns this off."""
-	from kamra.reservation_search import resolve_reservation_ref
-	reservation = resolve_reservation_ref(
-		reservation,
-		property=property,
-		preferred_statuses=("Confirmed",),
-		prefer_today=True,
-	)
 	doc = frappe.get_doc("Reservation", reservation)
 	from kamra.checkin import (
 		after_check_in,
@@ -7789,8 +7783,7 @@ def _in_turn_with_the_group(group_booking: str | None):
 def check_out(reservation: str, credit_override_reason: str | None = None,
               early_reason: str | None = None, early_fee: str | None = None,
               group_bill_override_reason: str | None = None,
-              room_check_skip_reason: str | None = None,
-              property: str | None = None):
+              room_check_skip_reason: str | None = None):
 	"""Check a guest out. What the company pays moves to the city ledger,
 	after the property's credit control: a warning comes back in
 	`credit_warnings`; a block refuses (CREDIT_BLOCKED) unless Finance or a
@@ -7807,12 +7800,6 @@ def check_out(reservation: str, credit_override_reason: str | None = None,
 	(early_departure, below). Without it, a property whose charge is not
 	"All Nights" refuses, so unused nights are never billed by accident;
 	under "All Nights" every booked night is billed as before."""
-	from kamra.reservation_search import resolve_reservation_ref
-	reservation = resolve_reservation_ref(
-		reservation,
-		property=property,
-		preferred_statuses=("Checked In",),
-	)
 	doc = frappe.get_doc("Reservation", reservation)
 	from kamra.checkout import apply_early_departure, early_departure_plan
 	from kamra.room_assets import assert_room_checked, close_room_checks

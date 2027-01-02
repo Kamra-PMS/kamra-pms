@@ -1386,8 +1386,9 @@ only the user's India properties are included.
 **GET/POST** · permission: `Guest: handle_guests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
 
 Guest list with stay stats - the CRM index. Searches by name
-(accent/typo-tolerant), phone, email, guest ID, CPF/government ID, and
-visa number (punctuation-insensitive).
+(accent/typo-tolerant), guest ID, exact full CPF/government ID or visa
+number, and (when permitted) phone or email. Raw document numbers are not
+returned.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -1397,8 +1398,8 @@ visa number (punctuation-insensitive).
 
 **GET/POST** · permission: `Guest: handle_guests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
 
-Typeahead for attaching a booking to an existing profile (name, phone,
-email, guest ID, CPF/government ID, or visa number).
+Typeahead for attaching a booking to an existing profile (name, guest ID,
+exact full CPF/government ID or visa number, and permitted phone/email).
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -1574,8 +1575,9 @@ Everything the front desk needs for one day, in one call.
 **GET/POST** · permission: `Reservation: view_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Revenue Manager`, `Kamra Agent`
 
 Search reservations by reservation ID, guest name (accent/typo-tolerant),
-CPF/government ID, visa number, phone, email, OTA booking ref, or room
-number - optionally filtered by status.
+exact full CPF/government ID or visa number, OTA booking ref, room number,
+and (when permitted) phone or email - optionally filtered by status. Raw
+document numbers are never returned.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -1728,10 +1730,6 @@ suggestion plus every room the desk may hand over instead.
 
 Check the guest in: the last step of the guided check-in.
 
-Accepts an exact reservation ID (``RES-...``) or resolves a guest name,
-CPF/government ID, phone, email, OTA ref, or room number within the
-property (preferring ``Confirmed`` arrivals due today).
-
 Hard gate: a room must be assigned (or passed here). Soft-required
 steps (ID, deposit, registration card, …) may still be open  -  the desk
 is warned and finishes them later. kamra.checkin.check_in_readiness
@@ -1762,7 +1760,6 @@ property setting block_check_in_audit_pending turns this off.
 | `confirm_price` | no | `0` |
 | `supervisor` | no | `None` |
 | `supervisor_pin` | no | `None` |
-| `property` | no | `None` |
 
 ### `kamra.api.walk_in`
 
@@ -2023,7 +2020,6 @@ under "All Nights" every booked night is billed as before.
 | `early_fee` | no | `None` |
 | `group_bill_override_reason` | no | `None` |
 | `room_check_skip_reason` | no | `None` |
-| `property` | no | `None` |
 
 ### `kamra.api.early_departure`
 

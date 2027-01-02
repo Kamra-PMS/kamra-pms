@@ -475,13 +475,10 @@ TOOLS: tuple[ToolSpec, ...] = (
 		Refused while a required check-in step is open; call
 		check_in_readiness first and tell the desk what is missing.
 		Also refused while the night audit is overdue: tell the desk to
-		close the day in End of Day or have a supervisor approve it there.
-		Accepts reservation ID (RES-...), guest name, CPF/government ID,
-		phone, email, OTA ref, or room number (prefers today's Confirmed arrival).""",
-		{"reservation": _p("string", description="Reservation ID (RES-...), guest name, CPF/government ID, phone, email, OTA ref, or room number."), "room": _p("string")},
+		close the day in End of Day or have a supervisor approve it there.""",
+		{"reservation": _p("string"), "room": _p("string")},
 		required=("reservation",),
 		mutating=True,
-		property=True,
 	),
 	_t(
 		"group_check_in",
@@ -518,12 +515,11 @@ TOOLS: tuple[ToolSpec, ...] = (
 		shortened and only the nights stayed are billed, settle, then check
 		out. Passing early_reason here does both in one call, but is refused
 		as a whole if the new bill is not settled.""",
-		{"reservation": _p("string", description="Reservation ID (RES-...), guest name, CPF/government ID, phone, email, OTA ref, or room number."),
+		{"reservation": _p("string"),
 		 "early_reason": _p("string", description="Why the guest leaves before the booked date"),
 		 "early_fee": _p("string", description="None, One Night or All Nights; leave out to apply the property's policy")},
 		required=("reservation",),
 		mutating=True,
-		property=True,
 	),
 	_t(
 		"early_departure",
@@ -570,11 +566,12 @@ TOOLS: tuple[ToolSpec, ...] = (
 		"find_reservations",
 		"api.find_reservations",
 		"""Find reservations by reservation ID, guest name (accent/typo-tolerant),
-		CPF/government ID, visa number, phone, email, OTA booking ref, or room
-		number - optionally filtered by status (Confirmed, Checked In, Checked Out,
-		Cancelled, No Show, Waitlisted).""",
+		exact full CPF/government ID or visa number, OTA booking ref, room
+		number, or (when permitted) phone or email - optionally filtered by
+		status (Confirmed, Checked In, Checked Out, Cancelled, No Show, Waitlist).
+		Resolve a room or name to a reservation before acting.""",
 		{
-			"query": _p("string", description="Guest name, CPF/DNI/passport/ID, phone, email, room number, reservation ID (RES-...), or OTA ref."),
+			"query": _p("string", description="Guest name, exact full CPF/DNI/passport/ID, room number, reservation ID (RES-...), OTA ref, or (when permitted) phone/email."),
 			"status": _p("string"),
 			"limit": _p("integer"),
 		},

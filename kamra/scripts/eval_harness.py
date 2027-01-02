@@ -13698,41 +13698,54 @@ def t_update_guest_name():
 		frappe.db.set_value("Reservation", res.name, "status", "Confirmed")
 
 
-@check("reservations and guests can be searched and resolved for check-in/out by name (accent/typo-tolerant), CPF/ID, phone, OTA ref, or room")
+@check("reservations and guests can be searched safely by name (accent/typo-tolerant), exact CPF/ID, OTA ref, or room without leaking documents")
 def t_reservation_search_by_id_and_name():
-	from kamra.api import create_booking, find_reservations, guests_with_stats, reservation_detail
+	from kamra.api import checkout_context, create_booking, find_reservations, guests_with_stats, reservation_detail
 	from kamra.checkin import check_in_readiness
 	out = create_booking(P, RT, "2033-11-18", "2033-11-20", "Eval Sândra Search", phone="+91 70000 00691")
+	out_maria = create_booking(P, RT, "2033-11-22", "2033-11-24", "Eval Maria Silva", phone="+91 70000 00692")
+	out_mario = create_booking(P, RT, "2033-11-22", "2033-11-24", "Eval Mario Silva", phone="+91 70000 00693")
 	res = frappe.get_doc("Reservation", out["reservation"])
 	guest_id = res.guest
 	prev_id = frappe.db.get_value("Guest", guest_id, ["id_type", "id_number"], as_dict=True)
 	frappe.db.set_value("Guest", guest_id, {"id_type": "CPF", "id_number": "412.567.890-11"})
+	frappe.db.set_value("Reservation", out_mario["reservation"], "status", "Checked In")
 	try:
-		# Unformatted and formatted CPF match the stored formatted CPF
+		# Unformatted and formatted full CPF match the stored formatted CPF
 		by_raw_cpf = find_reservations(P, query="41256789011")
 		assert any(r["name"] == res.name for r in by_raw_cpf), by_raw_cpf
+		assert all("guest_id_number" not in r and "guest_visa_number" not in r for r in by_raw_cpf), by_raw_cpf
 		by_fmt_cpf = find_reservations(P, query="412.567.890-11")
 		assert any(r["name"] == res.name for r in by_fmt_cpf), by_fmt_cpf
-		# Numeric safety: a different CPF must never fuzzy match
+		# Numeric safety: partial and different CPFs must never match
+		by_partial_cpf = find_reservations(P, query="412567")
+		assert not any(r["name"] == res.name for r in by_partial_cpf), by_partial_cpf
 		by_wrong_cpf = find_reservations(P, query="41256789012")
 		assert not any(r["name"] == res.name for r in by_wrong_cpf), by_wrong_cpf
 		# Accent-insensitive and alphabetic typo matching on guest name
 		assert any(r["name"] == res.name for r in find_reservations(P, query="sandra"))
 		assert any(r["name"] == res.name for r in find_reservations(P, query="sandraj"))
-		# Guest lookup by unformatted CPF returns id_number
+		# Guest lookup by unformatted CPF finds guest without returning raw document numbers
 		g_rows = guests_with_stats(search="41256789011")
-		assert any(g["name"] == guest_id and g.get("id_number") == "412.567.890-11" for g in g_rows), g_rows
+		assert any(g["name"] == guest_id and "id_number" not in g and "visa_number" not in g for g in g_rows), g_rows
 		# Reservation detail and check-in readiness resolve directly from CPF or name typo
 		det = reservation_detail("41256789011", property=P)
 		assert det["name"] == res.name, det
 		ready = check_in_readiness("sandraj", property=P)
 		assert ready["reservation"] == res.name, ready
+		# Similar names across statuses must NOT pick the wrong guest
+		try:
+			checkout_context("Eval Maria Silva", property=P)
+			raise AssertionError("checkout_context must not pick Mario Silva for Eval Maria Silva")
+		except frappe.ValidationError:
+			pass
 	finally:
 		frappe.db.set_value("Guest", guest_id, {
 			"id_type": (prev_id or {}).get("id_type"),
 			"id_number": (prev_id or {}).get("id_number"),
 		})
-		frappe.db.set_value("Reservation", res.name, "status", "Cancelled")
+		for rname in (res.name, out_maria["reservation"], out_mario["reservation"]):
+			frappe.db.set_value("Reservation", rname, "status", "Cancelled")
 
 
 
