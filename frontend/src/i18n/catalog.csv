@@ -1018,6 +1018,7 @@ AI Provider,AI Provider,مزوّد الذكاء الاصطناعي,Proveedor de 
 Air,Air,جوًا,Avión,Ar,空调,components/BookingDialog.tsx,,translated
 Air conditioning,Air conditioning,التكييف,Aire acondicionado,Ar condicionado,空调,components/RoomDrawer.tsx,,translated
 Air Conditioning,Air Conditioning,تكييف الهواء,Aire acondicionado,Ar Condicionado,空调,screens/Setup.tsx,,translated
+Airbnb Support,Airbnb Support,دعم Airbnb,Soporte de Airbnb,Suporte do Airbnb,Airbnb 客服,screens/GuestInbox.tsx,,translated
 Airline Crew,Airline Crew,طاقم الطيران,Tripulación aérea,Tripulação aérea,机组人员,,,translated
 Airport drop,Airport drop,توصيل إلى المطار,Traslado al aeropuerto,Queda no aeroporto,送机,components/CheckInDialog.tsx,,translated
 Airport pickup,Airport pickup,الاستقبال من المطار,Recogida en el aeropuerto,Recolha no aeroporto,接机,,,translated

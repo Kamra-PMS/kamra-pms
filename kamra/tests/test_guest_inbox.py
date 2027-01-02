@@ -331,6 +331,65 @@ class GuestInboxTestCase(IntegrationTestCase):
 		self.assertEqual((row.reply_status, row.reply_error), ("Failed", "too_long"))
 		self.assertTrue(row.draft)
 
+	def test_an_airbnb_support_notice_is_inbound_and_rings(self):
+		self.api.messages["th-1"] = [
+			{"id": "m-ag", "message": "Please reply by Friday.", "sender": "agent",
+			 "inserted_at": None}]
+		self.pull()
+		msg = gi.reservation_messages(reservation=self.stay)[0]
+		self.assertEqual((msg["direction"], msg["sender"], msg["status"]),
+		                 ("Inbound", "agent", "Received"))
+		self.assertTrue([s for s in self.bell() if "Airbnb Support" in s])
+		# our own send still comes back as property, and stays outbound
+		self.api.messages["th-1"].append(
+			{"id": "m-us", "message": "Thanks", "sender": "property", "inserted_at": None})
+		self.pull()
+		ours = [m for m in gi.reservation_messages(reservation=self.stay) if m["sender"] == "property"][0]
+		self.assertEqual((ours["direction"], ours["status"]), ("Outbound", "Sent"))
+		self.assertFalse([s for s in self.bell() if s.startswith("New message") and "Thanks" in s])
+
+	def test_an_inquiry_webhook_stores_once_when_the_message_also_arrives(self):
+		self.api.threads["th-inq"] = ({"title": "Amina", "provider": "AirBNB"}, False)
+		inquiry = {"event": "inquiry", "property_id": self.pid,
+		           "payload": {"status": "active", "property_id": self.pid, "message_thread_id": "th-inq",
+		                       "live_feed_event_id": "feed-1",
+		                       "booking_details": {"checkin_date": "2027-01-10", "checkout_date": "2027-01-12",
+		                                           "nights": 2, "number_of_adults": 2, "guest_name": "Amina",
+		                                           "currency": "EUR", "payout_amount": "180.00"}}}
+		with patch("frappe.enqueue") as enqueue:
+			self.assertTrue(gi.route_webhook(self.conn, channex, inquiry))
+		self.assertEqual(enqueue.call_args.args[0], "kamra.guest_inbox.apply_inbox_event")
+		with patch("kamra.webhooks.safe_request", self.api):
+			gi.apply_inbox_event(self.conn.name, inquiry)
+		rows = gi.reservation_messages(thread_id="th-inq", property=self.property)
+		self.assertEqual(len(rows), 1)
+		self.assertEqual((rows[0]["sender"], rows[0]["direction"], rows[0]["content"]),
+		                 ("system", "Inbound", "inquiry"))
+		self.assertEqual(rows[0]["details"]["check_in"], "2027-01-10")
+		# the same enquiry as a system message: still one notice, now under the real id
+		with patch("kamra.webhooks.safe_request", self.api):
+			gi.apply_inbox_event(self.conn.name, {"event": "message", "payload": {
+				"id": "m-inq", "message": "inquiry", "sender": "system", "property_id": self.pid,
+				"message_thread_id": "th-inq",
+				"meta": {"booking_details": {"checkin_date": "2027-01-10", "guest_name": "Amina"}}}})
+		self.assertEqual(len(gi.reservation_messages(thread_id="th-inq", property=self.property)), 1)
+		self.assertEqual(frappe.db.get_value("OTA Message", {"thread_id": "th-inq", "sender": "system"},
+		                                     "external_id"), "m-inq")
+		self.assertEqual(len([s for s in self.bell() if s.startswith("New message")]), 1)
+
+	def test_a_failed_send_stores_the_channex_title(self):
+		self.api.messages["th-1"] = [
+			{"id": "m-1", "message": "Hi", "sender": "guest", "inserted_at": None}]
+		self.pull()
+		body = {"errors": {"code": "validation_error", "title": "OTA does not support messages"}}
+		with patch("kamra.webhooks.safe_request", return_value=FakeResponse(422, body)), \
+		     self.assertRaises(frappe.ValidationError) as ctx:
+			gi.send_reservation_message(text="Hello", reservation=self.stay)
+		self.assertIn("OTA does not support messages", str(ctx.exception))
+		self.assertNotIn("validation_error", str(ctx.exception))
+		failed = [m for m in gi.reservation_messages(reservation=self.stay) if m["status"] == "Failed"][0]
+		self.assertEqual(failed["error"], "OTA does not support messages")
+
 	def test_all_properties_lists_only_what_the_user_may_see(self):
 		self.api.messages["th-1"] = [{"id": "m-1", "message": "Hi", "sender": "guest", "inserted_at": None}]
 		self.pull()

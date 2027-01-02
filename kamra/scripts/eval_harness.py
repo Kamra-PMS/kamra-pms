@@ -15656,6 +15656,24 @@ def t_aiosell_webhook_payload_guards():
 	assert "rooms" in (aiosell.validate_payload(dict(base, rooms=[])) or "")
 
 
+@check("channel inbox: Airbnb Support is inbound, Channex titles, inquiry webhook")
+def t_channel_inbox_support_inquiry():
+	from kamra.channels import channex
+	conn = frappe._dict(external_property_id="eval-chx")
+	assert channex.human_error({"errors": {"code": "validation_error",
+	                                       "title": "OTA does not support messages"}}) == "OTA does not support messages"
+	assert channex.human_error("{'code': 'validation_error', 'title': 'OTA does not support messages'}") == "OTA does not support messages"
+	kind, item = channex.parse_inbox_webhook(conn, {
+		"event": "inquiry", "payload": {"property_id": "eval-chx", "message_thread_id": "th-eval",
+		                                "live_feed_event_id": "feed-eval",
+		                                "booking_details": {"guest_name": "Eval", "checkin_date": "2037-06-10"}}})
+	assert kind == "message" and item["sender"] == "system" and item["external_id"] == "inquiry:feed-eval", item
+	assert item["details"]["check_in"] == "2037-06-10", item
+	# our own sends come back as property; Support notices as agent
+	assert channex._message({"id": "m1", "sender": "property", "message": "Hi"})["sender"] == "property"
+	assert channex._message({"id": "m2", "sender": "agent", "message": "Please reply"})["sender"] == "agent"
+
+
 @check("activity log: setup edits, typed reasons and rows without a hotel are all there")
 def t_activity_log_covers_edits():
 	from werkzeug.test import EnvironBuilder
@@ -15771,7 +15789,7 @@ def execute():
 		           t_move_payments, t_csrf_token_saved_by_another_request, t_password_login_off, t_public_demo_locked, t_sign_in_groups, t_activity_log_covers_edits,
 		           t_experience_sessions,
 		           t_recreation_family_visits_and_typed_discount,
-		           t_aiosell_webhook_payload_guards):
+		           t_aiosell_webhook_payload_guards, t_channel_inbox_support_inquiry):
 			fn()
 	finally:
 		frappe.flags.kamra_checkin_steps_off = False
