@@ -241,8 +241,8 @@ normal no-show policy. Reports show it by its own name.
 
 **Default commission per site:** set **Commission %** on the site in
 **Settings > Booking sources**. Link its **AR account** there too: at
-check-in, Kamra offers to bill a room the site has collected to that
-account.
+check-in, a room the site has collected is billed to that account when the
+desk confirms **OTA has paid the room**.
 
 New bookings from that site,
 keyed in or from the channel manager, record the commission on the

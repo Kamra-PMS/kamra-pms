@@ -375,6 +375,9 @@ export default function CheckInDialog(props: {
   const [payer, setPayer] = useState("")
   // set once the room is billed to the OTA's account, so the step says so
   const [otaBilled, setOtaBilled] = useState<string | null>(null)
+  // the server would not bill the OTA's account (credit control): the error
+  // says why, and Continue then only notes who pays
+  const [otaRefused, setOtaRefused] = useState(false)
   const [room, setRoom] = useState("")
   const [changeRoom, setChangeRoom] = useState(false)
   const [upgrade, setUpgrade] = useState(false)
@@ -497,7 +500,8 @@ export default function CheckInDialog(props: {
     goTo(first ? first.step_key : "confirm")
   }, [flow, goTo])
 
-  async function run<T>(method: string, args: Record<string, unknown>, advance = true): Promise<T | null> {
+  async function run<T>(method: string, args: Record<string, unknown>, advance = true,
+                        onRefused?: () => void): Promise<T | null> {
     setBusy(true)
     setError(null)
     try {
@@ -507,6 +511,9 @@ export default function CheckInDialog(props: {
       return f as unknown as T
     } catch (e) {
       setError(serverError(e))
+      // the server said no; a lost connection or an ended session is not that
+      const status = (e as { status?: number }).status ?? 0
+      if (status >= 400 && status < 500 && status !== 401 && status !== 429) onRefused?.()
       return null
     } finally {
       setBusy(false)
@@ -540,10 +547,15 @@ export default function CheckInDialog(props: {
     return !!f
   }
 
-  async function billToOtaAccount(args: { company?: string; create?: boolean }) {
+  // the OTA has its own account: Continue bills the room to it, no question asked
+  const offer = payer === "OTA prepaid" ? flow?.billing.ota_offer ?? null : null
+  const otaAccount = offer?.auto && !otaRefused
+    ? offer.accounts.find((a) => a.name === offer.match) ?? null : null
+
+  async function billToOtaAccount(args: { company?: string; create?: boolean }, advance = false) {
     const f = await run<Flow>("kamra.checkin.bill_room_to_ota_account", {
       company: args.company, create: args.create ? 1 : 0,
-    }, false)
+    }, advance, () => setOtaRefused(true))
     if (f) {
       setPayer("Company")
       setOtaBilled(f.billing.company_name ?? f.billing.company)
@@ -554,6 +566,8 @@ export default function CheckInDialog(props: {
     if (!flow) return
     const key = nav.current
     if (key === "confirm") return confirm()
+    // also when the step was confirmed before the OTA had its account
+    if (key === "billing_check" && otaAccount) return billToOtaAccount({ company: otaAccount.name }, true)
     const s = flow.steps.find((x) => x.step_key === key)
     if (s?.state === "done" && !(key === "guest_ids" && detailsDirty)) {
       nav.next()
@@ -1137,8 +1151,13 @@ export default function CheckInDialog(props: {
                   {t("The room is billed to {account}. The guest pays only the extras.", { account: otaBilled })}
                 </p>
               )}
-              {payer === "OTA prepaid" && flow.billing.ota_offer && (
-                <OtaAccountOffer offer={flow.billing.ota_offer} busy={busy} onBill={(a) => void billToOtaAccount(a)} />
+              {otaAccount ? (
+                <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
+                  data-testid="ota-auto">
+                  {t("The room goes to {account}'s account.", { account: otaAccount.company_name })}
+                </p>
+              ) : offer && (
+                <OtaAccountOffer offer={offer} busy={busy} onBill={(a) => void billToOtaAccount(a)} />
               )}
               {payer === "OTA prepaid" && (
                 <p className="text-sm text-zinc-600">

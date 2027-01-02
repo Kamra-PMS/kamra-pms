@@ -7374,6 +7374,8 @@
   "Open an account for {ota} and bill the room to it": "{ota} için hesap açın ve odayı ona yazın",
   "A company account on credit, with no billing rules. Your next {ota} booking finds it here.": "Faturalama kuralı olmayan, vadeli bir şirket hesabı. Sonraki {ota} rezervasyonunuz hesabı burada bulur.",
   "There is no account for {ota} yet. Ask Finance or a Hotel Admin to open it, or pick another account.": "{ota} için henüz hesap yok. Muhasebeden veya Otel Yöneticisinden açmasını isteyin ya da başka bir hesap seçin.",
+  "The room goes to {account}'s account.": "Oda {account} hesabına yazılacak.",
+  "{amount} is already on the guest's bill as paid. Check what {ota} still owes before you bill the whole room to its account.": "{amount} misafirin hesabında zaten ödenmiş görünüyor. Odanın tamamını {ota} hesabına yazmadan önce {ota} tarafından ne kadar ödeneceğini kontrol edin.",
   "Skip this and the room stays on the guest's bill. You can still use Change company on the bill later.": "Atlarsanız oda misafirin hesabında kalır. Daha sonra hesaptaki Şirketi değiştir seçeneğini kullanabilirsiniz.",
   "The room is billed to {account}. The guest pays only the extras.": "Oda {account} hesabına yazıldı. Misafir yalnızca ekstraları öder.",
   "Bill the room to {account}?": "Oda {account} hesabına yazılsın mı?",

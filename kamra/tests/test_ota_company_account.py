@@ -386,6 +386,96 @@ class TestOtaCompanyAccount(IntegrationTestCase):
 		# it is still known to exist, so nobody is offered to open a second one
 		self.assertEqual(offer["match"], theirs)
 
+	# the OTA has its account: Continue bills it, nobody is asked again
+
+	def test_continue_bills_the_otas_own_account(self):
+		self.account()
+		offer = self.billing(self.book())["ota_offer"]
+		self.assertEqual(offer["match"], self.ota)
+		self.assertTrue(offer["auto"])
+		self.assertEqual(offer["paid"], 0)
+
+	def test_continue_bills_the_account_linked_in_booking_sources(self):
+		# the payouts come from a company with another name
+		payouts = self.account("Payouts " + frappe.generate_hash(length=6))
+		frappe.get_doc({"doctype": "Booking Source", "source_name": self.ota,
+			"source_type": "OTA", "ar_account": payouts}).insert(ignore_permissions=True)
+		offer = self.billing(self.book())["ota_offer"]
+		self.assertEqual(offer["match"], payouts)
+		self.assertTrue(offer["auto"])
+
+	def test_an_ota_with_no_usable_account_is_still_asked_about(self):
+		res = self.book()
+		self.assertFalse(self.billing(res)["ota_offer"]["auto"])  # no account yet
+		co = self.account(credit_allowed=0)
+		self.assertFalse(self.billing(res)["ota_offer"]["auto"])  # not on credit
+		frappe.db.set_value("Corporate Account", co, {"credit_allowed": 1, "disabled": 1})
+		self.assertFalse(self.billing(res)["ota_offer"]["auto"])  # switched off
+		frappe.db.set_value("Corporate Account", co, "disabled", 0)
+		self.assertTrue(self.billing(res)["ota_offer"]["auto"])
+
+	def test_continue_bills_nothing_for_someone_who_may_not(self):
+		ensure_user(DESK, ["Front Desk"])
+		ensure_user(AUDITOR, ["Night Auditor"])
+		self.account()
+		res = self.book()
+		frappe.set_user(DESK)  # nosemgrep: frappe-setuser -- test persona
+		self.assertTrue(self.billing(res)["ota_offer"]["auto"])
+		frappe.set_user(AUDITOR)  # nosemgrep: frappe-setuser -- test persona
+		self.assertFalse(self.billing(res)["ota_offer"]["auto"])  # needs Folio: bill
+		# an account this person is not listed is not billed behind their back
+		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- test persona
+		other = self.account("Allowed Co " + frappe.generate_hash(length=6))
+		add_user_permission("Corporate Account", other, DESK, ignore_permissions=True)
+		self.addCleanup(frappe.clear_cache, user=DESK)
+		self.addCleanup(frappe.db.delete, "User Permission", {"user": DESK})
+		frappe.set_user(DESK)  # nosemgrep: frappe-setuser -- test persona
+		self.assertFalse(self.billing(res)["ota_offer"]["auto"])
+
+	def test_money_already_on_the_guests_bill_is_looked_at_first(self):
+		# billing the whole room to the account would leave that money on the
+		# guest's bill and ask the OTA for it a second time
+		for country, currency, price, sold, extra, _tax in HOTELS:
+			with self.subTest(currency=currency):
+				ota = "TestOta" + frappe.generate_hash(length=6)
+				self.account(ota)
+				prop, rt = self.hotel(price, country=country, currency=currency)
+				res = self.book(via=ota, total=sold, prop=prop, rt=rt)
+				self.assertTrue(self.billing(res)["ota_offer"]["auto"])
+				api.record_advance(res, extra, mode="Bank Transfer")
+				offer = self.billing(res)["ota_offer"]
+				self.assertFalse(offer["auto"])
+				self.assertAlmostEqual(offer["paid"], extra, delta=0.0005)
+				self.assertEqual(offer["match"], ota)  # it can still be billed by hand
+
+	def test_a_security_deposit_does_not_count_as_money_for_the_room(self):
+		self.account()
+		res = self.book()
+		api.collect_security_deposit(res, 1000)
+		offer = self.billing(res)["ota_offer"]
+		self.assertTrue(offer["auto"])
+		self.assertAlmostEqual(offer["paid"], 0, delta=0.0005)
+		# held beside real money, only the real money counts
+		api.record_advance(res, 400)
+		offer = self.billing(res)["ota_offer"]
+		self.assertFalse(offer["auto"])
+		self.assertAlmostEqual(offer["paid"], 400, delta=0.0005)
+
+	def test_blocking_room_charges_is_still_suggested_once_the_account_has_the_room(self):
+		def suggested(res):
+			return checkin.checkin_flow(res)["room_charges"]["recommend_block"]
+		self.account()
+		res = self.book()
+		self.assertTrue(suggested(res))
+		checkin.bill_room_to_ota_account(res, company=self.ota)
+		self.assertTrue(suggested(res))  # the OTA still pays the room only
+		api.collect_security_deposit(res, 1000)
+		self.assertFalse(suggested(res))  # held for the extras
+		# a company that is not the booking's OTA is as before
+		co = self.account("Own Co " + frappe.generate_hash(length=6))
+		self.assertFalse(suggested(self.book(company=co)))
+		self.assertFalse(suggested(self.book(via="", company=self.ota)))
+
 	# what it is all for: the guest pays only the extras
 
 	def test_who_pays_reads_what_the_guest_owes_once_the_room_is_on_the_account(self):
