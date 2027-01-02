@@ -7920,7 +7920,8 @@ def set_housekeeping_status(room: str, status: str, expected: str | None = None)
 	_offline_conflict(_("Room {0}").format(room), expected, r.housekeeping_status, status)
 	if status == r.housekeeping_status:
 		return {"ok": True, "room": room, "status": status}
-	frappe.db.set_value("Room", room, "housekeeping_status", status)
+	from kamra.housekeeping import set_room_status
+	set_room_status(room, status)
 	from kamra.savings import log_action
 	log_action("room_status", "Room", room, r.property,
 	           rationale=f"{r.housekeeping_status or '-'} → {status}")
@@ -12162,6 +12163,8 @@ def group_cancel(group_booking: str, reservations=None,
 			"Reservation", {"group_booking": group_booking,
 			                "status": ("in", ["Confirmed", "Checked In", "Checked Out"])}):
 		frappe.db.set_value("Group Booking", group_booking, "status", "Cancelled")
+		from kamra.channel_manager import enqueue_property_push
+		enqueue_property_push(frappe.db.get_value("Group Booking", group_booking, "property"))
 	return out
 
 

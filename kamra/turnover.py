@@ -95,7 +95,8 @@ def on_checkout_clean_done(task) -> None:
 
 
 def mark_room_ready(room: str) -> None:
-	frappe.db.set_value("Room", room, "housekeeping_status", "Ready")
+	from kamra.housekeeping import set_room_status
+	set_room_status(room, "Ready")
 
 
 def room_is_ready(room: str) -> bool:

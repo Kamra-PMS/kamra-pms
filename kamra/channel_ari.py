@@ -149,7 +149,8 @@ def _night_rates(property: str, mapping, d):
 def restriction_cells(conn, date_from, date_to) -> dict[str, dict[str, dict]]:
 	"""{external_rate_id: {"YYYY-MM-DD": {"rate": Decimal, "stop_sell": False}}}
 	for each mapping with a provider rate plan id, priced by _plan_night_rate;
-	a day without a price is {"stop_sell": True} and carries no rate."""
+	a day without a price, or a Rate Plan switched off, is {"stop_sell": True}
+	and carries no rate."""
 	from kamra.channel_manager import _mappings
 	window = _clip(date_from, date_to)
 	if not window:
@@ -167,6 +168,7 @@ def restriction_cells(conn, date_from, date_to) -> dict[str, dict[str, dict]]:
 		"connection": conn.name, "kind": "restrictions",
 		"sent_values": ("like", "%availability_offset%")}))
 	from kamra.pricing import day_restrictions, restriction_rules
+	off = set(frappe.get_all("Rate Plan", filters={"property": conn.property, "disabled": 1}, pluck="name"))
 	out: dict[str, dict[str, dict]] = {}
 	for m in _mappings(conn.name):
 		if not m.external_rate_id:
@@ -177,7 +179,7 @@ def restriction_cells(conn, date_from, date_to) -> dict[str, dict[str, dict]]:
 		for i in range(days):
 			d = getdate(add_days(start, i))
 			plan[str(d)] = _restriction_day(
-				_night_rates(conn.property, m, d),
+				None if m.rate_plan in off else _night_rates(conn.property, m, d),
 				day_restrictions(rules, d) if rules is not None else None, lead_time)
 	return out
 
@@ -713,6 +715,9 @@ def enqueue_ari_flushes() -> None:
 # ---------------------------------------------------------------------------
 
 _HORIZON_SOURCES = ("Rate Plan", "Room Type", "Hurdle Rate", "Rate Guardrail")
+# a property's own fields that are in the price of a night
+_PROPERTY_PRICES = ("no_tax", "gst_rate_low", "gst_rate_high", "rates_include_tax", "rates_include_levy",
+                    "levy_room_only", "room_levy_basis", "room_levy_percent", "room_levy_taxable")
 
 
 def _dates(*values) -> list:
@@ -754,10 +759,13 @@ def _source(doc, method) -> tuple[str, str | None, str | None, str] | None:
 	if dt == "Night Occupancy Price":
 		w = _window(_dates(doc.date, before and before.date), _dates(doc.date, before and before.date))
 		return (doc.property, *w, "restrictions") if w else None
-	if dt in ("Season", "Rate Restriction"):
+	if dt in ("Season", "Rate Restriction", "Holiday Package"):
 		w = _window(_dates(doc.start_date, before and before.start_date),
 		            _dates(doc.end_date, before and before.end_date))
 		return (doc.property, *w, "restrictions") if w else None
+	if dt == "Property":
+		moved = before and any(doc.has_value_changed(f) for f in _PROPERTY_PRICES)
+		return (doc.name, None, None, "restrictions") if moved else None
 	if dt in _HORIZON_SOURCES:
 		held = dt == "Room Type" and before and before.get("channel_hold_back") != doc.get("channel_hold_back")
 		return doc.property, None, None, "both" if held else "restrictions"
@@ -770,9 +778,10 @@ def _source(doc, method) -> tuple[str, str | None, str | None, str] | None:
 			if not out_of_order and before.room_type == doc.room_type:
 				return None
 		return doc.property, None, None, "availability"
-	if dt == "Room Block":
-		w = _window(_dates(doc.from_date, before and before.from_date),
-		            _dates(doc.to_date, before and before.to_date))
+	if dt in ("Room Block", "Group Booking"):  # a group keeps rooms (Group Room Block)
+		start, end = ("from_date", "to_date") if dt == "Room Block" else ("check_in_date", "check_out_date")
+		w = _window(_dates(doc.get(start), before and before.get(start)),
+		            _dates(doc.get(end), before and before.get(end)))
 		return (doc.property, *w, "availability") if w else None
 	if dt == "Channel Room Mapping":
 		return _mapping_property(doc), None, None, "both"

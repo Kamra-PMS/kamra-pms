@@ -7,6 +7,12 @@ class ChannelManagerConnection(Document):
 		# staff may just have added the Messages & Reviews app: read again now
 		from kamra.guest_inbox import _no_app_key
 		frappe.cache.delete_value(_no_app_key(self.name))
+		if self.active and self.get_doc_before_save() and self.has_value_changed("active"):
+			# what changed while it was off was not sent
+			from kamra.channel_ari import enqueue_ari_change
+			from kamra.channel_manager import enqueue_property_push
+			enqueue_ari_change(self.property, reason="Connection switched on")
+			enqueue_property_push(self.property, outbox=False)
 
 	def validate(self):
 		if self.endpoint and (self.is_new() or self.has_value_changed("endpoint")):

@@ -201,6 +201,16 @@ def close_room_discrepancy(case: str, reason: str):
 	return {"case": doc.name, "status": doc.status}
 
 
+def set_room_status(room: str, status: str) -> None:
+	"""Write a room's housekeeping status past the Room hooks. Into or out of
+	Out of Order changes what can be sold, so the channels are told."""
+	was, property = frappe.db.get_value("Room", room, ["housekeeping_status", "property"])
+	frappe.db.set_value("Room", room, "housekeeping_status", status)
+	if (was == "Out of Order") != (status == "Out of Order"):
+		from kamra.channel_manager import enqueue_property_push
+		enqueue_property_push(property)
+
+
 @frappe.whitelist(methods=["POST"])
 @require_roles(HK_SUPERVISOR, "Hotel Admin")
 def hk_fail_inspection(task: str, reason: str):
@@ -219,7 +229,7 @@ def hk_fail_inspection(task: str, reason: str):
 	doc.fail_reason = reason[:500]
 	doc.status = "Done"  # closes the inspection; the room stays out of Ready
 	doc.save(ignore_permissions=True)
-	frappe.db.set_value("Room", doc.room, "housekeeping_status", "Dirty")
+	set_room_status(doc.room, "Dirty")
 	attendant = (frappe.db.get_value("Housekeeping Task", doc.clean_task, "assigned_to_user")
 	             if doc.clean_task else None)
 	reclean = frappe.get_doc({

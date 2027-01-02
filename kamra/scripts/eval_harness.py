@@ -3820,6 +3820,49 @@ def t53():
 		channex._send = real_send
 
 
+@check("channels hear of a room taken out of order by housekeeping, rooms kept for a group, a holiday package, a tax setting and a connection switched on; a rate plan switched off is closed")
+def t_channels_hear_every_change():
+	from kamra import api, channel_ari
+	HP = "EVAL Channel Changes"
+	bed, _v, rooms = _inv_property(HP, "CHG", rooms=3, with_villa=False)
+	plan = frappe.get_doc({"doctype": "Rate Plan", "property": HP, "rate_plan_name": "Flexible",
+	                       "code": "FLEX"}).insert(ignore_permissions=True)
+	conn = frappe.get_doc({"doctype": "Channel Manager Connection", "property": HP, "provider": "Channex", "active": 1,
+	                       "api_key": "eval-key", "external_property_id": "chx-prop-9"}).insert(ignore_permissions=True)
+	frappe.get_doc({"doctype": "Channel Room Mapping", "connection": conn.name, "room_type": bed, "rate_plan": plan.name,
+	                "external_room_id": "chx-room-9", "external_rate_id": "chx-rate-9"}).insert(ignore_permissions=True)
+	day = str(add_days(nowdate(), 30))
+
+	def told(change) -> set:
+		frappe.db.delete("Channel ARI Outbox", {"connection": conn.name})
+		change()
+		return set(frappe.get_all("Channel ARI Outbox", {"connection": conn.name}, pluck="kinds"))
+
+	def switch(doc, **values):
+		return lambda: doc.reload().update(values).save(ignore_permissions=True)
+
+	for status in ("Out of Order", "Clean"):
+		assert told(lambda: api.set_housekeeping_status(rooms[0], status)) == {"availability"}, status
+	assert told(lambda: frappe.get_doc({
+		"doctype": "Group Booking", "property": HP, "group_name": "Eval Wedding", "status": "Confirmed", "check_in_date": day,
+		"check_out_date": str(add_days(day, 2)), "blocks": [{"room_type": bed, "rooms_blocked": 2}],
+	}).insert(ignore_permissions=True)) == {"availability"}
+	assert told(lambda: frappe.get_doc({
+		"doctype": "Holiday Package", "property": HP, "package_name": "Eval New Year", "room_type": bed, "start_date": day,
+		"end_date": str(add_days(day, 2)), "package_nights": 1, "price_2_pax": 9000,
+	}).insert(ignore_permissions=True)) == {"restrictions"}
+	assert told(switch(frappe.get_doc("Property", HP), rates_include_tax=1)) == {"restrictions"}
+
+	def sells():
+		return channel_ari.restriction_cells(conn, day, day)["chx-rate-9"][day]
+	assert not sells()["stop_sell"] and sells()["rate"], sells()
+	assert told(switch(plan, disabled=1)) == {"restrictions"}
+	assert sells() == {"stop_sell": True}, sells()
+
+	assert told(switch(conn, active=0)) == set()
+	assert told(switch(conn, active=1)) == {"both"}
+
+
 @check("ticket SLA: priority sets due window")
 def t12():
 	from frappe.utils import get_datetime, now_datetime, time_diff_in_seconds
@@ -15711,7 +15754,7 @@ def execute():
 		           t39, t39b, t39c, t39d, t40, t41,
 		           t42, t43, t43_delete, t44, t45, t46, t47,
 		           t47b, t47c, t_payment_link_confirms_hold, t47d, t48,
-		           t49, t50, t51, t53, t54, t55, t56, t57, t58, t59, t60, t61,
+		           t49, t50, t51, t53, t_channels_hear_every_change, t54, t55, t56, t57, t58, t59, t60, t61,
 		           t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73,
 		           t74, t75, t76, t81, t82, t82b, t82c, t83, t84, t85, t86, t87,
 		           t90, t91, t92, t93, t94, t95, t392, t96, t97, t98, t100, t101, t102,
