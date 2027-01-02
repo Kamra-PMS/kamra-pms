@@ -164,6 +164,16 @@ def room_number(room: str | None) -> str:
 	return (room and frappe.db.get_value("Room", room, "room_number")) or cstr(room)
 
 
+def number_rooms(rows: list, field: str = "room", to: str | None = None) -> list:
+	"""Rows holding a room's ID in `field`: put the number on its door there, or in `to`."""
+	ids = list({r.get(field) for r in rows if r.get(field)})
+	numbers = dict(frappe.get_all("Room", filters={"name": ("in", ids)},
+	                              fields=["name", "room_number"], as_list=True)) if ids else {}
+	for r in rows:
+		r[to or field] = numbers.get(r.get(field)) or r.get(field) or None
+	return rows
+
+
 def title_of(doc) -> str:
 	"""What staff call the record, with its number if that says more. Empty
 	for a record that has neither: only its facts can tell which one it is."""

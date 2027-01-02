@@ -33,6 +33,7 @@ interface Req {
   decision_note: string | null
   guest_name: string | null
   room: string | null
+  room_number?: string | null
   folio_status: string | null
   bill_to_name: string | null
 }
@@ -128,7 +129,7 @@ export default function AllowanceRequests({ property, folio, cityLedgerAccount, 
               </Link>
             ) : showStay && (
               <Link to={`/billing/${encodeURIComponent(r.folio)}`} className="text-xs text-brand-700 hover:underline">
-                {[r.room, r.bill_to_name || r.guest_name, r.folio].filter(Boolean).join(" · ")}
+                {[r.room_number || r.room, r.bill_to_name || r.guest_name, r.folio].filter(Boolean).join(" · ")}
               </Link>
             )}
           </div>

@@ -12,7 +12,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, cint, flt, formatdate, get_datetime, getdate, now_datetime, nowdate
 
-from kamra.activity import log_row, noted, picked, room_number
+from kamra.activity import log_row, noted, number_rooms, picked, room_number
 from kamra.activity import record as record_change
 from kamra.authz import act_as, assert_property_access, require_it_admin, require_perm, require_roles
 from kamra.csrf import session_csrf_token
@@ -1430,7 +1430,7 @@ def registration_card(reservation: str):
 			"actual_check_out": str(res.actual_check_out) if res.get("actual_check_out") else None,
 			"checked_in_at": str(res.checked_in_at) if res.get("checked_in_at") else None,
 			"name": res.name, "status": res.status,
-			"room": (res.room or "").split("-")[-1],
+			"room": room_number(res.room),
 			"room_type": res.room_type.split("-")[-1],
 			"check_in_date": str(res.check_in_date),
 			"check_out_date": str(res.check_out_date),
@@ -1892,9 +1892,8 @@ def hk_queue(property: str):
 	me = frappe.session.user
 	now_dt = now_datetime()
 	prio_rank = {"Urgent": 0, "High": 1, "Medium": 2, "Low": 3}
-	for t in tasks:
+	for t in number_rooms(tasks, to="room_number"):
 		t["arrival_today"] = t.room in arriving_rooms
-		t["room_number"] = (t.room or "").split("-")[-1]
 		t["mine"] = bool(t.assigned_to_user) and t.assigned_to_user == me
 		t["claimable"] = not t.assigned_to_user
 		t["overdue"] = bool(t.due_by and get_datetime(t.due_by) < now_dt)
@@ -2007,7 +2006,7 @@ def hk_update_task(task: str, status: str, expected: str | None = None):
 		from kamra.savings import log_action
 		log_action("housekeeping_done", "Housekeeping Task", doc.name,
 		           doc.property, minutes_saved=3,
-		           rationale=f"{doc.task_type} for {doc.room} closed from mobile",
+		           rationale=f"{doc.task_type} for {room_number(doc.room)} closed from mobile",
 		           channel="API")
 	return {"ok": True, "task": doc.name, "status": doc.status}
 
@@ -2158,7 +2157,7 @@ def hk_assign_task(task: str, user: str):
 	doc.save()
 	from kamra.savings import log_action
 	log_action("hk_assign", "Housekeeping Task", doc.name, doc.property,
-	           rationale=f"{doc.task_type} {doc.room} → {user}")
+	           rationale=f"{doc.task_type} {room_number(doc.room)} → {user}")
 	return {"ok": True, "assignment_status": "Assigned", "assigned_to_user": user}
 
 
@@ -2209,7 +2208,7 @@ def hk_reject_task(task: str, reason: str = ""):
 		room_alerts.reset(doc.name)
 	from kamra.savings import log_action
 	log_action("hk_reject", "Housekeeping Task", doc.name, doc.property,
-	           rationale=f"{who} declined {doc.task_type} {doc.room}: {reason}")
+	           rationale=f"{who} declined {doc.task_type} {room_number(doc.room)}: {reason}")
 	return {"ok": True, "assignment_status": "Unassigned"}
 
 
@@ -2232,7 +2231,7 @@ def hk_log_item(property: str, item_description: str, condition: str = "Found",
 	from kamra.savings import log_action
 	log_action("lost_found_logged", "Lost And Found Item", doc.name, property,
 	           rationale=f"{condition}: {item_description}"
-	                     + (f" in {room}" if room else ""))
+	                     + (f" in {room_number(room)}" if room else ""))
 	return {"ok": True, "name": doc.name}
 
 
@@ -2272,7 +2271,7 @@ def hk_post_consumable(room: str, charge_type: str, description: str,
 	from kamra.localization import money_text
 	log_action("hk_charge", "Folio", out.get("folio"), res.property,
 	           rationale=f"{charge_type} {money_text(res.property, amount)} "
-	                     f"to {room} ({description})")
+	                     f"to {room_number(room)} ({description})")
 	return {"ok": True, "folio": out.get("folio"), "balance": out.get("balance")}
 
 
@@ -4772,6 +4771,7 @@ def allowance_requests(property: str, status: str = "Pending",
 		         decided_by_name=u.get("full_name"),
 		         decided_by_title=u.get("kamra_job_title"))
 	from kamra.credit import _is_agent
+	number_rooms(rows, to="room_number")
 	return {"requests": rows,
 	        "can_decide": not _is_agent() and _may_approve_allowance(property)}
 
@@ -5066,7 +5066,7 @@ def folio_invoice(folio: str):
 			"check_out": str(res.check_out_date),
 			"arrival": str(res.get("actual_check_in") or "") or None,
 			"departure": str(res.get("actual_check_out") or "") or None,
-			"nights": res.nights, "room": res.room,
+			"nights": res.nights, "room": res.room, "room_number": room_number(res.room) or None,
 			"room_type": res.room_type,
 			"adults": res.adults, "children": res.children,
 			"pax": int(res.adults or 0) + int(res.children or 0),
@@ -5812,6 +5812,7 @@ def guest_journey(guest: str):
 		order_by="check_in_date desc",
 	)
 
+	number_rooms(reservations, to="room_number")
 	live = [r for r in reservations if r.status != "Cancelled"]
 	stats = {
 		"bookings": len(reservations),
@@ -5838,7 +5839,7 @@ def guest_journey(guest: str):
 		if r.actual_check_in:
 			timeline.append({
 				"ts": str(r.actual_check_in), "type": "check_in",
-				"title": f"Checked in · Room {r.room.split('-')[-1] if r.room else '-'}",
+				"title": f"Checked in · Room {r.room_number or '-'}",
 				"detail": r.special_requests or "", "reference": r.name,
 			})
 		if r.actual_check_out:
@@ -6153,7 +6154,7 @@ def front_desk_snapshot(property: str | None = None, date: str | None = None):
 
 	# payment state per stay - the same rules as the reservation drawer
 	from kamra.booking_sources import relabel
-	all_rows = relabel(arrivals + departures + in_house)
+	all_rows = number_rooms(relabel(arrivals + departures + in_house), to="room_number")
 	money = _stay_balances([r.name for r in all_rows])
 	link = _sends_precheckin_link()
 	for r in all_rows:
@@ -6221,8 +6222,9 @@ def find_reservations(property: str, query: str | None = None,
 			["name", "like", q],
 			["guest_name", "like", q],
 			["room", "like", q],
+			["room.room_number", "like", q],
 		]
-	return frappe.get_all(
+	return number_rooms(frappe.get_all(
 		"Reservation",
 		filters=filters,
 		or_filters=or_filters,
@@ -6233,7 +6235,7 @@ def find_reservations(property: str, query: str | None = None,
 		],
 		order_by="check_in_date desc",
 		limit=int(limit or 20),
-	)
+	), to="room_number")
 
 
 @frappe.whitelist()
@@ -6874,7 +6876,7 @@ def walk_in(property: str, room_type: str, room: str, check_out_date: str,
 	                        as_dict=True)
 	if not r or r.property != property or r.room_type != room_type:
 		frappe.throw(_("Room {0} is not a {1} room here.").format(
-			room, room_type))
+			room_number(room), room_type))
 
 	# Money guards first, so a locked till refuses before anything is booked
 	# rather than after the guest already holds a key.
@@ -7917,7 +7919,7 @@ def set_housekeeping_status(room: str, status: str, expected: str | None = None)
 		frappe.throw(
 			_("Only a housekeeping supervisor can set a room to {0}.").format(status),
 			frappe.PermissionError)
-	_offline_conflict(_("Room {0}").format(room), expected, r.housekeeping_status, status)
+	_offline_conflict(_("Room {0}").format(room_number(room)), expected, r.housekeeping_status, status)
 	if status == r.housekeeping_status:
 		return {"ok": True, "room": room, "status": status}
 	frappe.db.set_value("Room", room, "housekeeping_status", status)
@@ -7949,7 +7951,7 @@ def _hk_unassign_task(task: str) -> None:
 	doc.save()
 	from kamra.savings import log_action
 	log_action("hk_unassign", "Housekeeping Task", doc.name, doc.property,
-	           rationale=f"{doc.task_type} {doc.room} ✕ {who}")
+	           rationale=f"{doc.task_type} {room_number(doc.room)} ✕ {who}")
 
 
 HK_BULK_MAX = 500
@@ -7995,7 +7997,7 @@ def hk_bulk_update(rooms, action: str, status: str | None = None, user: str | No
 				# the task the board shows
 				task = min(open_, key=lambda t: t.task_type == "Extra Bed").name if open_ else None
 				if not task:
-					frappe.throw(_("Room {0} has no open housekeeping task.").format(room))
+					frappe.throw(_("Room {0} has no open housekeeping task.").format(room_number(room)))
 				if action == "assign":
 					hk_assign_task(task, user)
 				else:
@@ -8463,14 +8465,12 @@ def position_briefing(property: str, date: str | None = None):
 		fields=["name", "guest_name", "room",
 		        "planned_check_out_time"],
 		order_by="planned_check_out_time asc")
-	for a in arrivals:
+	for a in number_rooms(arrivals, to="room_no"):
 		a["eta"] = hhmm(a.planned_check_in_time) if a.planned_check_in_time else None
 		a["planned_check_in_time"] = a["eta"]
-		a["room_no"] = (a.room or "").split("-")[-1] or None
-	for dep in departures:
+	for dep in number_rooms(departures, to="room_no"):
 		dep["etd"] = hhmm(dep.planned_check_out_time) if dep.planned_check_out_time else None
 		dep["planned_check_out_time"] = dep["etd"]
-		dep["room_no"] = (dep.room or "").split("-")[-1]
 	# what check-out will ask for, unposted nights included
 	dep_money = _stay_balances([dep.name for dep in departures])
 	for dep in departures:
@@ -8817,7 +8817,7 @@ def move_reservation(reservation: str, new_room: str,
 	if doc.status not in ("Confirmed", "Checked In", "Held", "Pending Payment"):
 		frappe.throw("Only active reservations can be moved.")
 	if frappe.db.get_value("Room", new_room, "property") != doc.property:
-		frappe.throw(_("Room {0} is not in this property.").format(new_room))
+		frappe.throw(_("Room {0} is not in this property.").format(room_number(new_room)))
 	old_room = doc.room
 	old_type = doc.room_type
 	old_amount = float(doc.amount_after_tax or 0)
@@ -8854,7 +8854,7 @@ def move_reservation(reservation: str, new_room: str,
 		follow_room_move(doc)
 	from kamra.localization import amount_text
 	from kamra.savings import log_action
-	note = f"{old_room} → {new_room}"
+	note = f"{room_number(old_room)} → {room_number(new_room)}".strip()
 	if new_type and new_type != old_type:
 		note += f" · {old_type} → {new_type}"
 	from kamra.ledger import calc_digits, cent_tol
@@ -8875,7 +8875,9 @@ def move_reservation(reservation: str, new_room: str,
 			"reason": (reason or "").strip() or None})
 	if (reason or "").strip():
 		note += f" · {reason.strip()[:500]}"
-	log_action("room_move", "Reservation", doc.name, doc.property, rationale=note)
+	# the IDs: the rooms' own history finds the move by them (rooms.room_history)
+	log_action("room_move", "Reservation", doc.name, doc.property, rationale=note,
+	           before_snapshot={"room": old_room}, after_snapshot={"room": new_room})
 	return {"ok": True, "room": doc.room, "room_type": doc.room_type,
 	        "amount_after_tax": float(doc.amount_after_tax or 0)}
 
@@ -10247,6 +10249,7 @@ def _booking_result(doc) -> dict:
 	return {
 		"reservation": doc.name,
 		"room": doc.room,
+		"room_number": room_number(doc.room) or None,
 		"guest": doc.guest,
 		"amount_after_tax": doc.amount_after_tax,
 		"discount": doc.discount_amount,
@@ -10947,7 +10950,7 @@ def promote_waitlist(reservation: str):
 	from kamra.savings import log_action
 	log_action("waitlist_promote", "Reservation", doc.name, doc.property,
 	           rationale="Promoted from waitlist"
-	           + (f" into {doc.room}" if doc.room else ""))
+	           + (f" into {room_number(doc.room)}" if doc.room else ""))
 	return {"ok": True, "reservation": doc.name, "room": doc.room}
 
 
@@ -11595,7 +11598,7 @@ def create_room_block(property: str, room: str, from_date: str,
 	doc.insert(ignore_permissions=True)
 	from kamra.savings import log_action
 	log_action("room_block", "Room Block", doc.name, property,
-	           rationale=f"{reason}: {room} {from_date}→{to_date}"
+	           rationale=f"{reason}: {room_number(room)} {from_date}→{to_date}"
 	                     + (f" · {note.strip()}" if (note or "").strip() else ""))
 	return {"name": doc.name}
 
@@ -11611,7 +11614,7 @@ def release_room_block(name: str):
 	doc.save(ignore_permissions=True)
 	from kamra.savings import log_action
 	log_action("room_unblock", "Room Block", doc.name, doc.property,
-	           rationale=f"released {doc.room}")
+	           rationale=f"released {room_number(doc.room)}")
 	return {"name": doc.name, "block_status": "Released"}
 
 

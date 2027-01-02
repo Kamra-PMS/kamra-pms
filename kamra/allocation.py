@@ -13,6 +13,7 @@ can be layered on top, but the hotel is never blocked on a model being up."""
 
 import frappe
 
+from kamra.activity import room_number
 from kamra.authz import require_perm
 
 # free-text preference cues -> how they score a candidate room
@@ -271,7 +272,7 @@ def apply_allocation(property: str, assignments):
 		taken.add(room)
 		log_action("allocate_room", "Reservation", res, property,
 		           minutes_saved=2,
-		           rationale=f"→ room {room}. {a.get('why') or ''}".strip())
+		           rationale=f"→ room {room_number(room)}. {a.get('why') or ''}".strip())
 		executed.append({"reservation": res, "room": room})
 
 	frappe.db.commit()  # nosemgrep: frappe-manual-commit -- persists the completed operation before returning to an external/public caller; reviewed as intentional

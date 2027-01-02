@@ -133,7 +133,7 @@ export function HkTaskMediaPanel({ row }: { row: Row; reload: () => void }) {
 /** Front desk - a small camera button for a room. On click it fetches that
  *  room's recent cleaning media and opens the viewer, so reception can confirm
  *  the room is genuinely guest-ready. */
-export function RoomMediaButton({ room }: { room: string }) {
+export function RoomMediaButton({ room, number }: { room: string; number: string }) {
   useUILanguage()
   const [open, setOpen] = useState(false)
   const [urls, setUrls] = useState<string[] | null>(null)
@@ -173,7 +173,7 @@ export function RoomMediaButton({ room }: { room: string }) {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-2 flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-zinc-700">{translate("Cleaning proof - room ")}{room.split("-").pop()}
+              <h3 className="text-sm font-semibold text-zinc-700">{translate("Cleaning proof - room ")}{number}
               </h3>
               <button
                 type="button"

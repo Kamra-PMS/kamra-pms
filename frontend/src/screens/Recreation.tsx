@@ -254,7 +254,7 @@ interface MembershipRow extends MemberInfo {
   frozen_on: string | null; visits_left: number | null; facilities: string[]; opens_here: boolean | null
 }
 interface Verdict {
-  who: string; kind: "guest" | "customer" | null; room: string | null; membership: string | null
+  who: string; kind: "guest" | "customer" | null; room: string | null; room_number?: string | null; membership: string | null
   mode: string; amount: number; tax: number; rounding: number; inside: number; capacity: number; problems: string[]
   customer: string | null; reservation: string | null; facility_name: string; memberships: MembershipRow[]
 }
@@ -344,7 +344,7 @@ function FacilityDesk({ property, desk, admin, reload, onError, onReceipt }: {
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <span className="font-medium">{verdict.who || "-"}</span>
               <span className="text-zinc-500">
-                {verdict.kind === "guest" ? t("Hotel guest") + (verdict.room ? ` · ${t("Room")} ${verdict.room}` : "") : t("Customer")}
+                {verdict.kind === "guest" ? t("Hotel guest") + (verdict.room ? ` · ${t("Room")} ${verdict.room_number || verdict.room}` : "") : t("Customer")}
                 {" · "}{verdict.facility_name} · {t("{v0} of {v1} inside", { v0: verdict.inside, v1: verdict.capacity })}
               </span>
             </div>

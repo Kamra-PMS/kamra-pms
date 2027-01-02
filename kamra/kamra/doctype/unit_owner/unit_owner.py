@@ -2,6 +2,8 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
+from kamra.activity import room_number
+
 
 class UnitOwner(Document):
 	def validate(self):
@@ -13,7 +15,7 @@ class UnitOwner(Document):
 		for row in self.units:
 			room = frappe.db.get_value("Room", row.room, ["property", "room_number"], as_dict=True)
 			if not room or room.property != self.property:
-				frappe.throw(_("{0} is not a unit of this property.").format(row.room))
+				frappe.throw(_("{0} is not a unit of this property.").format(room_number(row.room)))
 			if row.room in seen_rooms:
 				frappe.throw(_("Each unit can only be listed once."))
 			seen_rooms.append(row.room)
@@ -29,7 +31,7 @@ class UnitOwner(Document):
 				frappe.throw(_("Commission must be between 0 and 100."))
 		for row in self.get("costs") or []:
 			if row.room and frappe.db.get_value("Room", row.room, "property") != self.property:
-				frappe.throw(_("{0} is not a unit of this property.").format(row.room))
+				frappe.throw(_("{0} is not a unit of this property.").format(room_number(row.room)))
 		seen_users = []
 		for row in self.users:
 			if not frappe.db.exists("User", row.user):

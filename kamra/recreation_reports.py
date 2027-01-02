@@ -21,6 +21,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, flt, get_datetime, getdate, nowdate
 
+from kamra.activity import number_rooms
 from kamra.authz import require_perm
 from kamra.recreation import as_time, plans_info
 
@@ -337,6 +338,7 @@ def _complimentary(ctx) -> dict:
 	         "room": rooms.get(v.reservation), "reservation": v.reservation,
 	         "folio": folios.get(v.reservation), "minutes": v.minutes,
 	         "list_price": flt(prices.get(v.facility)), "ref": v.name} for v in visits]
+	number_rooms(rows)
 	return {"rows": rows, "totals": {"count": len(rows), **_sum(rows, "list_price", digits=calc_digits(ctx.property))}}
 
 

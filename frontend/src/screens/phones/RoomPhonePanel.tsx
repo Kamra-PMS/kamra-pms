@@ -119,7 +119,7 @@ export default function RoomPhonePanel(props: { room: string; onClose: () => voi
   return (
     <Sheet
       wide
-      title={t("Room {n}", { n: d?.room_number ?? props.room.split("-").pop() ?? "" })}
+      title={d ? t("Room {n}", { n: d.room_number ?? "" }) : t("Room")}
       description={ext ? [ext.guest_name, t("Extension {n}", { n: ext.extension })].filter(Boolean).join(" · ") : undefined}
       onClose={props.onClose}
       footer={

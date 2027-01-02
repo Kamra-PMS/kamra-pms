@@ -6,6 +6,8 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import add_to_date, get_datetime, now_datetime
 
+from kamra.activity import number_rooms, room_number
+
 # priority -> minutes to resolve. Defaults - each property sets its own in
 # Settings -> Operations (ticket_sla_<priority>).
 SLA_MINUTES = {"Urgent": 15, "High": 30, "Medium": 60, "Low": 240}
@@ -25,7 +27,7 @@ def linked_tickets(ticket: str, linked_to: str | None) -> list[dict]:
 		or_filters=[["name", "=", head], ["linked_to", "=", head]],
 		fields=["name", "room", "status", "assigned_to_user"],
 		order_by="creation asc, name asc")
-	return [r for r in rows if r.name != ticket]
+	return number_rooms([r for r in rows if r.name != ticket], to="room_number")
 
 
 def linked_counts(tickets: list[dict]) -> dict[str, int]:
@@ -43,7 +45,7 @@ def linked_counts(tickets: list[dict]) -> dict[str, int]:
 class ServiceTicket(Document):
 	def validate(self):
 		if self.room and frappe.db.get_value("Room", self.room, "property") != self.property:
-			frappe.throw(_("Room {0} is not in this hotel.").format(self.room))
+			frappe.throw(_("Room {0} is not in this hotel.").format(room_number(self.room)))
 		if self.linked_to:
 			if self.linked_to == self.name:
 				self.linked_to = None

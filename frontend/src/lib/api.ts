@@ -465,6 +465,7 @@ export interface ReservationRow {
   guest_name: string
   room_type: string
   room: string | null
+  room_number?: string | null
   status: string
   source: string
   check_in_date: string
@@ -837,6 +838,7 @@ export const createBooking = (
   call<{
     reservation: string
     room: string | null
+    room_number: string | null
     amount_after_tax: number
     status?: string
     credit_warning?: { company: string; reasons: string[]; overridden: boolean }

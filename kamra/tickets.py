@@ -17,7 +17,7 @@ from frappe import _
 from frappe.query_builder import Case, Order
 from frappe.utils import add_to_date, get_datetime, now_datetime, time_diff_in_seconds
 
-from kamra.activity import log_row
+from kamra.activity import log_row, number_rooms, room_number
 from kamra.authz import assert_property_access, require_perm
 from kamra.kamra.doctype.service_ticket.service_ticket import linked_counts, linked_tickets
 
@@ -100,7 +100,9 @@ def tickets_search(property: str, view: str = "open", category: str | None = Non
 		query = query.where(is_open & (t.creation < cutoff))
 	if q and q.strip():
 		like = f"%{q.strip()}%"
-		query = query.where(t.subject.like(like) | t.name.like(like) | t.room.like(like)
+		rooms = frappe.get_all("Room", filters={"property": property, "room_number": ("like", like)},
+		                       pluck="name") or [""]
+		query = query.where(t.subject.like(like) | t.name.like(like) | t.room.isin(rooms)
 		                    | t.guest_name.like(like) | t.description.like(like))
 	rows = (
 		query.orderby(Case().when(is_open, 1).else_(0), order=Order.desc)
@@ -111,7 +113,7 @@ def tickets_search(property: str, view: str = "open", category: str | None = Non
 	)
 	names = _names([r.assigned_to_user for r in rows] + [r.resolved_by for r in rows])
 	group = linked_counts(rows)
-	for r in rows:
+	for r in number_rooms(rows, to="room_number"):
 		r["linked_count"] = group.get(r.name, 1) - 1
 		is_open = r.status in OPEN_STATES
 		r["assigned_to_name"] = names.get(r.assigned_to_user)
@@ -166,6 +168,7 @@ def ticket_detail(ticket: str):
 	end = get_datetime(doc.resolved_on) if doc.resolved_on else now_datetime()
 	d = doc.as_dict()
 	d.update({
+		"room_number": room_number(doc.room) or None,
 		"linked": linked_tickets(doc.name, doc.linked_to),
 		"assigned_to_name": names.get(doc.assigned_to_user),
 		"assigned_by_name": names.get(doc.assigned_by),

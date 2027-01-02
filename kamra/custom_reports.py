@@ -18,7 +18,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, date_diff, getdate, now_datetime, nowdate
 
-from kamra.activity import log_row
+from kamra.activity import log_row, number_rooms
 from kamra.authz import require_perm
 from kamra.booking_sources import label as source_label, relabel
 from kamra.csv_cells import safe_cell
@@ -772,7 +772,7 @@ def _fetch_reservations(property: str, from_date: str, to_date: str,
 		"channel", "check_in_date", "check_out_date", "nights", "adults",
 		"children", "company", "eta", "direct_source",
 	]
-	return relabel(frappe.get_all(
+	return number_rooms(relabel(frappe.get_all(
 		"Reservation",
 		filters={
 			"property": property,
@@ -782,7 +782,7 @@ def _fetch_reservations(property: str, from_date: str, to_date: str,
 		fields=fields,
 		order_by=f"{date_field} asc, creation asc",
 		limit_page_length=MAX_ROWS,
-	))
+	)))
 
 
 def _fetch_arrivals(property: str, from_date: str, to_date: str, **_) -> list[dict]:
@@ -804,7 +804,7 @@ def _fetch_in_house(property: str, from_date: str, to_date: str, **_) -> list[di
 		"check_in_date", "check_out_date", "nights", "adults", "children",
 		"company", "direct_source",
 	]
-	return relabel(frappe.get_all(
+	return number_rooms(relabel(frappe.get_all(
 		"Reservation",
 		filters={
 			"property": property,
@@ -815,7 +815,7 @@ def _fetch_in_house(property: str, from_date: str, to_date: str, **_) -> list[di
 		fields=fields,
 		order_by="room asc",
 		limit_page_length=MAX_ROWS,
-	))
+	)))
 
 
 def _fetch_no_shows_cancels(property: str, from_date: str, to_date: str,
@@ -923,7 +923,7 @@ def _fetch_hk_tasks(property: str, from_date: str, to_date: str,
 		r["creation"] = str(r.get("creation") or "")
 		r["due_by"] = str(r.get("due_by") or "") if r.get("due_by") else ""
 		r["breached"] = 1 if r.get("breached") else 0
-	return rows
+	return number_rooms(rows)
 
 
 def _fetch_room_status(property: str, **_) -> list[dict]:
@@ -943,7 +943,7 @@ def _fetch_lost_found(property: str, from_date: str, to_date: str,
 		fields=["name", "found_on", "item_description", "condition",
 		        "found_in_room", "found_by", "status", "guest", "returned_on"],
 		order_by="found_on desc", limit_page_length=MAX_ROWS)
-	return [{**r, "items": 1} for r in rows]
+	return [{**r, "items": 1} for r in number_rooms(rows, "found_in_room")]
 
 
 def _refunded_before_tax(orders: list, digits: int = 2) -> dict:
@@ -991,7 +991,7 @@ def _fetch_pos_orders(property: str, from_date: str, to_date: str,
 			"served_by": _served_by(r) or "",
 			"cashier": _full_name(r.settled_by) or "",
 		})
-	return out
+	return number_rooms(out)
 
 
 def _fetch_pos_refunds(property: str, from_date: str, to_date: str,
@@ -1119,7 +1119,7 @@ def _fetch_service_tickets(property: str, from_date: str, to_date: str,
 			"resolved_on": (str(r.get("resolved_on") or "")
 			                if r.get("resolved_on") else ""),
 		})
-	return out
+	return number_rooms(out)
 
 
 def _fetch_laundry_orders(property: str, from_date: str, to_date: str,
@@ -1163,7 +1163,7 @@ def _fetch_laundry_orders(property: str, from_date: str, to_date: str,
 			                 if r.get("delivered_at") else ""),
 			"creation": str(r.get("creation") or ""),
 		})
-	return out
+	return number_rooms(out)
 
 
 def _fetch_shift_handover(property: str, from_date: str, to_date: str,
@@ -1236,7 +1236,7 @@ def _fetch_early_departures(property: str, from_date: str, to_date: str,
 			"source": source_label(r) or "",
 			"reason": r.get("early_departure_reason") or "",
 		})
-	return out
+	return number_rooms(out)
 
 
 def _fetch_turnaways(property: str, from_date: str, to_date: str, **_) -> list[dict]:

@@ -43,7 +43,7 @@ from frappe.utils import (
 	validate_email_address,
 )
 
-from kamra.activity import noted
+from kamra.activity import noted, room_number
 from kamra.authz import require_roles
 
 OWNER_ROLE = "Owner"
@@ -599,7 +599,7 @@ def add_owner_cost(owner: str, posting_date: str, description: str, amount: floa
 	if not (description or "").strip() or not flt(amount):
 		frappe.throw(_("A cost needs a description and an amount."))
 	if room and room not in owned_rooms(doc):
-		frappe.throw(_("{0} is not one of this owner's units.").format(room))
+		frappe.throw(_("{0} is not one of this owner's units.").format(room_number(room)))
 	doc.append("costs", {"posting_date": posting_date, "room": room or None,
 	                     "description": description.strip()[:140],
 	                     "amount": round(flt(amount), digits)})
@@ -628,7 +628,7 @@ def block_unit(property: str, room: str, from_date: str, to_date: str,
 			"block_status": "Active",
 		}).insert(ignore_permissions=True)
 		log_action("room_block", "Room Block", doc.name, property,
-		           rationale=f"Owner: {room} {from_date}→{to_date}{noted(note)}")
+		           rationale=f"Owner: {room_number(room)} {from_date}→{to_date}{noted(note)}")
 		return {"name": doc.name}
 	except frappe.ValidationError as exc:
 		# the desk's clash message names the guest; an owner does not get that
@@ -655,7 +655,7 @@ def release_block(name: str) -> dict:
 		doc.save(ignore_permissions=True)
 	from kamra.savings import log_action
 	log_action("room_unblock", "Room Block", doc.name, doc.property,
-	           rationale=f"owner released {doc.room}")
+	           rationale=f"owner released {room_number(doc.room)}")
 	return {"name": doc.name, "block_status": "Released"}
 
 
@@ -696,7 +696,7 @@ def book_unit(property: str, room: str, check_in_date: str, check_out_date: str,
 		raise
 	from kamra.savings import log_action
 	log_action("owner_booking", "Reservation", out["reservation"],
-	           property, rationale=f"Booked by owner {me}: {room} "
+	           property, rationale=f"Booked by owner {me}: {room_number(room)} "
 	                               f"{check_in_date}→{check_out_date}")
 	return {"reservation": out["reservation"], "status": out["status"]}
 

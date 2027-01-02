@@ -13,6 +13,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, cint, getdate
 
+from kamra.activity import room_number
 from kamra.authz import require_perm
 
 
@@ -149,9 +150,13 @@ def activity_detail(name: str) -> dict:
 		if not v:
 			return None
 		try:
-			return frappe.parse_json(v)
+			v = frappe.parse_json(v)
 		except Exception:
 			return v
+		# a room move keeps the rooms' IDs; people read the number on the door
+		if doc.action_type == "room_move" and isinstance(v, dict) and v.get("room"):
+			v["room"] = room_number(v["room"])
+		return v
 
 	return {
 		"name": doc.name,

@@ -20,6 +20,7 @@ from frappe.utils import add_days, cint, date_diff, get_datetime, getdate, nowda
 from kamra.api import HK_SUPERVISOR, _is_room_supervisor, _stay_balances
 from kamra.authz import ADMIN, assert_property_access, require_perm
 from kamra.floors import floors_for
+from kamra.savings import _serialise_snapshot
 from kamra.turnover import requires_inspection
 
 # who may look at rooms: the desk, housekeeping supervisors, night audit,
@@ -364,9 +365,13 @@ def _posted_room_revenue(reservations: list) -> dict:
 	return {r.res: float(r.amount or 0) for r in rows}
 
 
-def _parse_move(rationale: str) -> tuple[str | None, str | None]:
-	"""'<old> → <new> · ...' (move_reservation's log line) -> (old, new)."""
-	head = (rationale or "").split(" · ")[0]
+def _move_rooms(row) -> tuple[str | None, str | None]:
+	"""The rooms (IDs) a room_move row is about: (old, new). A row from before
+	the snapshots has them only in its text, '<old> → <new> · ...'."""
+	if row.after_snapshot:
+		return tuple((frappe.parse_json(s or "{}") or {}).get("room")
+		             for s in (row.before_snapshot, row.after_snapshot))
+	head = (row.rationale or "").split(" · ")[0]
 	if "→" not in head:
 		return None, None
 	old, new = (s.strip() for s in head.split("→", 1))
@@ -422,15 +427,18 @@ def room_history(room: str, limit: int = 15):
 		fields=["name", "subject", "category", "priority", "status",
 		        "assigned_to_user", "creation", "resolved_on", "resolution_note"],
 		order_by="creation desc", limit=limit)
+	this_room = _serialise_snapshot({"room": room})
 	move_rows = frappe.get_all(
 		"Agent Action Log",
-		filters={"action_type": "room_move", "property": r.property,
-		         "rationale": ("like", f"%{room}%")},
-		fields=["actor", "creation", "rationale", "reference_name"],
+		filters={"action_type": "room_move", "property": r.property},
+		or_filters=[["before_snapshot", "=", this_room], ["after_snapshot", "=", this_room],
+		            ["rationale", "like", f"%{room}%"]],
+		fields=["actor", "creation", "rationale", "reference_name",
+		        "before_snapshot", "after_snapshot"],
 		order_by="creation desc", limit=limit * 3)
 	moves = []
 	for m in move_rows:
-		old, new = _parse_move(m.rationale)
+		old, new = _move_rooms(m)
 		if room not in (old, new) or old == new:
 			continue
 		moves.append({"reservation": m.reference_name, "by": m.actor,

@@ -11752,6 +11752,38 @@ def t536():
 	assert not frappe.db.get_value("Room", r4, "connects_to")
 
 
+@check("staff read the number on the door, never the room's record ID or a piece of it")
+def t538():
+	from kamra import api
+	from kamra.folio import post_room_night
+	rt, _rooms = _t300_rooms("T538A")
+	# "<prefix>-7": the number has a dash of its own, and the hotel also has a 7
+	dash, _plain = (frappe.get_doc({
+		"doctype": "Room", "property": P, "room_number": n, "room_type": rt,
+		"housekeeping_status": "Clean"}).insert(ignore_permissions=True).name for n in ("T538-7", "7"))
+	today, tomorrow = nowdate(), add_days(nowdate(), 1)
+	stay = {"doctype": "Reservation", "property": P, "room_type": rt, "room": dash,
+	        "check_in_date": today, "check_out_date": tomorrow, "adults": 2, "auto_price": 1}
+	res = frappe.get_doc({**stay, "guest": _guest("Eval Door Number", "+91 70000 53801")}).insert(
+		ignore_permissions=True)
+	found = next(r for r in api.find_reservations(P, query=res.name) if r["name"] == res.name)
+	assert (found["room"], found["room_number"]) == (dash, "T538-7"), found
+	due = next(r for r in api.front_desk_snapshot(P, today)["arrivals"] if r["name"] == res.name)
+	assert due["room_number"] == "T538-7", due
+	try:
+		frappe.get_doc({**stay, "guest": _guest("Eval Door Number 2", "+91 70000 53802")}).insert(
+			ignore_permissions=True)
+		raise AssertionError("the room was booked twice")
+	except frappe.ValidationError as e:
+		assert "T538-7" in str(e) and dash not in str(e), str(e)
+	# the line on the guest's bill
+	res.status = "Checked In"
+	res.save(ignore_permissions=True)
+	post_room_night(res, today)
+	line = frappe.db.get_value("Folio Charge", {"reservation": res.name, "charge_type": "Room"}, "description")
+	assert line.startswith("Room T538-7 · "), line
+
+
 @check("room assignment for arrivals: apply re-checks every pair, skips bad ones with a reason, and repeating it changes nothing")
 def t384():
 	from kamra.allocation import apply_allocation, suggest_allocation
@@ -15734,7 +15766,7 @@ def execute():
 		           t360, t361, t362, t363, t364, t365,
 		           t370, t371, t372, t373, t374, t375, t376,
 		           t217, t260, t261, t262, t263, t264,
-		           t380, t381, t382, t383, t384, t536, t385, t386, t387, t_united_states_pack, t_nicaragua_pack, t_argentina_mercado_pago, t_laos_pack, t_samoa_pack,
+		           t380, t381, t382, t383, t384, t536, t538, t385, t386, t387, t_united_states_pack, t_nicaragua_pack, t_argentina_mercado_pago, t_laos_pack, t_samoa_pack,
 		           t_philippines_pack, t_vietnam_pack, t_voucher_levy_bill, t_house_account_535, t_loyalty_redeem_535,
 		           t_singapore_pack, t_concurrency_guards, t_safe_deposit_race, t_service_account_scope,
 		           t_app_pairing, t_ai_guest_booking, t_ar_settle_idempotent, t_ar_settle_race,

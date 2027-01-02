@@ -4,7 +4,7 @@ import { useRealtime } from "../lib/realtime"
 import { AlertTriangle, Plus, X } from "lucide-react"
 import { Sheet } from "../components/ui/sheet"
 import { call, getCurrentProperty } from "../lib/api"
-import { listResource, serverError } from "../lib/resource"
+import { listResource, serverError, type Row } from "../lib/resource"
 import { Badge } from "../components/ui/badge"
 import { Button } from "../components/ui/button"
 import {
@@ -50,7 +50,7 @@ interface TicketDetail extends Ticket {
   resolve_minutes: number | null
   resolved_on: string | null
   events: TicketEvent[]
-  linked: { name: string; room: string | null; status: string; assigned_to_user: string | null }[]
+  linked: { name: string; room: string | null; room_number: string | null; status: string; assigned_to_user: string | null }[]
 }
 
 interface Staff {
@@ -83,6 +83,7 @@ interface Ticket {
   status: string
   source: string
   room: string | null
+  room_number: string | null
   /** the first ticket of a problem raised for several rooms at once */
   linked_to?: string | null
   /** how many other tickets share this problem */
@@ -112,8 +113,6 @@ const prioTone: Record<string, "zinc" | "sky" | "amber" | "rose"> = {
   High: "amber",
   Urgent: "rose",
 }
-
-const roomNo = (r: string) => r.split("-").pop() ?? ""
 
 const inputCls =
   "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm " +
@@ -202,7 +201,7 @@ function TicketSheet({
             <Badge tone={isOpen ? "amber" : "green"}>{t(d.status)}</Badge>
             {d.source !== "Manual" && <Badge tone="brand">{t(d.source)}</Badge>}
             {d.reopened_count ? <Badge tone="rose">{t("Reopened {n}x", { n: d.reopened_count })}</Badge> : null}
-            {d.room && <span className="text-xs text-zinc-500">{t("Room {n}", { n: roomNo(d.room) })}</span>}
+            {d.room && <span className="text-xs text-zinc-500">{t("Room {n}", { n: d.room_number || d.room })}</span>}
             {d.guest_name && <span className="text-xs text-zinc-500">{d.guest_name}</span>}
           </div>
 
@@ -236,7 +235,7 @@ function TicketSheet({
                       onClick={() => onOpen(l.name)}
                       className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 px-2.5 py-0.5 text-sm hover:bg-zinc-50"
                     >
-                      {l.room ? t("Room {n}", { n: roomNo(l.room) }) : l.name}
+                      {l.room ? t("Room {n}", { n: l.room_number || l.room }) : l.name}
                       <Badge tone={l.status === "Open" || l.status === "In Progress" ? "amber" : "green"}>{t(l.status)}</Badge>
                     </button>
                   </li>
@@ -362,7 +361,8 @@ export default function Tickets() {
   const [creating, setCreating] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [rooms, setRooms] = useState<string[]>([])
+  const [rooms, setRooms] = useState<Row[]>([])
+  const roomNo = (id: string) => String(rooms.find((r) => r.name === id)?.room_number ?? id)
   const [form, setForm] = useState({
     subject: "", category: "Housekeeping", priority: "Medium",
     rooms: [] as string[], description: "",
@@ -391,12 +391,12 @@ export default function Tickets() {
   useRealtime(load)
   useEffect(() => {
     listResource("Room", {
-      fields: ["name"],
+      fields: ["name", "room_number"],
       filters: [["property", "=", getCurrentProperty()]],
       orderBy: "room_number asc",
       limit: 1000,
     })
-      .then((r) => setRooms(r.map((x) => x.name)))
+      .then(setRooms)
     call<Staff[]>("kamra.tickets.ticket_assignees", { property: getCurrentProperty() })
       .then(setStaff)
       .catch(() => setStaff([]))
@@ -536,7 +536,7 @@ export default function Tickets() {
                   </div>
                   <div className="mt-0.5 text-xs text-zinc-500">
                     {row.name}
-                    {row.room && ` · ${t("Room {n}", { n: roomNo(row.room) })}`}
+                    {row.room && ` · ${t("Room {n}", { n: row.room_number || row.room })}`}
                     {row.guest_name && ` · ${row.guest_name}`}
                     {" · "}{t("open {t}", { t: human(Math.round(row.age_hours * 60)) })}
                     {" · "}
@@ -652,9 +652,9 @@ export default function Tickets() {
                   }}
                 >
                   <option value="">{form.rooms.length ? t("Add another room") : t("No room")}</option>
-                  {rooms.filter((r) => !form.rooms.includes(r)).map((r) => (
-                    <option key={r} value={r}>
-                      {t("Room {n}", { n: roomNo(r) })}
+                  {rooms.filter((r) => !form.rooms.includes(r.name)).map((r) => (
+                    <option key={r.name} value={r.name}>
+                      {t("Room {n}", { n: roomNo(r.name) })}
                     </option>
                   ))}
                 </select>

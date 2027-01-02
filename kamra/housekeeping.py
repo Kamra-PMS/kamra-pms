@@ -47,7 +47,7 @@ def _escalate(task, level, overdue_min):
 	frappe.db.set_value(
 		"Housekeeping Task", task.name,
 		{"escalation_level": level, "breached": 1}, update_modified=False)
-	room = (task.room or "").split("-")[-1]
+	room = room_number(task.room)
 	who = _ESCALATION_WHO.get(level, "the hotel admin")
 	body = (f"Housekeeping overdue: {task.task_type} in room {room} "
 	        f"({task.priority}) is {int(overdue_min)} min past due - "
@@ -69,7 +69,7 @@ def notify_room_ready(task):
 		{"room": task.room, "status": "Confirmed", "check_in_date": nowdate()})
 	if not arriving:
 		return
-	room = (task.room or "").split("-")[-1]
+	room = room_number(task.room)
 	_notify_role(task.property, "Front Desk",
 	             f"Room {room} is ready for today's arrival.")
 
@@ -231,7 +231,7 @@ def hk_fail_inspection(task: str, reason: str):
 	}).insert(ignore_permissions=True)
 	from kamra.savings import log_action
 	log_action("hk_inspection_failed", "Housekeeping Task", doc.name, doc.property,
-	           rationale=f"{doc.room}: {reason}")
+	           rationale=f"{room_number(doc.room)}: {reason}")
 	return {"ok": True, "task": doc.name, "reclean": reclean.name}
 
 

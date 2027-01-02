@@ -84,6 +84,7 @@ interface ViewDetail {
   creation: string
   table_no: string | null
   room: string | null
+  room_no?: string | null
   order_type: string | null
   kot_no: number | null
   customer_name: string | null
@@ -629,7 +630,7 @@ export function OrderView({ name, onBack, onOpenBill }: {
             <div>
               <h3 className="text-base font-semibold text-zinc-800">
                 {d.table_no ? t("Table {n}", { n: d.table_no })
-                  : d.room ? t("Room {n}", { n: d.room.split("-").pop() || "" }) : (d.order_type || d.name)}
+                  : d.room ? t("Room {n}", { n: d.room_no || d.room }) : (d.order_type || d.name)}
               </h3>
               <p className="text-xs text-zinc-500">
                 {d.name} · {shortDay(dayOf(d.creation))} {hhmm(d.creation)}

@@ -25,7 +25,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, getdate, now_datetime
 
-from kamra.activity import log_row, quiet
+from kamra.activity import log_row, quiet, room_number
 from kamra.authz import assert_property_access, require_perm
 
 OPEN = "Open"
@@ -96,9 +96,9 @@ def save_enquiry(property: str, guest_name: str, room_type: str,
 	if room:
 		r = frappe.db.get_value("Room", room, ["property", "room_type"], as_dict=True)
 		if not r or r.property != property:
-			frappe.throw(_("Room {0} is not at this property.").format(room))
+			frappe.throw(_("Room {0} is not at this property.").format(room_number(room)))
 		if r.room_type != room_type:
-			frappe.throw(_("Room {0} is not a {1}.").format(room, room_type))
+			frappe.throw(_("Room {0} is not a {1}.").format(room_number(room), room_type))
 	if cint(adults) < 1 or cint(children) < 0:
 		frappe.throw(_("An enquiry needs at least one adult."))
 	doc = frappe.get_doc({

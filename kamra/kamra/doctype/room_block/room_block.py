@@ -6,6 +6,8 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import getdate
 
+from kamra.activity import room_number
+
 
 class RoomBlock(Document):
 	def validate(self):
@@ -23,7 +25,7 @@ class RoomBlock(Document):
 		room_prop = frappe.db.get_value("Room", self.room, "property")
 		if room_prop and room_prop != self.property:
 			frappe.throw(_("Room {0} is not in {1}.").format(
-				self.room, self.property))
+				room_number(self.room), self.property))
 
 	def validate_no_reservation_clash(self):
 		"""Can't hold a room that's already sold for an overlapping night -

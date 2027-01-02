@@ -755,6 +755,15 @@ class TestGreenRoom(BanquetTestCase):
 		line = next(r for r in doc.items if r.item_type == "Accommodation")
 		self.assertFalse(line.chargeable)
 
+	def test_the_event_sheet_names_the_green_room_by_its_number(self):
+		fn = enquiry(self.f)
+		room = self._room()
+		bq.assign_green_room(fn, room=room, complimentary=1)
+		event = bq.banquet_document(fn, "quote")["event"]
+		self.assertEqual(event["green_room"], frappe.db.get_value("Room", room, "room_number"))
+		self.assertNotIn(PROPERTY, event["green_room"])
+		self.assertIsNone(bq.banquet_document(enquiry(self.f), "quote")["event"]["green_room"])
+
 	def test_losing_the_function_gives_the_room_back(self):
 		fn = enquiry(self.f)
 		bq.assign_green_room(fn, room=self._room(), complimentary=1)

@@ -224,7 +224,7 @@ function SourceBadge({ row }: { row: ReservationRow }) {
   return <Badge tone="zinc">{t(row.source)}</Badge>
 }
 
-const roomNo = (row: ReservationRow) => row.room?.split("-").pop() ?? ""
+const roomNo = (row: ReservationRow) => row.room_number || row.room || ""
 
 function ReservationList(props: {
   rows: ReservationRow[]
@@ -490,7 +490,7 @@ function InHouseTable({
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium text-zinc-800">{row.guest_name}</span>
                 <span className="block text-xs text-zinc-500">
-                  {row.room ? t("Room {room}", { room: row.room.split("-").pop() ?? "" }) : t("No room yet")}
+                  {row.room ? t("Room {room}", { room: roomNo(row) }) : t("No room yet")}
                   {" · "}
                   {late(row) ? (
                     <span className="font-medium text-rose-700">{t("Overdue")}</span>
@@ -788,7 +788,7 @@ export default function Today() {
           </div>
         </button>
         {(occupied || (!blocked && room.housekeeping_status === "Clean")) && (
-          <RoomMediaButton room={room.name} />
+          <RoomMediaButton room={room.name} number={room.room_number} />
         )}
         {roomMenu === room.name && (
           <>

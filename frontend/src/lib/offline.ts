@@ -45,9 +45,9 @@ export const CACHED = new Set([
 ])
 
 /** safe writes queued offline, and the field of the record they change */
-export const QUEUED: Record<string, { key: string; label: (p: Record<string, unknown>) => string }> = {
-  "kamra.api.set_housekeeping_status": { key: "room", label: (p) => `${p.room} → ${p.status}` },
-  "kamra.api.hk_update_task": { key: "task", label: (p) => `${p.task} → ${p.status}` },
+export const QUEUED: Record<string, { key: string }> = {
+  "kamra.api.set_housekeeping_status": { key: "room" },
+  "kamra.api.hk_update_task": { key: "task" },
 }
 
 const readKey = (user: string, method: string, params: Record<string, unknown>) =>
@@ -77,25 +77,27 @@ export function loadRead<T>(store: Store, user: string, method: string,
   return parse(store.getItem(readKey(user, method, params)), null)
 }
 
-/** The status the user last saw for the record a queued write changes, from
- *  the cached reads: the conflict check on replay compares against it. */
-export function seenStatus(store: Store, user: string, method: string,
-                           params: Record<string, unknown>): string | undefined {
-  const id = method === "kamra.api.set_housekeeping_status" ? params.room : params.task
+/** A field of the record a queued write changes, as the user last saw it in
+ *  the cached reads. */
+function seen(store: Store, user: string, method: string, params: Record<string, unknown>,
+              field: string): string | undefined {
+  const id = params[QUEUED[method].key]
   for (let i = 0; i < store.length; i++) {
     const k = store.key(i)
     if (!k?.startsWith(`${PREFIX}read:${user}:`)) continue
     const data = parse<{ data?: { rooms?: unknown[]; tasks?: unknown[] } } | null>(store.getItem(k), null)?.data
     const rows = (method === "kamra.api.set_housekeeping_status" ? data?.rooms : data?.tasks) ?? []
     for (const r of rows as Record<string, unknown>[]) {
-      if (r?.name === id) {
-        const s = method === "kamra.api.set_housekeeping_status" ? r.housekeeping_status : r.status
-        if (typeof s === "string") return s
-      }
+      if (r?.name === id && typeof r[field] === "string") return r[field]
     }
   }
   return undefined
 }
+
+/** The status the user last saw: the conflict check on replay compares
+ *  against it. */
+export const seenStatus = (store: Store, user: string, method: string, params: Record<string, unknown>) =>
+  seen(store, user, method, params, method === "kamra.api.set_housekeeping_status" ? "housekeeping_status" : "status")
 
 export const queued = (store: Store): Queued[] => parse(store.getItem(QUEUE), [])
 export const failed = (store: Store): Failed[] => parse(store.getItem(FAILED), [])
@@ -115,7 +117,7 @@ export function enqueue(store: Store, user: string, method: string,
     id: same?.id ?? `${now}-${Math.random().toString(36).slice(2, 8)}`,
     method,
     params: { ...params, ...(expected !== undefined ? { expected } : {}) },
-    label: spec.label(params),
+    label: `${seen(store, user, method, params, "room_number") ?? params[spec.key]} → ${params.status}`,
     at: now,
   }
   const next = list.filter((q) => q !== same)

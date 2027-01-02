@@ -20,7 +20,7 @@ from frappe import _
 from frappe.utils import cint, flt
 
 from kamra import pos_prices
-from kamra.activity import log_row, noted, room_number
+from kamra.activity import log_row, noted, number_rooms, room_number
 from kamra.authz import assert_record_access, require_perm
 
 POS_ROLES = ("Front Desk", "Finance", "F&B Manager", "Kamra Agent")
@@ -257,7 +257,7 @@ def in_house_rooms(property: str):
 		"Room", filters={"name": ["in", [r.room for r in rows] or [""]]},
 		fields=["name", "room_number"], as_list=True))
 	for r in rows:
-		r["room_number"] = numbers.get(r.room) or r.room.split("-")[-1]
+		r["room_number"] = numbers.get(r.room) or r.room
 	rows.sort(key=lambda r: (len(str(r.room_number)), str(r.room_number)))
 	return rows
 
@@ -457,10 +457,9 @@ def open_orders(outlet: str):
 		order_by="creation asc")
 	stale_after = _unfired_alert_min(outlet) if rows else 0
 	now = frappe.utils.now_datetime()
-	for r in rows:
+	for r in number_rooms(rows, to="room_no"):
 		r["age_min"] = int((now - frappe.utils.get_datetime(r.creation)).total_seconds() // 60)
 		r["stale"] = 1 if not r.kot_fired and r["age_min"] >= stale_after else 0
-		r["room_no"] = (r.room or "").split("-")[-1]
 		r["items"] = frappe.db.count(
 			"POS Order Item", {"parent": r.name, "voided": 0})
 		r["pending"] = frappe.db.count(
@@ -508,7 +507,7 @@ def _label(r) -> str:
 	if r.get("table_no") and r.get("order_type") == "Dine In":
 		return f"Table {r['table_no']}"
 	if r.get("room"):
-		return f"Room {(r['room'] or '').split('-')[-1]}"
+		return f"Room {r.get('room_no') or room_number(r['room'])}"
 	if r.get("table_no"):
 		return f"Table {r['table_no']}"
 	who = (r.get("customer_name") or "").split(" ")[0]
@@ -691,7 +690,7 @@ def recent_orders(outlet: str, limit: int = 8):
 		        "customer_name", "order_total", "paid", "payment_mode",
 		        "nc", "creation", "modified"],
 		order_by="modified desc", limit=min(int(limit or 8), 25))
-	for r in rows:
+	for r in number_rooms(rows, to="room_no"):
 		r["label"] = _label(r)
 		r["open"] = r.status in ("Placed", "Confirmed", "Preparing")
 	return rows
@@ -793,7 +792,8 @@ def order_detail(order: str):
 		"captain": doc.captain, "waiter": doc.waiter,
 		"served_by": _served_by(doc), "cashier": _full_name(doc.settled_by),
 		"name": doc.name, "outlet": doc.outlet, "status": doc.status,
-		"source": doc.source, "room": doc.room, "table_no": doc.table_no,
+		"source": doc.source, "room": doc.room, "room_no": room_number(doc.room) or None,
+		"table_no": doc.table_no,
 		"room_unverified": doc.room_unverified,
 		"order_type": doc.order_type, "kot_no": doc.kot_no,
 		"guests": doc.guests, "customer_name": doc.customer_name,
@@ -1232,7 +1232,7 @@ def kitchen_queue(property: str, outlet: str | None = None,
 		o.pop("refunded_amount")
 		o["outlet_name"] = outlet_names.get(o.outlet)
 		o["served_by"] = _served_by(o)
-		o["room_no"] = (o.room or "").split("-")[-1]
+		o["room_no"] = room_number(o.room)
 		o["items"] = items
 		# courses still held back, in the order they would be served
 		held = {i["course"] for i in items if i["state"] == "held"}
@@ -1438,7 +1438,7 @@ def deliver_order(order: str, room_confirmed: int = 0):
 		from kamra.savings import log_action
 		log_action("pos_room_order_confirmed", "POS Order", doc.name, doc.property,
 		           rationale=f"{frappe.session.user} confirmed the unverified QR room "
-		                     f"order for {doc.room} with the room before charging it",
+		                     f"order for {room_number(doc.room)} with the room before charging it",
 		           channel=_channel())
 	doc.status = "Delivered"
 	doc.save(ignore_permissions=True)
@@ -2197,7 +2197,7 @@ def orders_list(outlet: str, date: str | None = None, to_date: str | None = None
 		like = _like(qq)
 		or_filters = [["name", "like", like], ["customer_name", "like", like],
 		              ["customer_phone", "like", like], ["table_no", "like", like],
-		              ["room", "like", like]]
+		              ["room.room_number", "like", like]]
 		if qq.isdigit():
 			or_filters.append(["kot_no", "=", int(qq)])
 		stays = frappe.get_all("Reservation", filters={
@@ -2279,6 +2279,7 @@ def orders_list(outlet: str, date: str | None = None, to_date: str | None = None
 		                                        if r.reservation] or [""]]},
 		fields=["name", "guest_name"], as_list=True))
 	stale_after = _unfired_alert_min(outlet) if window else 0
+	number_rooms([r for r, _st, _paid_by in window], to="room_no")
 	now = frappe.utils.now_datetime()
 
 	out = []
@@ -2288,7 +2289,7 @@ def orders_list(outlet: str, date: str | None = None, to_date: str | None = None
 		out.append({
 			"name": r.name, "label": _label(r), "state": st, "status": r.status,
 			"order_type": r.order_type, "table_no": r.table_no,
-			"room_no": (r.room or "").split("-")[-1] if r.room else None,
+			"room_no": r.room_no,
 			"who": r.customer_name or stay_names.get(r.reservation) or None,
 			"guest": r.guest,
 			# a cancelled bill's lines are all voided: show what it was worth
@@ -2347,7 +2348,7 @@ def orders_export(outlet: str, date: str | None = None, to_date: str | None = No
 		like = _like(qq)
 		or_filters = [["name", "like", like], ["customer_name", "like", like],
 		              ["customer_phone", "like", like], ["table_no", "like", like],
-		              ["room", "like", like]]
+		              ["room.room_number", "like", like]]
 		if qq.isdigit():
 			or_filters.append(["kot_no", "=", int(qq)])
 	filters = {"outlet": outlet, "creation": ["between", [
@@ -2367,6 +2368,7 @@ def orders_export(outlet: str, date: str | None = None, to_date: str | None = No
 		        "kot_fired", "kot_no", "creation", "cancel_reason", "cancelled_by",
 		        "captain", "waiter", "settled_by"],
 		order_by="creation desc", limit_page_length=20000)
+	number_rooms(rows, to="room_no")
 	names = [r.name for r in rows]
 	live: dict[str, int] = {}
 	for it in frappe.get_all(
@@ -2396,7 +2398,7 @@ def orders_export(outlet: str, date: str | None = None, to_date: str | None = No
 		write([
 			r.name, r.kot_no or "", created.date().isoformat(),
 			created.strftime("%H:%M"), outlet_name, r.order_type or "",
-			r.table_no or "", (r.room or "").split("-")[-1] if r.room else "",
+			r.table_no or "", r.room_no or "",
 			r.customer_name or stays.get(r.reservation) or "",
 			_shown_phone(r.customer_phone) or "", st,
 			r.payment_mode if st == "paid" else {"room": "Room", "company": "Company"}.get(st, ""),
@@ -2407,10 +2409,10 @@ def orders_export(outlet: str, date: str | None = None, to_date: str | None = No
 	# each refund of the period is its own row, taking money off its own day
 	if not qq and not state:
 		made = _refunds_of_bills(outlet, start, end, mode, order_type)
-		bills = {b.name: b for b in frappe.get_all(
+		bills = {b.name: b for b in number_rooms(frappe.get_all(
 			"POS Order", filters={"name": ["in", [x.pos_order for x, _t in made] or [""]]},
 			fields=["name", "kot_no", "table_no", "room", "reservation", "customer_name",
-			        "customer_phone"])}
+			        "customer_phone"]), to="room_no")}
 		for x, bill_type in made:
 			b = bills[x.pos_order]
 			when = frappe.utils.get_datetime(x.creation)
@@ -2418,7 +2420,7 @@ def orders_export(outlet: str, date: str | None = None, to_date: str | None = No
 			write([
 				x.pos_order, b.kot_no or "", when.date().isoformat(), when.strftime("%H:%M"),
 				outlet_name, bill_type, b.table_no or "",
-				(b.room or "").split("-")[-1] if b.room else "",
+				b.room_no or "",
 				b.customer_name or stays.get(b.reservation) or "",
 				_shown_phone(b.customer_phone) or "", "refund", x.mode,
 				frappe.db.count("POS Refund Line", {"parent": x.name}), 0.0,
@@ -2504,7 +2506,7 @@ def find_customer(outlet: str, q: str):
 	for s in frappe.get_all("Reservation", filters={
 			"property": prop, "status": "Checked In", "guest": ["in", names]},
 			fields=["guest", "room"]):
-		in_house[s.guest] = (s.room or "").split("-")[-1] or None
+		in_house[s.guest] = room_number(s.room) or None
 	return [{"guest": r.name, "full_name": r.full_name, "vip": r.vip,
 	         "phone": _shown_phone(r.phone), "visits": cint(visits.get(r.name)),
 	         "in_house_room": in_house.get(r.name)} for r in rows]
@@ -2615,8 +2617,7 @@ def guest_panel(outlet: str, order: str | None = None, guest: str | None = None,
 		"allergy_note": allergy,
 		"stay": {
 			"reservation": stay.name, "guest_name": stay.guest_name,
-			"room_number": frappe.db.get_value("Room", stay.room, "room_number")
-			               or (stay.room or "").split("-")[-1] if stay.room else None,
+			"room_number": room_number(stay.room) or None,
 			"status": stay.status,
 			"check_in_date": str(stay.check_in_date or ""),
 			"check_out_date": str(stay.check_out_date or ""),
@@ -2835,7 +2836,7 @@ def bill_data(order: str):
 		# the outlet's "print a barcode" switch (on unless turned off)
 		"barcode": 0 if outlet.print_barcode is not None and not int(outlet.print_barcode) else 1,
 		"order_type": doc.order_type, "table_no": doc.table_no,
-		"room_no": (doc.room or "").split("-")[-1] if doc.room else None,
+		"room_no": room_number(doc.room) or None,
 		"customer_name": doc.customer_name,
 		"customer_phone": doc.customer_phone,
 		"delivery_address": doc.delivery_address,
@@ -2954,6 +2955,7 @@ def outlet_dashboard(outlet: str, date: str | None = None,
 	by_tender = less_refunds(bucket(sold, tender), [(r.mode, r) for r in given_back])
 	by_order_type = less_refunds(bucket(sold, lambda o: o.order_type), [(t, r) for r, t in back])
 
+	number_rooms(orders, to="room_no")
 	# a cancelled bill voids every line; those show once, as the cancellation
 	cancelled_names = {o.name for o in cancelled}
 	cancelled_value: dict[str, float] = {}
