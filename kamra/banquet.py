@@ -44,7 +44,7 @@ from frappe.utils import (
 	nowdate,
 )
 
-from kamra.activity import log_row, noted, quiet
+from kamra.activity import log_row, noted, quiet, room_number
 from kamra.activity import record as record_change
 from kamra.authz import require_perm
 from kamra.kamra.doctype.venue_booking.venue_booking import SERVICE_CHARGE_TYPES
@@ -1601,7 +1601,7 @@ def banquet_document(function: str, kind: str = "quote"):
 		"pax_expected": doc.attendees, "pax_guaranteed": doc.pax_guaranteed,
 		"pax_actual": doc.pax_actual, "billable_pax": doc.billable_pax,
 		"rate_basis": doc.rate_basis,
-		"green_room": doc.green_room,
+		"green_room": room_number(doc.green_room) or None,
 		"green_room_complimentary": bool(doc.green_room_complimentary),
 	}
 

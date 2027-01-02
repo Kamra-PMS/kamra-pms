@@ -210,8 +210,11 @@ class GuestQrOrderingTestCase(AuditTestCase):
 			out = pos.deliver_order(order, room_confirmed=1)
 		self.assertTrue(out["posted_to_folio"])
 		self.assertEqual(frappe.db.get_value("POS Order", order, "room_unverified"), 0)
-		self.assertTrue(frappe.db.exists("Agent Action Log", {
-			"action_type": "pos_room_order_confirmed", "reference_name": order}))
+		for action in ("guest_qr_order", "pos_room_order_confirmed"):
+			note = frappe.db.get_value("Agent Action Log", {
+				"action_type": action, "reference_name": order}, "rationale")
+			self.assertIn("UT-QR1", note)
+			self.assertNotIn(self.room, note)  # the number, not "<property>-UT-QR1"
 
 	def test_outlet_can_refuse_room_charges_without_the_stay_link(self):
 		frappe.db.set_value("POS Outlet", self.outlet, "qr_room_needs_stay_link", 1)

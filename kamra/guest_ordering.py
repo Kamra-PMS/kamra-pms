@@ -24,6 +24,7 @@ from frappe.rate_limiter import rate_limit
 from frappe.utils import cint, get_url
 
 from kamra.activity import log_row
+from kamra.activity import room_number as number_of
 from kamra.authz import act_as, require_perm
 from kamra.install import AGENT_EMAIL
 
@@ -219,7 +220,7 @@ def place_guest_order(code: str, items, table: str | None = None,
 	from kamra.savings import log_action
 	log_action("guest_qr_order", "POS Order", doc.name, outlet.property,
 	           rationale=f"Guest QR order at {outlet.outlet_name} for "
-	                     f"{f'table {table}' if table else doc.room}"
+	                     f"{f'table {table}' if table else f'room {number_of(doc.room)}'}"
 	                     f"{' (room charge not verified)' if doc.room_unverified else ''}, waiting for staff",
 	           agent_name="Guest Self-Service", channel="API")
 	frappe.db.commit()  # nosemgrep: frappe-manual-commit -- persists the guest's order before answering a public caller

@@ -6,6 +6,8 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import add_days, cint, date_diff, flt, formatdate, getdate, now_datetime, today
 
+from kamra.activity import room_number
+
 
 class InventoryRefused(frappe.ValidationError):
 	"""No room left to sell: category sold out, room or villa already taken."""
@@ -1596,7 +1598,7 @@ class Reservation(Document):
 					self.room_type)
 			frappe.throw(
 				_("Room {0} belongs to {1}, not {2}.").format(
-					self.room, room_type, self.room_type
+					room_number(self.room), room_type, self.room_type
 				) + hint
 			)
 
@@ -1642,7 +1644,7 @@ class Reservation(Document):
 		if conflict:
 			frappe.throw(
 				_("Room {0} is already booked ({1}) for these dates.").format(
-					self.room, conflict[0][0]
+					room_number(self.room), conflict[0][0]
 				),
 				title=_("Double booking blocked"),
 				exc=InventoryRefused,

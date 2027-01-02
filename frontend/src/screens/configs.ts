@@ -37,6 +37,7 @@ export const floorsConfig: ScreenConfig = {
 export const roomsConfig: ScreenConfig = {
   doctype: "Room",
   title: "Rooms",
+  titleField: "room_number",
   description: "Physical rooms - number, type, floor and live status.",
   searchFields: ["room_number", "name"],
   filters: [
@@ -553,7 +554,7 @@ export const roomBlocksConfig: ScreenConfig = {
   propertyScoped: true,
   orderBy: "from_date asc",
   columns: [
-    { field: "room", label: "Room" },
+    { field: "room", label: "Room", linkField: "room_number" },
     { field: "reason", label: "Reason", badge: true },
     { field: "from_date", label: "From" },
     { field: "to_date", label: "To" },
@@ -657,7 +658,7 @@ export const lostFoundConfig: ScreenConfig = {
     { field: "name", label: "Ref" },
     { field: "condition", label: "Kind", badge: true },
     { field: "item_description", label: "Item" },
-    { field: "found_in_room", label: "Room" },
+    { field: "found_in_room", label: "Room", linkField: "room_number" },
     { field: "found_on", label: "Logged" },
     { field: "status", label: "Status", badge: true },
   ],
@@ -760,7 +761,7 @@ export const housekeepingConfig: ScreenConfig = {
   orderBy: "creation desc",
   columns: [
     { field: "name", label: "Task" },
-    { field: "room", label: "Room" },
+    { field: "room", label: "Room", linkField: "room_number" },
     { field: "task_type", label: "Type", badge: true },
     { field: "priority", label: "Priority" },
     { field: "status", label: "Status", badge: true },
@@ -825,7 +826,7 @@ export const reservationsConfig: ScreenConfig = {
   columns: [
     { field: "name", label: "Ref" },
     { field: "guest_name", label: "Guest" },
-    { field: "room", label: "Room" },
+    { field: "room", label: "Room", linkField: "room_number" },
     { field: "check_in_date", label: "In" },
     { field: "check_out_date", label: "Out" },
     { field: "status", label: "Status", badge: true },

@@ -31,6 +31,7 @@ import MadeRecipe from "./MadeRecipe"
 import { fmtAmount } from "../lib/money"
 import { fmtUnitCost } from "../lib/stockCost"
 import { formPayload, isLocked } from "../lib/formPayload"
+import { LINK_LABELS, columnFields, columnValue, linkOpts, type Opt } from "../lib/linkLabels"
 import { useT, t as translate, useUILanguage } from "../lib/i18n"
 import {
   WEEKDAYS,
@@ -88,8 +89,6 @@ export type FilterSpec = {
   /** what each static option shows, when its value is a code (e.g. "1") */
   optionLabels?: Record<string, string>
 } & Partial<Omit<OptionSource, "linkDoctype">> & { linkDoctype?: string; optionsFrom?: "Floor" }
-
-type Opt = { value: string; label: string }
 
 function sourceOf(f: FilterSpec): OptionSource | null {
   if (f.optionsFrom === "Floor") return floorSource
@@ -174,6 +173,8 @@ export interface ScreenConfig {
     format?: "unitCost" | "weekdays"
     /** Another field shown in this column's place when it holds a value. */
     or?: string
+    /** For a link: the field of the linked record shown instead of its ID. */
+    linkField?: string
     /** What the Active / Disabled badges of a statusCheck say here. */
     statusLabels?: [active: string, disabled: string]
     /** Show "-" for 0, where 0 means none. */
@@ -346,28 +347,6 @@ function SourceSelect(props: {
   )
 }
 const NEW = "__new__"
-
-/** A link's record ID is not always readable (a Room Type is "PROPERTY-CODE"):
- * what its dropdown and table cells show instead. ponytail: Room Type only;
- * add a doctype here when another one's ID is a code. */
-const LINK_LABELS: Record<string, { fields: string[]; label: (x: Row) => string }> = {
-  "Room Type": {
-    fields: ["property", "room_type_name", "room_type_code"],
-    label: (x) => (x.room_type_name ? `${x.room_type_name} (${x.room_type_code})` : String(x.name)),
-  },
-}
-
-/** The options of a link, labelled; the property is named only when the list
- * holds records of more than one. */
-function linkOpts(doctype: string, rows: Row[]): Opt[] {
-  const l = LINK_LABELS[doctype]
-  if (!l) return rows.map((x) => ({ value: String(x.name), label: String(x.name) }))
-  const many = new Set(rows.map((x) => x.property)).size > 1
-  return rows.map((x) => ({
-    value: String(x.name),
-    label: (many && x.property ? `${x.property} - ` : "") + l.label(x),
-  }))
-}
 
 function FieldInput(props: {
   spec: FieldSpec
@@ -675,9 +654,7 @@ export function ResourceScreen({
 
   const pageSize = config.pageSize ?? 0
 
-  const fields = Array.from(
-    new Set(["name", ...config.columns.flatMap((c) => (c.or ? [c.field, c.or] : [c.field]))]),
-  )
+  const fields = columnFields(config.columns)
 
   // debounce the search box
   useEffect(() => {
@@ -764,7 +741,7 @@ export function ResourceScreen({
     downloadCsv(
       `${config.doctype.toLowerCase().replace(/ /g, "-")}-${new Date().toISOString().slice(0, 10)}`,
       cols.map((c) => c.label),
-      all.map((r) => cols.map((c) => ((c.or && r[c.or]) || r[c.field]) as string | number | null)),
+      all.map((r) => cols.map((c) => columnValue(c, r) as string | number | null)),
     )
   }
 
@@ -1068,7 +1045,7 @@ export function ResourceScreen({
                       ) : c.format === "weekdays" ? (
                         formatWeekdays(row[c.field], lang, t("Every day"))
                       ) : (
-                        linkLabel(c.field, row[c.field]) ?? cellValue((c.or && row[c.or]) || (c.zeroAsDash ? row[c.field] || null : row[c.field]), t)
+                        linkLabel(c.field, row[c.field]) ?? cellValue(c.zeroAsDash ? columnValue(c, row) || null : columnValue(c, row), t)
                       )}
                     </td>
                   ))}

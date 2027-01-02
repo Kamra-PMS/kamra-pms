@@ -231,7 +231,7 @@ def hk_fail_inspection(task: str, reason: str):
 	}).insert(ignore_permissions=True)
 	from kamra.savings import log_action
 	log_action("hk_inspection_failed", "Housekeeping Task", doc.name, doc.property,
-	           rationale=f"{doc.room}: {reason}")
+	           rationale=f"{room_number(doc.room)}: {reason}")
 	return {"ok": True, "task": doc.name, "reclean": reclean.name}
 
 

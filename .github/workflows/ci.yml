@@ -87,6 +87,10 @@ jobs:
         run: npm run csv:check
         working-directory: frontend
 
+      - name: Check that lists and dropdowns show room numbers
+        run: npm run room-number:check
+        working-directory: frontend
+
       - name: Check booking default room-type picker
         run: npm run booking-defaults:check
         working-directory: frontend

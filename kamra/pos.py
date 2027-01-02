@@ -1438,7 +1438,7 @@ def deliver_order(order: str, room_confirmed: int = 0):
 		from kamra.savings import log_action
 		log_action("pos_room_order_confirmed", "POS Order", doc.name, doc.property,
 		           rationale=f"{frappe.session.user} confirmed the unverified QR room "
-		                     f"order for {doc.room} with the room before charging it",
+		                     f"order for {room_number(doc.room)} with the room before charging it",
 		           channel=_channel())
 	doc.status = "Delivered"
 	doc.save(ignore_permissions=True)

@@ -373,7 +373,7 @@ def deliver_laundry(order: str, shortage_note: str | None = None):
 		from kamra.savings import log_action
 		from kamra.localization import money_text
 		log_action("laundry_bill", "Laundry Order", doc.name, doc.property,
-		           rationale=f"{money_text(doc.property, doc.total)} laundry → {doc.room} "
+		           rationale=f"{money_text(doc.property, doc.total)} laundry → {room_number(doc.room)} "
 		                     f"({doc.reservation})", channel="API")
 	return {"ok": True, "status": "Delivered", "posted_to_folio": posted,
 	        "total": doc.total}

@@ -30,6 +30,8 @@ from frappe.utils import (
 	time_diff_in_seconds,
 )
 
+from kamra.activity import room_number
+
 # What a line is taxed at when nobody said. Food carries the F&B rate from
 # the property's localization pack; everything else is a service.
 _FNB_TYPES = ("Menu", "Food & Beverage")
@@ -547,7 +549,7 @@ class VenueBooking(Document):
 			self.db_set("green_room_block", doc.name, update_modified=False)
 		except frappe.ValidationError as e:
 			frappe.throw(_("Can't hold {0} as the green room: {1}").format(
-				self.green_room, str(e)))
+				room_number(self.green_room), str(e)))
 
 
 def _sections_of(venue: str) -> set:

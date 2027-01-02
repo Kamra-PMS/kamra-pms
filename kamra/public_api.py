@@ -1614,13 +1614,14 @@ def request_guest_laundry(token: str, notes: str = "", express: int = 0):
 		})
 		doc.insert()
 
+	from kamra.activity import room_number
 	from kamra.savings import log_action
 	log_action(
 		action_type="guest_laundry_request",
 		reference_doctype="Laundry Order",
 		reference_name=doc.name,
 		property=res.property,
-		rationale=f"Guest requested laundry pickup for {res.room}",
+		rationale=f"Guest requested laundry pickup for {room_number(res.room)}",
 		agent_name="Guest Self-Service",
 		channel="API",
 	)
