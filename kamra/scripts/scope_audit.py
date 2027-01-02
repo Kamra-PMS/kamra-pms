@@ -34,8 +34,8 @@ def report() -> dict:
 		if c.provider == "AioSell":
 			ok = doc.api_username and doc.get_password(
 				"api_key", raise_exception=False)
-		else:
-			ok = doc.get_password("webhook_secret", raise_exception=False)
+		else:  # Nestiz's bookings are polled when it has no webhook
+			ok = c.provider == "Nestiz" or doc.get_password("webhook_secret", raise_exception=False)
 		if not ok:
 			webhooks.append({**c, "fix": "set webhook secret / AioSell creds"})
 	for c in frappe.get_all("Channel Provider Connection", {"active": 1},

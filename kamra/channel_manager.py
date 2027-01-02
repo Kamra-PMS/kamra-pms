@@ -913,8 +913,13 @@ def process_webhook_events(connection: str, payload: dict) -> None:
 
 def _keep_channel_booking(conn, events: list[dict]) -> None:
 	"""Keep the channel manager's own booking id on the stays: the first
-	message to a guest who has not written is sent with it."""
+	message to a guest who has not written is sent with it. An adapter that
+	remembers which bookings it has read (keep_booking) does it here, in the
+	transaction that saves the stays."""
 	e = events[0] if events else {}
+	keep = getattr(provider_for(conn.provider), "keep_booking", None)
+	if keep and e:
+		keep(conn, e)
 	if not e.get("channel_booking_id"):
 		return
 	for r in _reservations_for_booking(conn.property, e.get("booking_id") or e.get("ota_ref")):
@@ -997,6 +1002,8 @@ def pull_bookings(connection: str) -> None:
 			continue
 		try:
 			events = provider.parse_webhook(conn, rev)
+			if events is None:  # saved already, by a webhook while this was read
+				continue
 			unmapped = sorted({e["room_type_external_id"] for e in events
 			                   if e["event"] != "cancel"
 			                   and not _room_type_for(conn.name, e["room_type_external_id"])})

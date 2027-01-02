@@ -20,7 +20,9 @@ class ChannelManagerConnection(Document):
 			self.endpoint = validate_target_url(self.endpoint)
 		# Inbound webhooks are refused until the connection can authenticate
 		# them - say so up front instead of letting bookings silently bounce.
-		if not self.active:
+		# Nestiz's is registered by Kamra (channels.nestiz.create_rooms), and its
+		# bookings are polled without one.
+		if not self.active or self.provider == "Nestiz":
 			return
 		if self.provider == "AioSell":
 			missing = not (self.api_username and self.api_key)

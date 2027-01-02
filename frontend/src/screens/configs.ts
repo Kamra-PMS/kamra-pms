@@ -1052,10 +1052,10 @@ export const channelManagerConfig: ScreenConfig = {
   doctype: "Channel Manager Connection",
   title: "Channel Manager",
   description:
-    "Two-way OTA sync through a channel manager. Bring your own Channex.io account (self-serve, covers Booking.com / Agoda / Expedia / Airbnb); STAAH and AioSell adapters activate with their partner credentials. Map your room types under OTA Room Mappings (or import them from the connection), then every change to availability, rates and restrictions goes out on its own within a minute - and their bookings land as reservations here.",
+    "Two-way OTA sync through a channel manager. Bring your own Channex.io account (self-serve, covers Booking.com / Agoda / Expedia / Airbnb); STAAH and AioSell adapters activate with their partner credentials; with a Nestiz key, Kamra creates your rooms there and connects the booking sites itself. Map your room types under OTA Room Mappings (or import them from the connection), then every change to availability, rates and restrictions goes out on its own within a minute - and their bookings land as reservations here.",
   searchFields: ["provider", "external_property_id"],
   filters: [
-    { field: "provider", label: "Provider", options: ["Channex", "STAAH", "AioSell", "Custom"] },
+    { field: "provider", label: "Provider", options: ["Channex", "STAAH", "AioSell", "Nestiz", "Custom"] },
     { field: "active", label: "Active", options: ["1", "0"] },
   ],
   pageSize: 20,
@@ -1069,11 +1069,11 @@ export const channelManagerConfig: ScreenConfig = {
     { field: "active", label: "Active", badge: true },
   ],
   form: [
-    { field: "provider", label: "Provider", type: "select", options: ["Channex", "STAAH", "AioSell", "Custom"], required: true },
+    { field: "provider", label: "Provider", type: "select", options: ["Channex", "STAAH", "AioSell", "Nestiz", "Custom"], required: true },
     { field: "api_key", label: "API key / token", type: "password", hint: "Stored encrypted. Channex: your user API key; STAAH/AioSell: from partner onboarding" },
-    { field: "external_property_id", label: "Provider's property ID", type: "data", required: true },
+    { field: "external_property_id", label: "Provider's property ID", type: "data", required: true, dependsOn: (d) => d.provider !== "Nestiz" },
     { field: "endpoint", label: "API endpoint override", type: "data", hint: "Leave blank for the provider default" },
-    { field: "webhook_secret", label: "Webhook secret", type: "password", hint: "Set the same value on the provider's booking webhook" },
+    { field: "webhook_secret", label: "Webhook secret", type: "password", hint: "Set the same value on the provider's booking webhook", dependsOn: (d) => d.provider !== "Nestiz" },
     { field: "sync_days", label: "Days to push", type: "int" },
     { field: "ari_calls_per_minute", label: "ARI calls per minute", type: "int", hint: "Per endpoint (availability and restrictions count apart). Channex allows 10." },
     { field: "ari_batch_seconds", label: "Rate batch window (seconds)", type: "int", hint: "Rate changes made within this window go out together in one call." },

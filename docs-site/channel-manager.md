@@ -2,8 +2,8 @@
 
 Kamra syncs availability and rates to the OTAs - and receives their
 bookings - through a channel manager. The integration is a provider
-seam: adapters ship for **Channex.io** (usable today, self-serve),
-**STAAH** and **AioSell** (ready; they activate with the credentials
+seam: adapters ship for **Channex.io** and **Nestiz** (usable today,
+self-serve), **STAAH** and **AioSell** (ready; they activate with the credentials
 those companies issue to connectivity partners).
 
 ## Recommended: Channex.io, bring your own account
@@ -143,6 +143,61 @@ The MCP tool `push_channel_content` does the same.
   rooms) of the last days. It only reads. Anyone who may see the
   Channel Manager screen may use it.
 
+## Nestiz
+
+[Nestiz](https://nestiz.fr/editeurs) is a channel manager without a
+screen of its own: the rooms, the prices and the booking sites are all
+set up from Kamra. You pay Nestiz directly.
+
+1. Sign up at Nestiz as a software publisher and create a **test key**
+   (`nz_test_...`). With a test key no real booking site is touched.
+2. In Kamra: *Revenue → Channel Manager → New*: provider **Nestiz** and
+   the key. Tick Active, save, and open the connection again.
+3. Press **Create rooms on Nestiz**. Kamra creates the property, one
+   room per room type and one price per rate plan, maps them under *OTA
+   Room Mappings*, and sends the prices and the rooms left. Press it
+   again after adding a room type or a rate plan. Set any markup in *OTA
+   Room Mappings* now: once connected, a site sells at the price it was sent.
+4. Wait until **Changes waiting** is 0, then press **Show booking sites**.
+   Choose the room type and the site, enter your property's ID there, and
+   press **Find its rooms**. Choose which of the site's rooms gets each
+   price and press **Put on sale**.
+   - Booking.com, Expedia, Agoda and the like ask you to choose the
+     connectivity provider shown on the screen in their own account first.
+   - Airbnb shows a link where you give access instead.
+5. When everything works, ask Nestiz for a **live key**, put it in place of
+   the test key, and do steps 3 and 4 again: the live account starts empty.
+   Cancel the test bookings in Kamra.
+
+Nestiz opens live mode only when it can call Kamra, so the site needs a
+public `https` address. Kamra registers the webhook and its secret by
+itself. Where Nestiz cannot reach Kamra, bookings are read every five
+minutes instead.
+
+Good to know:
+
+- Changes go out as for Channex: only the dates that changed, with the same
+  **Full sync**, **Import mapping** and **Check rate parity**.
+- Nestiz counts the rooms left itself, from its own bookings. Kamra records
+  the rooms sold or closed here as bookings named *Not for sale (Kamra)*.
+  Leave them alone: Kamra adds and removes them as needed.
+- Bookings a site took before you connected it arrive too, when the site
+  sends them (Agoda does not). If one was already keyed in, check that its
+  **OTA booking ref** is the site's own, or it is saved twice.
+- **Disconnect** stops the sending. The site keeps selling with the last
+  prices and rooms it was sent, so close them there as well. Do this before
+  you delete or switch off a connection.
+- Nestiz takes one amount per extra guest and one per guest fewer for each
+  rate plan, not for each night. Kamra sends the difference most nights
+  have. Booking.com (for a room with one price whatever the guests),
+  Expedia (priced per room) and Vrbo only use the price for the guests
+  included.
+- When you cancel a booking site's guest in Kamra, mark a no-show, shorten
+  the stay or move it to another room type, the nights go back on sale. The
+  site is not told: report the no-show or the cancellation there too.
+- Photos, descriptions, guest messages and reviews stay on the booking
+  sites: Kamra does not exchange them with Nestiz.
+
 ## STAAH and AioSell
 
 Both adapters ship in the codebase with the transport isolated to one
@@ -157,7 +212,7 @@ certification.
 STAAH and AioSell keep the hourly push of the whole window in **Days
 to push**. They do not use the Channex outbox, **Full sync** or
 **Import mapping**. The **ARI calls per minute** and **Rate batch
-window** fields are for Channex.
+window** fields are for Channex and Nestiz.
 
 ## Answer guest messages and reviews
 

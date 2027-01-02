@@ -40,7 +40,7 @@
    "fieldname": "provider",
    "fieldtype": "Select",
    "label": "Provider",
-   "options": "Channex\nSTAAH\nAioSell\nCustom",
+   "options": "Channex\nSTAAH\nAioSell\nNestiz\nCustom",
    "reqd": 1,
    "in_list_view": 1
   },
@@ -227,5 +227,5 @@
  "actions": [],
  "states": [],
  "allow_rename": 0,
- "modified": "2026-10-30 12:32:21.000000"
+ "modified": "2027-01-02 12:00:00.000000"
 }

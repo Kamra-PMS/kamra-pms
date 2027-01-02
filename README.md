@@ -63,7 +63,7 @@ Kamra is that PMS. It is open source under Apache-2.0, so every feature is in th
 ## Switching from eZee, Cloudbeds, IDS, Opera or another PMS
 
 - **Bring your bookings.** CSV import with ready presets for eZee and Cloudbeds exports, plus an auto mode for anything else. Preview first, then import.
-- **Keep your channel manager.** Kamra connects to Channex.io, STAAH and AioSell, so Booking.com, Expedia, Airbnb and other OTAs keep flowing.
+- **Keep your channel manager.** Kamra connects to Channex.io, Nestiz, STAAH and AioSell, so Booking.com, Expedia, Airbnb and other OTAs keep flowing.
 - **Go live with a checklist.** Opening balances, staff and roles, tax setup and a [go-live checklist](https://kamrapms.com/docs/go-live).
 - **Get help if you want it.** Our [implementation service](https://kamrapms.com/implementation/) or a local [partner](https://kamrapms.com/partners/) can do migration, setup and training on a fixed quote.
 
@@ -106,7 +106,7 @@ Everything below is in the free, open-source app.
 **Booking engine and short-term rentals**
 - Your own commission-free booking page at `/book` with live rates, add-ons, instant booking or request to book.
 - Villas and holiday homes: a catalogue of units sold as rooms or the whole place, cleaning fees and refundable deposits.
-- Channel manager adapters for Channex.io, STAAH and AioSell. Channex sends only the dates that changed.
+- Channel manager adapters for Channex.io, Nestiz, STAAH and AioSell. Channex and Nestiz get only the dates that changed.
 
 **AI and MCP**
 - Kamra Agent, the in-app assistant, with action cards to check in, collect or open a folio.
@@ -208,7 +208,7 @@ A small server is enough for most independent hotels (2 vCPU / 4 GB). Self-host 
 Yes. Import bookings by CSV (eZee and Cloudbeds presets included), keep your channel manager, and follow the [go-live checklist](https://kamrapms.com/docs/go-live). We or a partner can do it for you.
 
 **Does it connect to Booking.com, Expedia and Airbnb?**
-Through your channel manager. Kamra has adapters for Channex.io, STAAH and AioSell, and its own commission-free booking engine at `/book`.
+Through your channel manager. Kamra has adapters for Channex.io, Nestiz, STAAH and AioSell, and its own commission-free booking engine at `/book`.
 
 **Is it only for big hotels? Only for India?**
 Neither. Kamra fits a 10-room guesthouse, a resort with a restaurant and banquet hall, a group of properties, or a portfolio of villas. Country packs cover India, the Gulf, South-East Asia, Germany, Brazil and more, with a flat-tax fallback anywhere else.

@@ -453,12 +453,12 @@ def _pause(connection: str, kind: str, seconds: int, now: float) -> int:
 
 
 def _ari_error(conn, exc: Exception) -> None:
-	"""Channex unreachable (5xx, network, timeout): one Error Log an hour."""
+	"""Provider unreachable (5xx, network, timeout): one Error Log an hour."""
 	key = _ARI_ERROR.format(connection=conn.name)
 	if frappe.cache.get_value(key):
 		return
 	frappe.cache.set_value(key, 1, expires_in_sec=3600)
-	frappe.log_error(title=f"Channex ARI {conn.name}", message=f"{type(exc).__name__}: {exc}"[:1000])
+	frappe.log_error(title=f"{conn.provider} ARI {conn.name}", message=f"{type(exc).__name__}: {exc}"[:1000])
 
 
 def _windows(rows: list) -> list[tuple[str, str]]:
@@ -481,7 +481,9 @@ def _cells(conn, kind: str, windows: list[tuple[str, str]]) -> dict:
 			out.setdefault(ext_id, {}).update(days)
 	if kind != "availability":
 		_mark_up(conn.name, out)
-	return out
+	from kamra.channels import provider_for
+	own = getattr(provider_for(conn.provider), "ari_cells", None)
+	return own(conn, kind, out) if own else out
 
 
 def _mark_up(connection: str, cells: dict) -> None:
@@ -657,7 +659,7 @@ def _flush(conn, rows: list, now: float, result: dict) -> None:
 				detail = str(exc)[:280]
 				_fail(krows, detail)
 				failed.append(f"{kind}: {detail}")
-				frappe.log_error(title=f"Channex ARI failed {conn.name}",
+				frappe.log_error(title=f"{conn.provider} ARI failed {conn.name}",
 				                 message=f"{kind}: {type(exc).__name__}: {exc}"[:1000])
 				result[kind] = {"failed": detail}
 			else:
@@ -672,7 +674,7 @@ def _flush(conn, rows: list, now: float, result: dict) -> None:
 		detail = _rejected_detail(rejected)
 		_done(krows, kind, out.get("task_ids") or [], now, detail)
 		if rejected:
-			frappe.log_error(title=f"Channex ARI rejected {conn.name}", message=json.dumps(
+			frappe.log_error(title=f"{conn.provider} ARI rejected {conn.name}", message=json.dumps(
 				[dict(c, values={f: _canon(v) for f, v in (c.get("values") or {}).items()}) for c in rejected],
 				default=str)[:4000])
 		if out.get("wait"):

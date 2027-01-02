@@ -2089,7 +2089,7 @@ Mutating - logged to the activity ledger.
 
 ### `list_channel_connections()`
 
-This property's channel-manager connections (Channex, STAAH, AioSell):
+This property's channel-manager connections (Channex, Nestiz, STAAH, AioSell):
 id, provider, active, mapped room types and the last availability push.
 Use the id with channel_rate_parity and push_channel_content.
 
@@ -2102,7 +2102,7 @@ Rate parity breaks on one channel-manager connection: per mapped room
 type, rate plan and day, the rate Kamra last sent against the rate the
 channel manager holds and sends on to the OTAs. A break has channel_rate
 null when the channel manager has no rate for that day. supported is
-false when the provider cannot report its rates (only Channex can).
+false when the provider cannot report its rates (only Channex and Nestiz can).
 
 Endpoint: `kamra.channel_manager.rate_parity`.
 Classification: **Read**.

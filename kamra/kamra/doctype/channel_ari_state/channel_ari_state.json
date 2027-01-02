@@ -27,7 +27,7 @@
    "fieldname": "kind",
    "fieldtype": "Select",
    "label": "Kind",
-   "options": "availability\nrestrictions",
+   "options": "availability\nrestrictions\nbookings",
    "reqd": 1,
    "in_list_view": 1,
    "read_only": 1
