@@ -169,10 +169,19 @@ class CheckInIdentityTestCase(AuditTestCase):
 		flow = checkin.checkin_flow(res.name)
 		self.assertEqual(flow["ids"]["missing"], [])
 		self.assertEqual(flow["ids"]["missing_photos"], ["UT Visitor"])
-		api.upload_occupant_id(res.name, row["row"], _png(), kind="photo")
+		photo = api.upload_occupant_id(res.name, row["row"], _png(), kind="photo")
+		preview = api.occupant_document_image(res.name, row["row"], kind="photo")
+		self.assertTrue(preview["data"].startswith("data:image/"))
 		flow = checkin.checkin_flow(res.name)
 		self.assertTrue(flow["ids"]["ok"])
 		self.assertEqual(flow["ids"]["missing_photos"], [])
+		second = api.upload_occupant_id(res.name, row["row"], _png((20, 60, 170)), kind="photo")
+		self.assertNotEqual(photo["file"], second["file"])
+		# the replaced photo waits for commit before the old file is removed
+		self.assertTrue(frappe.db.exists("File", {"file_url": photo["file"]}))
+		frappe.db.after_commit.run()
+		self.assertFalse(frappe.db.exists("File", {"file_url": photo["file"]}))
+		self.assertTrue(frappe.db.exists("File", {"file_url": second["file"]}))
 
 	def test_property_required_asks_domestic_adults_but_not_exempt_children(self):
 		make_property(PROP_A, business_date=TODAY, country="India", guest_face_photo="Required")
@@ -223,9 +232,10 @@ class CheckInIdentityTestCase(AuditTestCase):
 		self.assertTrue(occ["has_id_file"])
 		self.assertTrue(occ["photo_ok"])
 		self.assertEqual(flow["ids"]["missing_photos"], [])
-		# replacing the scan removes the old private file
+		# replacing the scan removes the old private file only after commit
 		second = api.upload_occupant_id(res.name, row["row"], _png((90, 40, 120)), kind="id")
 		self.assertNotEqual(first["file"], second["file"])
+		self.assertTrue(frappe.db.exists("File", {"file_url": first["file"]}))
 		frappe.db.after_commit.run()
 		self.assertFalse(frappe.db.exists("File", {"file_url": first["file"]}))
 		self.assertTrue(frappe.db.exists("File", {"file_url": second["file"]}))
@@ -352,6 +362,47 @@ class CheckInIdentityTestCase(AuditTestCase):
 		self.assertIsNone(row["photo"])
 		with self.assertRaisesRegex(frappe.ValidationError, "No document"):
 			api.occupant_document_image(res.name, row["row"], kind="id")
+
+	def test_occupant_files_survive_an_update_without_row_ids(self):
+		primary = make_guest("UT Lead", nationality="Indian",
+		                     id_type="Passport", id_number="P1111111")
+		res = make_reservation(PROP_A, self.rt, TODAY, d(2), guest=primary, adults=2)
+		row = api.update_occupants(res.name, [{
+			"full_name": "UT Visitor", "age": 30, "nationality": "British",
+			"id_type": "Passport", "id_number": "P2222222",
+		}])["rows"][0]
+		id_file = api.upload_occupant_id(res.name, row["row"], _png(), kind="id")["file"]
+		photo = api.upload_occupant_id(res.name, row["row"], _png((40, 130, 80)), kind="photo")["file"]
+		# MCP/agent callers send the register without row ids: match by name
+		out = api.update_occupants(res.name, [{
+			"full_name": "UT Visitor", "age": 30, "nationality": "British",
+			"id_type": "Passport", "id_number": "P2222222",
+		}])
+		kept = out["rows"][0]
+		self.assertTrue(kept["row"])
+		self.assertEqual(kept["id_file"], id_file)
+		self.assertEqual(kept["photo"], photo)
+		occ = frappe.get_doc("Stay Occupant", kept["row"])
+		self.assertEqual((occ.id_file, occ.photo), (id_file, photo))
+		flow = checkin.checkin_flow(res.name)
+		self.assertTrue(flow["ids"]["ok"])
+		self.assertEqual(flow["ids"]["missing_photos"], [])
+
+	def test_public_omitted_nationality_keeps_stored_value(self):
+		from kamra import public_api
+
+		primary = make_guest("UT Public Parent", nationality="Indian",
+		                     id_type="Passport", id_number="P6565656")
+		res = make_reservation(PROP_A, self.rt, TODAY, d(2), guest=primary, adults=2)
+		row = api.update_occupants(res.name, [{
+			"full_name": "UT Public Visitor", "nationality": "British",
+		}])["rows"][0]
+		public_api._merge_precheckin_occupants(res, [{
+			"row": row["row"], "full_name": "UT Public Visitor",
+		}])
+		doc = frappe.get_doc("Reservation", res.name)
+		visitor = next(o for o in doc.occupants if o.full_name == "UT Public Visitor")
+		self.assertEqual(visitor.nationality, "British")
 
 	def test_privacy_setting_is_exposed_and_validated(self):
 		schema = settings.settings_schema(PROP_A)

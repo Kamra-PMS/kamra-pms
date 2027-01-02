@@ -696,6 +696,7 @@ def _flow_payload(res, steps, ctx, guest) -> dict:
 	return {
 		"reservation": {
 			"name": res.name, "status": res.status,
+			"property": res.property,
 			"guest": res.guest, "guest_name": res.guest_name,
 			"room_type": res.room_type,
 			"check_in_date": str(res.check_in_date),

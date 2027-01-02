@@ -7876,5 +7876,11 @@
   "Upload a saved photo from your device": "Ein gespeichertes Foto von Ihrem Gerät hochladen",
   "Upload photo": "Foto hochladen",
   "Upload the ID document": "Ausweisdokument hochladen",
-  "Upload your ID document (optional)": "Eigenes Ausweisdokument hochladen (optional)"
+  "Upload your ID document (optional)": "Eigenes Ausweisdokument hochladen (optional)",
+  "Read ID": "Ausweis lesen",
+  "ID scanner camera": "Kamera des Ausweis-Scanners",
+  "Scanned ID text": "Text des gescannten Ausweises",
+  "Guest face photo at check-in": "Gesichtsfoto des Gastes beim Check-in",
+  "Country default": "Länderstandard",
+  "Country default follows the localization pack: India hides it for Indian guests and requires it for foreign nationals (Form III); most countries leave it optional. Turn it on only where your house or local rules ask for a photo - a photo required by the country stays required.": "„Länderstandard“ folgt dem Lokalisierungspaket: Indien blendet es für indische Gäste aus und verlangt es von ausländischen Staatsangehörigen (Formular III); die meisten Länder lassen es optional. Aktivieren Sie es nur, wenn Ihre Haus- oder örtlichen Regeln ein Foto verlangen - ein vom Land vorgeschriebenes Foto bleibt erforderlich."
 }

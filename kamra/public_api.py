@@ -882,6 +882,7 @@ def precheckin_info(token: str):
 		# confirmed (an age or an ID) is locked: the guest cannot change it.
 		"occupants": [{"row": o.name, "full_name": o.full_name,
 		               "age": o.age or o.get("guest_stated_age") or None,
+		               # editable on the public page; locked rows ignore changes
 		               "nationality": o.nationality or None,
 		               "has_id": bool(o.id_number or o.get("id_file")),
 		               "locked": bool(o.age or o.id_number or o.get("id_file"))}
@@ -921,13 +922,14 @@ def _merge_precheckin_occupants(res, rows) -> None:
 		age = cint(o.get("age")) or None
 		if age is not None and not 0 < age <= 120:
 			age = None
-		nationality = str(o.get("nationality") or primary_nat or default_nat).strip()[:140]
+		submitted_nat = str(o.get("nationality") or "").strip()[:140]
 		row = by_row.get(o.get("row")) or by_name.get(name.lower())
 		row_locked = row is not None and locked(row)
 		# Use the nationality that will actually be stored on the row: a locked
-		# row ignores edits; a new/unlocked row takes the submitted value.
-		effective_nat = (row.nationality or nationality) if row_locked else (
-			nationality or (row.nationality if row is not None else "") or primary_nat)
+		# row ignores edits; an unlocked row only overwrites when one was sent.
+		effective_nat = (str(row.nationality or "") or submitted_nat or primary_nat) if row_locked else (
+			submitted_nat or (str(row.nationality or "") if row is not None else "")
+			or primary_nat or default_nat)
 		id_type = str(o.get("id_type") or "").strip()[:60]
 		id_number = str(o.get("id_number") or "").strip()[:40]
 		if is_minor(pack, age) and not minor_id_kept(pack, effective_nat):

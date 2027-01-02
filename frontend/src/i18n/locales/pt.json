@@ -7928,5 +7928,11 @@
   "Upload a saved photo from your device": "Enviar uma foto salva do seu dispositivo",
   "Upload photo": "Enviar foto",
   "Upload the ID document": "Enviar o documento de identificação",
-  "Upload your ID document (optional)": "Envie seu documento de identificação (opcional)"
+  "Upload your ID document (optional)": "Envie seu documento de identificação (opcional)",
+  "Read ID": "Ler documento",
+  "ID scanner camera": "Câmera do leitor de documento",
+  "Scanned ID text": "Texto do documento lido",
+  "Guest face photo at check-in": "Foto do rosto do hóspede no check-in",
+  "Country default": "Padrão do país",
+  "Country default follows the localization pack: India hides it for Indian guests and requires it for foreign nationals (Form III); most countries leave it optional. Turn it on only where your house or local rules ask for a photo - a photo required by the country stays required.": "O padrão do país segue o pacote de localização: a Índia a oculta para hóspedes indianos e a exige de estrangeiros (Formulário III); a maioria dos países a deixa como opcional. Ative somente onde as regras da sua casa ou locais pedirem uma foto - uma foto exigida pelo país continua obrigatória."
 }

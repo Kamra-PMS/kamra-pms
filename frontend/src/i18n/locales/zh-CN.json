@@ -7892,5 +7892,11 @@
   "Upload a saved photo from your device": "从设备上传已保存的照片",
   "Upload photo": "上传照片",
   "Upload the ID document": "上传身份证件",
-  "Upload your ID document (optional)": "上传您的身份证件（可选）"
+  "Upload your ID document (optional)": "上传您的身份证件（可选）",
+  "Read ID": "读取证件",
+  "ID scanner camera": "证件扫描摄像头",
+  "Scanned ID text": "已扫描的证件文本",
+  "Guest face photo at check-in": "入住时采集宾客面部照片",
+  "Country default": "国家/地区默认",
+  "Country default follows the localization pack: India hides it for Indian guests and requires it for foreign nationals (Form III); most countries leave it optional. Turn it on only where your house or local rules ask for a photo - a photo required by the country stays required.": "国家/地区默认遵循本地化包：印度对印度宾客隐藏此照片，对外籍人士要求提供（Form III）；大多数国家默认可选。仅在酒店或当地规定要求照片时开启；国家/地区要求照片时仍为必填。"
 }

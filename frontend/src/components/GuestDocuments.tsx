@@ -34,6 +34,7 @@ export interface GuestDocs {
   }
   address_proof: { on_file: boolean }
   photo: boolean
+  face_photo_mode?: "optional" | "required" | "hidden"
   used: { count: number; last_on: string | null; last_reservation: string | null }
   retention: "Store" | "Verify & Discard" | null
 }
@@ -42,10 +43,11 @@ const label = "mb-1 block text-xs font-medium uppercase tracking-wider text-zinc
 const input =
   "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
-export default function GuestDocuments({ guestId, docs, onSaved }: {
+export default function GuestDocuments({ guestId, docs, onSaved, property }: {
   guestId: string
   docs: GuestDocs
   onSaved: () => void
+  property?: string
 }) {
   const { t } = useT()
   const idTypes = useLocale().id_types
@@ -147,9 +149,11 @@ export default function GuestDocuments({ guestId, docs, onSaved }: {
 
         {/* the photo and the proofs themselves, or the plain "none" the desk can act on */}
         <div className="flex flex-wrap gap-3">
-          <ImageTile guestId={guestId} kind="photo" has={docs.photo} facing="user"
-            label={t("Photo")} empty={<><UserRound className="size-6" aria-hidden />{t("No photo (optional)")}</>}
-            onChanged={onSaved} />
+          {docs.face_photo_mode !== "hidden" && (
+            <ImageTile guestId={guestId} kind="photo" has={docs.photo} facing="user" property={property}
+              label={t("Photo")} empty={<><UserRound className="size-6" aria-hidden />{t("No photo (optional)")}</>}
+              onChanged={onSaved} />
+          )}
           {!docs.id.file && id.scan_reservation ? (
             scan ? (
               <img src={scan} alt={t("ID scan")} className="h-28 rounded-lg border border-zinc-200 object-cover" />
@@ -163,11 +167,11 @@ export default function GuestDocuments({ guestId, docs, onSaved }: {
             )
           ) : (
             <ImageTile guestId={guestId} kind="id" has={docs.id.file} facing="environment" canStore={keepsIds}
-              label={t("ID proof")} empty={<><ImageOff className="size-6" aria-hidden />{t("No ID proof")}</>}
+              property={property} label={t("ID proof")} empty={<><ImageOff className="size-6" aria-hidden />{t("No ID proof")}</>}
               onChanged={onSaved} />
           )}
           <ImageTile guestId={guestId} kind="address" has={docs.address_proof.on_file} facing="environment" canStore={keepsIds}
-            label={t("Address proof")} empty={<><FileX2 className="size-6" aria-hidden />{t("No address proof")}</>}
+            property={property} label={t("Address proof")} empty={<><FileX2 className="size-6" aria-hidden />{t("No address proof")}</>}
             onChanged={onSaved} />
         </div>
 
@@ -187,7 +191,7 @@ export default function GuestDocuments({ guestId, docs, onSaved }: {
 
 /** One picture slot on the card: shows what is on file, and lets the desk
  *  take a new one with the camera, upload one, or remove it. */
-function ImageTile({ guestId, kind, has, label, empty, facing, canStore = true, onChanged }: {
+function ImageTile({ guestId, kind, has, label, empty, facing, canStore = true, property, onChanged }: {
   guestId: string
   kind: GuestFileKind
   has: boolean
@@ -195,6 +199,7 @@ function ImageTile({ guestId, kind, has, label, empty, facing, canStore = true, 
   empty: React.ReactNode
   facing: "user" | "environment"
   canStore?: boolean
+  property?: string
   onChanged: () => void
 }) {
   const { t } = useT()
@@ -208,14 +213,14 @@ function ImageTile({ guestId, kind, has, label, empty, facing, canStore = true, 
   useEffect(() => {
     if (!has) { setSrc(null); return }
     let live = true
-    guestFile(guestId, kind).then((r) => { if (live) setSrc(r.is_image ? r.data : null) }).catch(() => {})
+    guestFile(guestId, kind, property).then((r) => { if (live) setSrc(r.is_image ? r.data : null) }).catch(() => {})
     return () => { live = false }
-  }, [guestId, kind, has])
+  }, [guestId, kind, has, property])
 
   async function save(data: string) {
     setBusy(true)
     try {
-      await saveGuestFile(guestId, kind, data)
+      await saveGuestFile(guestId, kind, data, property)
       setSrc(data); setErr(null); setCamera(false)
       onChanged()
     } catch (e) { setErr(serverError(e)) } finally { setBusy(false) }
@@ -285,14 +290,14 @@ function ImageTile({ guestId, kind, has, label, empty, facing, canStore = true, 
 }
 
 /** The guest's photo for the profile header, or their initial. */
-export function GuestAvatar({ guestId, has, initial }: { guestId: string; has: boolean; initial: string }) {
+export function GuestAvatar({ guestId, has, initial, property }: { guestId: string; has: boolean; initial: string; property?: string }) {
   const [src, setSrc] = useState<string | null>(null)
   useEffect(() => {
     if (!has) { setSrc(null); return }
     let live = true
-    guestFile(guestId, "photo").then((r) => { if (live) setSrc(r.data) }).catch(() => {})
+    guestFile(guestId, "photo", property).then((r) => { if (live) setSrc(r.data) }).catch(() => {})
     return () => { live = false }
-  }, [guestId, has])
+  }, [guestId, has, property])
   return src ? (
     <img src={src} alt="" className="size-14 rounded-2xl object-cover" />
   ) : (

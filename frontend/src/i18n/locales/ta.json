@@ -7959,5 +7959,11 @@
   "Upload a saved photo from your device": "உங்கள் சாதனத்திலிருந்து சேமித்த புகைப்படத்தைப் பதிவேற்றவும்",
   "Upload photo": "புகைப்படத்தைப் பதிவேற்று",
   "Upload the ID document": "ID ஆவணத்தைப் பதிவேற்று",
-  "Upload your ID document (optional)": "உங்கள் ID ஆவணத்தைப் பதிவேற்றவும் (ஆப்ஷன்)"
+  "Upload your ID document (optional)": "உங்கள் ID ஆவணத்தைப் பதிவேற்றவும் (ஆப்ஷன்)",
+  "Read ID": "ID-யைப் படி",
+  "ID scanner camera": "ID ஸ்கேனர் கேமரா",
+  "Scanned ID text": "ஸ்கேன் செய்த ID உரை",
+  "Guest face photo at check-in": "செக்-இனில் கெஸ்ட் முகப் புகைப்படம்",
+  "Country default": "நாட்டு இயல்புநிலை",
+  "Country default follows the localization pack: India hides it for Indian guests and requires it for foreign nationals (Form III); most countries leave it optional. Turn it on only where your house or local rules ask for a photo - a photo required by the country stays required.": "நாட்டு இயல்புநிலை உள்ளூர்மயமாக்கல் தொகுப்பைப் பின்பற்றுகிறது: இந்தியாவில் இந்தியக் கெஸ்ட்களுக்கு இது மறைக்கப்படும், வெளிநாட்டு குடிமக்களுக்கு கட்டாயமாக்கப்படும் (படிவம் III); பெரும்பாலான நாடுகளில் இது ஆப்ஷனலாகவே இருக்கும். உங்கள் வீட்டு அல்லது உள்ளூர் விதிகள் புகைப்படம் கேட்டால் மட்டுமே இதை இயக்கவும் - நாடு கட்டாயப்படுத்தும் புகைப்படம் கட்டாயமாகவே இருக்கும்."
 }

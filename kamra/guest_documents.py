@@ -59,7 +59,46 @@ def used_stays_count(guest: str) -> int:
 		                                  "id_document_discarded": 1})
 
 
-def guest_documents(guest: str, scope=None) -> dict:
+def face_photo_mode_for_guest(guest: str, property: str | None = None, scope=None) -> str:
+	"""The effective face-photo rule for a profile action.
+
+	An explicit property wins (and must be one the user may access). Without
+	one, look at the guest's non-cancelled stays (within the optional scope)
+	or the properties the user can see; if any relevant property hides face
+	photos, hide them so a profile action can never bypass the setting.
+	"""
+	from kamra.authz import assert_property_access, restricted_properties
+	from kamra.localization import face_photo_mode, pack_for
+
+	if property:
+		if not frappe.db.exists("Property", property):
+			frappe.throw(_("Property not found."))
+		assert_property_access(property)
+		nat = frappe.db.get_value("Guest", guest, "nationality")
+		return face_photo_mode(pack_for(property), property, nat)
+
+	allowed = restricted_properties()
+	filters: dict = {"guest": guest, "status": ["not in", ["Cancelled", "No Show"]]}
+	if scope:
+		filters["property"] = scope
+	elif allowed is not None:
+		filters["property"] = ("in", sorted(allowed))
+	props = frappe.get_all("Reservation", filters=filters, pluck="property", distinct=True)
+	if not props:
+		prop_filters: dict = {}
+		if allowed is not None:
+			prop_filters["name"] = ("in", sorted(allowed))
+		props = frappe.get_all("Property", filters=prop_filters, pluck="name")
+	if not props:
+		return "optional"
+	nat = frappe.db.get_value("Guest", guest, "nationality")
+	modes = {face_photo_mode(pack_for(p), p, nat) for p in props}
+	if "hidden" in modes:
+		return "hidden"
+	return "required" if modes == {"required"} else "optional"
+
+
+def guest_documents(guest: str, scope=None, property: str | None = None) -> dict:
 	"""The guest's ID and address proof as the profile shows them.
 
 	`scope` is the restricted user's property filter (api._property_scope),
@@ -83,6 +122,7 @@ def guest_documents(guest: str, scope=None) -> dict:
 
 	has_id = bool(g.get("id_number") or g.get("id_file") or held)
 	retention = _retention(guest, stays)
+	face_mode = face_photo_mode_for_guest(guest, property, scope)
 
 	return {
 		"id": {
@@ -101,7 +141,8 @@ def guest_documents(guest: str, scope=None) -> dict:
 			"file": bool(g.get("id_file")),
 		},
 		"address_proof": {"on_file": bool(g.get("address_proof_file"))},
-		"photo": bool(g.get("photo")),
+		"photo": bool(g.get("photo")) and face_mode != "hidden",
+		"face_photo_mode": face_mode,
 		"used": {
 			"count": len(used),
 			"last_on": str(last_used) if last_used else None,
@@ -154,26 +195,33 @@ def _field(kind: str) -> str:
 
 @frappe.whitelist(methods=["POST"])
 @require_perm("Guest", "handle_guests", scope={"guest": "Guest"})
-def save_guest_file(guest: str, kind: str, data: str) -> dict:
+def save_guest_file(guest: str, kind: str, data: str,
+                    property: str | None = None) -> dict:
 	"""Keep a photo, ID image or address proof on the profile, replacing the
 	previous one. A property on Verify & Discard keeps no ID images, so only
-	the photo is accepted there (the check-in ID step verifies and discards)."""
+	the photo is accepted there (the check-in ID step verifies and discards).
+
+	`property` is the active property context. When supplied, its face-photo
+	and retention rules govern this upload; without it, any relevant property
+	that hides face photos blocks a photo upload.
+	"""
 	from frappe.utils.file_manager import save_file
 
+	from kamra.authz import assert_property_access
 	from kamra.id_documents import _decode, _sanitise
 
 	field = _field(kind)
-	if kind != "photo" and _retention(guest) == "Verify & Discard":
+	if property:
+		if not frappe.db.exists("Property", property):
+			frappe.throw(_("Property not found."))
+		if kind != "photo":
+			assert_property_access(property)
+	retention = (frappe.db.get_value("Property", property, "id_retention")
+	             if property else _retention(guest))
+	if kind != "photo" and retention == "Verify & Discard":
 		frappe.throw(_("This property does not keep ID images. Verify the ID at check-in instead."))
-	if kind == "photo":
-		stay = frappe.get_all("Reservation", filters={"guest": guest},
-		                      fields=["property"], order_by="check_in_date desc", limit=1)
-		if stay:
-			from kamra.localization import face_photo_mode, pack_for
-			prop = stay[0].property
-			nat = frappe.db.get_value("Guest", guest, "nationality")
-			if face_photo_mode(pack_for(prop), prop, nat) == "hidden":
-				frappe.throw(_("Guest face photos are turned off for this property."))
+	if kind == "photo" and face_photo_mode_for_guest(guest, property) == "hidden":
+		frappe.throw(_("Guest face photos are turned off for this property."))
 	clean = _sanitise(_decode(data))
 	_drop(guest, field)
 	f = save_file(fname=f"{kind}-{guest}.jpg", content=clean, dt="Guest", dn=guest,
@@ -184,9 +232,11 @@ def save_guest_file(guest: str, kind: str, data: str) -> dict:
 
 @frappe.whitelist()
 @require_perm("Guest", "handle_guests", scope={"guest": "Guest"})
-def guest_file(guest: str, kind: str) -> dict:
+def guest_file(guest: str, kind: str, property: str | None = None) -> dict:
 	"""One of the profile's images as a data URL."""
 	field = _field(kind)
+	if kind == "photo" and face_photo_mode_for_guest(guest, property) == "hidden":
+		frappe.throw(_("Guest face photos are turned off for this property."))
 	url = frappe.db.get_value("Guest", guest, field)
 	if not url:
 		frappe.throw(_("Nothing on file."))

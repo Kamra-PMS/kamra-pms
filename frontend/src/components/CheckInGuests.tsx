@@ -57,6 +57,8 @@ interface Draft {
   has_id_file: boolean
   photo_ok: boolean
   stated: number | null
+  /** edited on this screen since the last load, not yet saved */
+  touched?: boolean
 }
 
 const draft = (o?: GuestOccupant, fallbackNationality = ""): Draft => ({
@@ -72,6 +74,7 @@ const draft = (o?: GuestOccupant, fallbackNationality = ""): Draft => ({
   has_id_file: !!o?.has_id_file,
   photo_ok: !!o?.photo_ok,
   stated: o?.guest_stated_age ?? null,
+  touched: false,
 })
 
 const inputCls =
@@ -164,20 +167,64 @@ export default function CheckInGuests({
   const inFlightRef = useRef(false)
   const fileRef = useRef<HTMLInputElement>(null)
 
-  // Sync server-owned flags (row id, uploaded ID/photo) after a refresh
-  // without overwriting text the desk is still typing.
+  // Reconcile with the server list without overwriting text the desk is
+  // still typing: match saved rows by row id, unsaved drafts by non-blank
+  // name (never by array position), append occupants added elsewhere, and
+  // drop only untouched rows the server removed.
   useEffect(() => {
-    setRows((prev) => prev.map((d, i) => {
-      const o = d.row ? occupants.find((x) => x.row === d.row) : occupants[i]
-      if (!o) return d
-      return {
-        ...d, row: d.row ?? o.row, has_id: o.has_id, has_photo: !!o.has_photo,
-        has_id_file: !!o.has_id_file, photo_ok: !!o.photo_ok,
+    const flags = (o: GuestOccupant) => ({
+      has_id: o.has_id, has_photo: !!o.has_photo,
+      has_id_file: !!o.has_id_file, photo_ok: !!o.photo_ok,
+    })
+    setRows((prev) => {
+      const next: Draft[] = []
+      const used = new Set<Draft>()
+      const prevUnsaved = prev.filter((d) => !d.row)
+      for (const o of occupants) {
+        const saved = prev.find((d) => d.row === o.row)
+        if (saved) {
+          used.add(saved)
+          next.push({ ...saved, ...flags(o) })
+          continue
+        }
+        const key = (o.full_name || "").trim().toLowerCase()
+        const draftMatch = key
+          ? prevUnsaved.find((d) => !used.has(d) && d.full_name.trim().toLowerCase() === key)
+          : undefined
+        if (draftMatch) {
+          used.add(draftMatch)
+          next.push({ ...draftMatch, row: o.row, ...flags(o) })
+        } else {
+          next.push({ ...draft(o, primaryNationality), ...flags(o) })
+        }
       }
-    }))
-  }, [occupants])
+      for (const d of prev) {
+        if (used.has(d)) continue
+        if (!d.row) {
+          next.push(d)
+        } else if (d.touched) {
+          // the other terminal removed this row, but the desk has unsaved
+          // edits: keep them as a local draft so save can restore the guest
+          next.push({
+            ...d, row: undefined, has_id: false, has_photo: false,
+            has_id_file: false, photo_ok: false,
+          })
+        }
+      }
+      return next
+    })
+  }, [occupants, primaryNationality])
 
   const occSig = occupants.map((o) => `${o.row}:${o.has_id_file ? 1 : 0}:${o.has_photo ? 1 : 0}`).join("|")
+
+  const minor = (d: Draft) => d.age !== "" && Number(d.age) > 0 && Number(d.age) < loc.adult_age
+  const homeNames = homeNationality.length ? homeNationality : [loc.default_nationality].filter(Boolean)
+  const isHome = (nationality: string) => {
+    const value = normalizeNationality(nationality).toLowerCase()
+    return !!value && homeNames.some((home) => normalizeNationality(home).toLowerCase() === value)
+  }
+  const noId = (d: Draft) => minor(d) && loc.minor_ids !== "all" &&
+    (!d.nationality.trim() || isHome(d.nationality))
 
   function cachePreview(key: string, data: string) {
     previewsRef.current = { ...previewsRef.current, [key]: data }
@@ -190,8 +237,12 @@ export default function CheckInGuests({
     let live = true
     const valid = new Set<string>()
     for (const o of occupants) {
-      if (o.has_id_file) valid.add(`${o.row}:id`)
-      if (o.has_photo) valid.add(`${o.row}:photo`)
+      const exemptMinor = noId(draft(o, primaryNationality))
+      if (o.has_id_file && !exemptMinor) valid.add(`${o.row}:id`)
+      if (o.has_photo && !exemptMinor
+          && facePhotoMode(o.nationality, facePhoto, homeNationality) !== "hidden") {
+        valid.add(`${o.row}:photo`)
+      }
     }
     const kept: Record<string, string> = {}
     for (const [key, val] of Object.entries(previewsRef.current)) {
@@ -201,30 +252,23 @@ export default function CheckInGuests({
       previewsRef.current = kept
       setPreviews(kept)
     }
-    for (const o of occupants) {
-      for (const kind of ["id", "photo"] as const) {
-        const key = `${o.row}:${kind}`
-        if (!valid.has(key) || previewsRef.current[key]) continue
-        occupantDocumentImage(reservation, o.row, kind)
-          .then((r) => { if (live) cachePreview(key, r.data) })
-          .catch(() => {})
-      }
+    for (const key of valid) {
+      if (previewsRef.current[key]) continue
+      const [row, kind] = key.split(":") as [string, "id" | "photo"]
+      occupantDocumentImage(reservation, row, kind)
+        .then((r) => {
+          // a local upload may have cached this preview while the fetch was
+          // in flight: never let the older server image overwrite it
+          if (live && !previewsRef.current[key]) cachePreview(key, r.data)
+        })
+        .catch(() => {})
     }
     return () => { live = false }
-  }, [occSig, reservation])
-
-  const minor = (d: Draft) => d.age !== "" && Number(d.age) > 0 && Number(d.age) < loc.adult_age
-  const homeNames = homeNationality.length ? homeNationality : [loc.default_nationality].filter(Boolean)
-  const isHome = (nationality: string) => {
-    const value = normalizeNationality(nationality).toLowerCase()
-    return !!value && homeNames.some((home) => normalizeNationality(home).toLowerCase() === value)
-  }
-  const noId = (d: Draft) => minor(d) && loc.minor_ids !== "all" &&
-    (!d.nationality.trim() || isHome(d.nationality))
+  }, [occSig, reservation, facePhoto, homeNationality, loc.adult_age, loc.minor_ids, loc.default_nationality, primaryNationality])
 
   function set(i: number, patch: Partial<Draft>) {
     editVersionRef.current += 1
-    setRows((r) => r.map((d, j) => (j === i ? { ...d, ...patch } : d)))
+    setRows((r) => r.map((d, j) => (j === i ? { ...d, ...patch, touched: true } : d)))
     setDirty(true)
   }
 
@@ -258,16 +302,20 @@ export default function CheckInGuests({
     })
     let k = 0
     const ids = rows.map((d) => (d.full_name.trim() ? out.rows[k++]?.row : undefined))
-    setRows((r) => r.map((d, i) => ({ ...d, row: ids[i] ?? d.row })))
-    if (editVersionRef.current === version) setDirty(false)
+    const sameVersion = editVersionRef.current === version
+    setRows((r) => r.map((d, i) => ({
+      ...d, row: ids[i] ?? d.row, ...(sameVersion ? { touched: false } : {}),
+    })))
+    if (sameVersion) setDirty(false)
     if (notify) onChanged()
     return ids
   }
 
   function onOtherRead(i: number, r: IdRead) {
+    editVersionRef.current += 1
     setScanning(null)
     setRows((prev) => prev.map((d, j) => (j === i ? {
-      ...d,
+      ...d, touched: true,
       full_name: r.full_name || d.full_name,
       age: r.age != null ? String(r.age) : d.age,
       gender: r.gender ?? d.gender,

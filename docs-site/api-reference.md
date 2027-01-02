@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **658 endpoints**, generated from the source
+the UI and the AI use. **660 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -1386,6 +1386,7 @@ before speaking to a returning guest.
 | Param | Required | Default |
 | --- | --- | --- |
 | `guest` | yes |  |
+| `property` | no | `None` |
 
 ### `kamra.api.my_properties`
 
@@ -1665,6 +1666,22 @@ rules find it. Checkout discards the ID, never the photo.
 | `reservation` | yes |  |
 | `row` | yes |  |
 | `image` | yes |  |
+| `kind` | no | `'id'` |
+
+### `kamra.api.occupant_document_image`
+
+**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+One occupant's private ID document or face photo as a data URL.
+
+Role-gated like id_document_image so the desk can preview what was
+captured regardless of doctype-level File permissions. The file URL
+lives on the Stay Occupant row; the File row is attached to the stay.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `reservation` | yes |  |
+| `row` | yes |  |
 | `kind` | no | `'id'` |
 
 ### `kamra.api.upload_guest_document`
@@ -3970,6 +3987,22 @@ error}]} names every bad row (row counts from 0). dry_run=1 checks only.
 | `rows` | yes |  |
 | `dry_run` | no | `0` |
 
+### `kamra.rates.set_night_occupancy`
+
+**POST** · permission: `Rate Plan: set_rates` · default roles: `System Manager`, `Hotel Admin`, `Revenue Manager`, `Kamra Agent`
+
+Set the one-guest price and the price per adult beyond the base
+occupancy for each of `nights` ([{room_type, date}]). A blank (or 0) one
+keeps the room type's; both blank removes the night's own prices. Checked
+as a typed night price is, for every night before any is written.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `nights` | yes |  |
+| `single_occupancy_price` | no | `None` |
+| `extra_adult_price` | no | `None` |
+
 ### `kamra.rates.set_night_restrictions`
 
 **POST** · permission: `Rate Plan: set_rates` · default roles: `System Manager`, `Hotel Admin`, `Revenue Manager`, `Kamra Agent`
@@ -4225,11 +4258,16 @@ Keep a photo, ID image or address proof on the profile, replacing the
 previous one. A property on Verify & Discard keeps no ID images, so only
 the photo is accepted there (the check-in ID step verifies and discards).
 
+`property` is the active property context. When supplied, its face-photo
+and retention rules govern this upload; without it, any relevant property
+that hides face photos blocks a photo upload.
+
 | Param | Required | Default |
 | --- | --- | --- |
 | `guest` | yes |  |
 | `kind` | yes |  |
 | `data` | yes |  |
+| `property` | no | `None` |
 
 ### `kamra.guest_documents.guest_file`
 
@@ -4241,6 +4279,7 @@ One of the profile's images as a data URL.
 | --- | --- | --- |
 | `guest` | yes |  |
 | `kind` | yes |  |
+| `property` | no | `None` |
 
 ### `kamra.guest_documents.remove_guest_file`
 

@@ -7890,5 +7890,11 @@
   "Upload a saved photo from your device": "ارفع صورة محفوظة من جهازك",
   "Upload photo": "رفع صورة",
   "Upload the ID document": "رفع مستند الهوية",
-  "Upload your ID document (optional)": "ارفع مستند هويتك (اختياري)"
+  "Upload your ID document (optional)": "ارفع مستند هويتك (اختياري)",
+  "Read ID": "قراءة الهوية",
+  "ID scanner camera": "كاميرا ماسح الهوية",
+  "Scanned ID text": "نص الهوية الممسوحة",
+  "Guest face photo at check-in": "صورة وجه الضيف عند تسجيل الوصول",
+  "Country default": "الافتراضي حسب الدولة",
+  "Country default follows the localization pack: India hides it for Indian guests and requires it for foreign nationals (Form III); most countries leave it optional. Turn it on only where your house or local rules ask for a photo - a photo required by the country stays required.": "يتبع «الافتراضي حسب الدولة» حزمة التوطين: تُخفي الهند الصورة للضيوف الهنود وتطلبها للرعايا الأجانب (النموذج III)؛ وتتركها معظم الدول اختيارية. شغّلها فقط إذا طلبت قواعد منشأتك أو القواعد المحلية صورة - تظل الصورة التي يفرضها البلد مطلوبة."
 }

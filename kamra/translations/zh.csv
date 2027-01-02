@@ -2192,3 +2192,10 @@ We miss you at {0},{0}想念您
 "It has been a while since your last visit to {0}. You are one of our returning guests, and we would love to welcome you back soon.",距离您上次到访{0}已有一段时间。您是我们的老顾客，期待很快再次欢迎您。
 "Hello {0},",{0}，您好：
 You get this because you agreed to hear from {0}. Reply to this email to stop.,您收到此消息是因为您同意接收{0}的信息。回复此邮件即可退订。
+Face photo still needed for: {0}.,仍需以下宾客的面部照片：{0}。
+Guest face photo at check-in,入住时采集宾客面部照片
+Guest face photos are turned off for this property.,此物业已关闭宾客面部照片功能。
+kind must be 'id' or 'photo'.,kind 必须为 'id' 或 'photo'。
+No such occupant row on this stay.,此住宿中没有该同行宾客记录。
+No document on file for this guest.,该宾客没有已存档的证件。
+Property not found.,未找到物业。

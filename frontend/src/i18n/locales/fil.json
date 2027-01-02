@@ -1719,5 +1719,11 @@
   "Upload a saved photo from your device": "Mag-upload ng nakapirming larawan mula sa iyong device",
   "Upload photo": "I-upload ang larawan",
   "Upload the ID document": "I-upload ang ID document",
-  "Upload your ID document (optional)": "I-upload ang iyong ID document (opsyonal)"
+  "Upload your ID document (optional)": "I-upload ang iyong ID document (opsyonal)",
+  "Read ID": "Basahin ang ID",
+  "ID scanner camera": "Camera ng ID scanner",
+  "Scanned ID text": "Texto ng na-scan na ID",
+  "Guest face photo at check-in": "Larawan ng mukha ng guest sa check-in",
+  "Country default": "Default ng bansa",
+  "Country default follows the localization pack: India hides it for Indian guests and requires it for foreign nationals (Form III); most countries leave it optional. Turn it on only where your house or local rules ask for a photo - a photo required by the country stays required.": "Ang default ng bansa ay sumusunod sa localization pack: itinatago ito ng India para sa mga Indian guest at kinakailangan para sa mga foreign national (Form III); opsyonal ito sa karamihan ng bansa. Paganahin lamang ito kung hinihingi ng alituntunin ng inyong property o lokal na batas ang larawan - nananatiling kailangan ang larawang inaatas ng bansa."
 }

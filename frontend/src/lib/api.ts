@@ -147,6 +147,9 @@ export function serverError(e: unknown): string {
   if (status && status >= 500)
     return translate("Something went wrong on the server. Try again in a moment.")
   if (status) return translate("That didn't go through. Please try again.")
+  // plain client-side errors (image too large, missing guest name) carry a
+  // safe desk-facing message; show it instead of the generic fallback
+  if (e instanceof Error && !body && e.message) return translate(e.message)
   console.warn("[kamra] unexpected error", e)
   return translate("Something unexpected went wrong. Try again - if it keeps happening, let your admin know.")
 }
@@ -2079,10 +2082,10 @@ export const occupantDocumentImage = (reservation: string, row: string, kind: "i
 
 /** Images kept on the guest profile: an optional photo, the ID, the address proof. */
 export type GuestFileKind = "photo" | "id" | "address"
-export const guestFile = (guest: string, kind: GuestFileKind) =>
-  call<{ data: string; is_image: boolean }>("kamra.guest_documents.guest_file", { guest, kind })
-export const saveGuestFile = (guest: string, kind: GuestFileKind, data: string) =>
-  call<{ ok: boolean }>("kamra.guest_documents.save_guest_file", { guest, kind, data })
+export const guestFile = (guest: string, kind: GuestFileKind, property?: string) =>
+  call<{ data: string; is_image: boolean }>("kamra.guest_documents.guest_file", { guest, kind, ...(property ? { property } : {}) })
+export const saveGuestFile = (guest: string, kind: GuestFileKind, data: string, property?: string) =>
+  call<{ ok: boolean }>("kamra.guest_documents.save_guest_file", { guest, kind, data, ...(property ? { property } : {}) })
 export const removeGuestFile = (guest: string, kind: GuestFileKind) =>
   call<{ ok: boolean }>("kamra.guest_documents.remove_guest_file", { guest, kind })
 

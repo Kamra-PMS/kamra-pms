@@ -7871,5 +7871,11 @@
   "Upload a saved photo from your device": "अपने डिवाइस से सेव की गई फ़ोटो अपलोड करें",
   "Upload photo": "फ़ोटो अपलोड करें",
   "Upload the ID document": "ID दस्तावेज़ अपलोड करें",
-  "Upload your ID document (optional)": "अपना ID दस्तावेज़ अपलोड करें (वैकल्पिक)"
+  "Upload your ID document (optional)": "अपना ID दस्तावेज़ अपलोड करें (वैकल्पिक)",
+  "Read ID": "ID पढ़ें",
+  "ID scanner camera": "ID स्कैनर कैमरा",
+  "Scanned ID text": "स्कैन किया गया ID टेक्स्ट",
+  "Guest face photo at check-in": "चेक-इन के समय गेस्ट की चेहरे की फ़ोटो",
+  "Country default": "देश डिफ़ॉल्ट",
+  "Country default follows the localization pack: India hides it for Indian guests and requires it for foreign nationals (Form III); most countries leave it optional. Turn it on only where your house or local rules ask for a photo - a photo required by the country stays required.": "देश डिफ़ॉल्ट लोकलाइज़ेशन पैक का पालन करता है: भारत भारतीय गेस्ट के लिए इसे छिपाता है और विदेशी नागरिकों के लिए ज़रूरी करता है (फ़ॉर्म III); ज़्यादातर देशों में यह वैकल्पिक रहता है। इसे केवल तब चालू करें जब आपके प्रॉपर्टी या स्थानीय नियम फ़ोटो माँगते हों - देश के अनुसार ज़रूरी फ़ोटो ज़रूरी ही रहती है।"
 }

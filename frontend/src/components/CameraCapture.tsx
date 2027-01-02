@@ -23,29 +23,33 @@ export default function CameraCapture({ title, facing = "user", onUse, onClose }
   const fileRef = useRef<HTMLInputElement>(null)
   const [mode, setMode] = useState(facing)
   const [shot, setShot] = useState<string | null>(null)
-  const [err, setErr] = useState<string | null>(null)
+  const [camErr, setCamErr] = useState<string | null>(null)
+  const [fileErr, setFileErr] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const dialogRef = useRef<HTMLDivElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
+  const onCloseRef = useRef(onClose)
+
+  useEffect(() => { onCloseRef.current = onClose }, [onClose])
 
   useEffect(() => {
-    if (shot || err) return
+    if (shot || camErr) return
     let stream: MediaStream | null = null
     let gone = false
     if (!navigator.mediaDevices?.getUserMedia) {
-      setErr(t("This browser cannot use a camera here. Upload a picture instead."))
+      setCamErr(t("This browser cannot use a camera here. Upload a picture instead."))
       return
     }
     navigator.mediaDevices.getUserMedia({ video: { facingMode: mode, width: { ideal: 1280 } }, audio: false })
       .then((s) => {
         if (gone) { s.getTracks().forEach((tr) => tr.stop()); return }
         stream = s
-        setErr(null)
+        setCamErr(null)
         if (video.current) { video.current.srcObject = s; void video.current.play() }
       })
-      .catch(() => setErr(t("No camera, or the browser blocked it. Allow the camera, or upload a picture instead.")))
+      .catch(() => setCamErr(t("No camera, or the browser blocked it. Allow the camera, or upload a picture instead.")))
     return () => { gone = true; stream?.getTracks().forEach((tr) => tr.stop()) }
-  }, [mode, shot, t, err])
+  }, [mode, shot, t, camErr])
 
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null
@@ -56,7 +60,7 @@ export default function CameraCapture({ title, facing = "user", onUse, onClose }
       if (e.key === "Escape") {
         e.stopPropagation()
         e.preventDefault()
-        onClose()
+        onCloseRef.current()
         return
       }
       if (e.key === "Tab") {
@@ -80,7 +84,7 @@ export default function CameraCapture({ title, facing = "user", onUse, onClose }
       document.removeEventListener("keydown", onKey, true)
       previous?.focus?.()
     }
-  }, [onClose])
+  }, [])
 
   function capture() {
     const v = video.current
@@ -99,11 +103,12 @@ export default function CameraCapture({ title, facing = "user", onUse, onClose }
     e.target.value = ""
     if (!file || busy) return
     setBusy(true)
+    setFileErr(null)
     try {
       const data = await toDownscaledDataUrl(file)
       onUse(data)
     } catch (error) {
-      setErr(error instanceof Error ? translate(error.message) : String(error))
+      setFileErr(error instanceof Error ? translate(error.message) : String(error))
     } finally {
       setBusy(false)
     }
@@ -130,8 +135,8 @@ export default function CameraCapture({ title, facing = "user", onUse, onClose }
         <div className="bg-zinc-900">
           {shot ? (
             <img src={shot} alt={t("Captured picture")} className="mx-auto max-h-[60vh] w-full object-contain" />
-          ) : err ? (
-            <p role="alert" className="px-4 py-16 text-center text-sm text-zinc-200">{translate(err)}</p>
+          ) : camErr ? (
+            <p role="alert" className="px-4 py-16 text-center text-sm text-zinc-200">{translate(camErr)}</p>
           ) : (
             <video ref={video} playsInline muted className="mx-auto max-h-[60vh] w-full object-contain" />
           )}
@@ -151,17 +156,20 @@ export default function CameraCapture({ title, facing = "user", onUse, onClose }
                 {busy ? <Loader2 className="size-4 animate-spin" /> : <Upload className="size-4" />}
                 {busy ? t("Uploading") : t("Upload photo")}
               </Button>
-              <Button variant="outline" disabled={!!err}
+              <Button variant="outline" disabled={!!camErr}
                 onClick={() => setMode((m) => (m === "user" ? "environment" : "user"))}
                 title={t("Switch between the front and back camera")}>
                 <SwitchCamera className="size-4" />{t("Switch camera")}
               </Button>
-              <Button disabled={!!err} onClick={capture}>
+              <Button disabled={!!camErr} onClick={capture}>
                 <Camera className="size-4" />{t("Take picture")}
               </Button>
             </>
           )}
         </div>
+        {fileErr && (
+          <p role="alert" className="px-4 pb-3 text-xs font-medium text-rose-600">{translate(fileErr)}</p>
+        )}
       </div>
     </div>
   )

@@ -130,17 +130,17 @@ class GuestImagesTestCase(_GuestCase):
 		from kamra.guest_documents import guest_file, remove_guest_file, save_guest_file
 
 		g = make_guest("Asha Rao")
-		save_guest_file(g, "photo", _png())
-		save_guest_file(g, "photo", _png())  # replaces, never piles up
+		save_guest_file(g, "photo", _png(), property=PROP_A)
+		save_guest_file(g, "photo", _png(), property=PROP_A)  # replaces, never piles up
 		files = self.files(g, "photo")
 		self.assertEqual(len(files), 1)
 		self.assertTrue(files[0].is_private)
-		self.assertTrue(guest_documents(g)["photo"])
-		self.assertTrue(guest_file(g, "photo")["data"].startswith("data:image/"))
+		self.assertTrue(guest_documents(g, property=PROP_A)["photo"])
+		self.assertTrue(guest_file(g, "photo", property=PROP_A)["data"].startswith("data:image/"))
 
 		remove_guest_file(g, "photo")
 		self.assertEqual(self.files(g, "photo"), [])
-		self.assertFalse(guest_documents(g)["photo"])
+		self.assertFalse(guest_documents(g, property=PROP_A)["photo"])
 
 	def test_verify_and_discard_keeps_no_id_image_but_takes_a_photo(self):
 		from kamra.guest_documents import save_guest_file
@@ -169,6 +169,17 @@ class GuestImagesTestCase(_GuestCase):
 		erase_guest(g)
 		self.assertEqual(self.files(g, "id_file") + self.files(g, "photo"), [])
 		self.assertFalse(frappe.db.get_value("Guest", g, "photo"))
+
+	def test_hidden_face_photo_policy_hides_profile_tile_and_blocks_upload(self):
+		from kamra.guest_documents import guest_documents, save_guest_file
+
+		frappe.db.set_value("Property", PROP_A, "guest_face_photo", "Hidden")
+		g = make_guest("Hidden Profile")
+		docs = guest_documents(g, property=PROP_A)
+		self.assertEqual(docs["face_photo_mode"], "hidden")
+		self.assertFalse(docs["photo"])
+		with self.assertRaisesRegex(frappe.ValidationError, "turned off"):
+			save_guest_file(g, "photo", _png(), property=PROP_A)
 
 	def test_an_unknown_kind_is_refused(self):
 		from kamra.guest_documents import save_guest_file

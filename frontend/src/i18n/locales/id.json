@@ -8229,5 +8229,11 @@
   "Upload a saved photo from your device": "Unggah foto tersimpan dari perangkat Anda",
   "Upload photo": "Unggah foto",
   "Upload the ID document": "Unggah dokumen identitas",
-  "Upload your ID document (optional)": "Unggah dokumen identitas Anda (opsional)"
+  "Upload your ID document (optional)": "Unggah dokumen identitas Anda (opsional)",
+  "Read ID": "Baca identitas",
+  "ID scanner camera": "Kamera pemindai identitas",
+  "Scanned ID text": "Teks identitas yang dipindai",
+  "Guest face photo at check-in": "Foto wajah tamu saat check-in",
+  "Country default": "Default negara",
+  "Country default follows the localization pack: India hides it for Indian guests and requires it for foreign nationals (Form III); most countries leave it optional. Turn it on only where your house or local rules ask for a photo - a photo required by the country stays required.": "Default negara mengikuti paket lokalisasi: India menyembunyikannya untuk tamu India dan mewajibkannya untuk warga negara asing (Formulir III); sebagian besar negara membiarkannya opsional. Aktifkan hanya jika aturan properti atau setempat meminta foto - foto yang diwajibkan negara tetap wajib."
 }

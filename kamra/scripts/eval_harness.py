@@ -14236,6 +14236,37 @@ def t_void_payment():
 	_refused(api.void_folio_payment, folio, old, "late", contains="Night audit")
 
 
+@check("guest identity: India asks a foreign guest for a Form III photo, and a passport scan satisfies it")
+def t_guest_face_photo_policy():
+	from kamra import api, checkin
+
+	before = frappe.db.get_value("Property", P, ["country", "guest_face_photo"], as_dict=True)
+	try:
+		frappe.db.set_value("Property", P, {
+			"country": "India", "guest_face_photo": "Country default"})
+		frappe.clear_document_cache("Property", P)
+		guest = frappe.get_doc({
+			"doctype": "Guest", "first_name": "Eval Identity", "phone": "+91 70000 05642",
+			"nationality": "British", "id_type": "Passport", "id_number": "P1234567",
+		}).insert(ignore_permissions=True).name
+		res = _res(guest, "2036-08-05", "2036-08-06", _ledger_room("F5642"))
+		frappe.db.set_value("Reservation", res.name, "adults", 1)
+		flow = checkin.checkin_flow(res.name)
+		assert flow["vocabulary"]["guest_identity"]["face_photo"] == {
+			"domestic": "hidden", "foreign": "required"}, flow["vocabulary"]["guest_identity"]
+		assert flow["ids"]["missing"] == [], flow["ids"]
+		assert flow["ids"]["missing_photos"] == ["Eval Identity"], flow["ids"]
+		assert not flow["ids"]["ok"], flow["ids"]
+		# the passport bio-page scan is the Form III photo for a foreign guest
+		api.upload_id_document(res.name, _id_photo())
+		flow = checkin.checkin_flow(res.name)
+		assert flow["guest"]["photo_ok"] and flow["ids"]["ok"], flow["ids"]
+		assert flow["ids"]["missing_photos"] == [], flow["ids"]
+	finally:
+		frappe.db.set_value("Property", P, {
+			"country": before.get("country"), "guest_face_photo": before.get("guest_face_photo")})
+		frappe.clear_document_cache("Property", P)
+
 def execute():
 	global RT, ROOM
 	# frappe.locale.get_locale_value crashes (UnboundLocalError) when no
@@ -14310,7 +14341,8 @@ def execute():
 		           t_meal_plan_tax_inside, t_stock_backdate_limit,
 		           t_orders_export_formulas, t_walk_in_party, t_checkin_left_to_pay, t_group_bill_blocks_last_checkout, t_ota_prepaid_company_account, t_moved_price_survives_extension,
 		           t_no_discount_charge, t_ota_total_follows_dates, t_multi_room_booking, t_company_room_levy, t_guest_bill_buyer, t_mcp_set_room_rate_upsert,
-		           t_mcp_hurdle_rates, t_payment_link_amount, t_void_payment):
+		           t_mcp_hurdle_rates, t_payment_link_amount, t_void_payment,
+		           t_guest_face_photo_policy):
 			fn()
 	finally:
 		frappe.flags.kamra_checkin_steps_off = False

@@ -7871,5 +7871,11 @@
   "Upload a saved photo from your device": "Tải lên ảnh đã lưu từ thiết bị của bạn",
   "Upload photo": "Tải lên ảnh",
   "Upload the ID document": "Tải lên giấy tờ tùy thân",
-  "Upload your ID document (optional)": "Tải lên giấy tờ tùy thân của bạn (không bắt buộc)"
+  "Upload your ID document (optional)": "Tải lên giấy tờ tùy thân của bạn (không bắt buộc)",
+  "Read ID": "Đọc giấy tờ",
+  "ID scanner camera": "Camera máy quét giấy tờ",
+  "Scanned ID text": "Văn bản giấy tờ đã quét",
+  "Guest face photo at check-in": "Ảnh khuôn mặt khách khi nhận phòng",
+  "Country default": "Mặc định theo quốc gia",
+  "Country default follows the localization pack: India hides it for Indian guests and requires it for foreign nationals (Form III); most countries leave it optional. Turn it on only where your house or local rules ask for a photo - a photo required by the country stays required.": "Mặc định theo quốc gia tuân theo gói bản địa hóa: Ấn Độ ẩn ảnh này với khách Ấn Độ và bắt buộc với người nước ngoài (Mẫu III); hầu hết quốc gia để tùy chọn. Chỉ bật khi quy định của cơ sở hoặc địa phương yêu cầu ảnh - ảnh do quốc gia yêu cầu vẫn tiếp tục bắt buộc."
 }

@@ -82,6 +82,7 @@ interface Flow {
   reservation: {
     name: string
     status: string
+    property: string
     guest: string | null
     guest_name: string
     room_type: string
@@ -362,8 +363,9 @@ function Row(props: { label: string; value: React.ReactNode; strong?: boolean })
   )
 }
 
-function PrimaryFacePhoto({ guest, mode, hasPhoto, photoOk, onChanged, onBusyChange }: {
+function PrimaryFacePhoto({ guest, property, mode, hasPhoto, photoOk, onChanged, onBusyChange }: {
   guest: string
+  property: string
   mode: FacePhotoMode
   hasPhoto: boolean
   photoOk: boolean
@@ -401,7 +403,7 @@ function PrimaryFacePhoto({ guest, mode, hasPhoto, photoOk, onChanged, onBusyCha
     // and the shutter button cannot double-submit while saving.
     setCamera(false)
     try {
-      await call("kamra.guest_documents.save_guest_file", { guest, kind: "photo", data })
+      await call("kamra.guest_documents.save_guest_file", { guest, kind: "photo", data, property })
       previewSeqRef.current += 1
       setPreview(data)
       onChanged()
@@ -766,6 +768,7 @@ export default function CheckInDialog(props: {
 
   async function usePrimaryIdPhoto(data: string) {
     if (primaryIdInFlightRef.current) return
+    const identity = loadedIdentityRef.current
     primaryIdInFlightRef.current = true
     setPrimaryIdBusy(true)
     markBusy("primaryIdCamera", true)
@@ -773,6 +776,9 @@ export default function CheckInDialog(props: {
     setError(null)
     try {
       await call("kamra.api.upload_id_document", { reservation: props.reservation, data })
+      // the guest at the booking may have been swapped while the upload ran;
+      // never show the old guest's document under the new profile
+      if (loadedIdentityRef.current !== identity) return
       showPrimaryPreview(data)
       await load()
     } catch (e) {
@@ -796,6 +802,12 @@ export default function CheckInDialog(props: {
     switch (key) {
       case "guest_ids":
         if (!(await saveDetails())) return
+        if (detailsDirtyRef.current) {
+          // the desk typed while the save was in flight: stay here so the
+          // newer edits are not lost by advancing to check-in
+          setError(t("That didn't go through. Please try again."))
+          return
+        }
         // complete when IDs are on file; otherwise soft-skip to finish later
         if (!(await run("kamra.checkin.complete_checkin_step", { step: key }))) {
           setError(null)
@@ -952,14 +964,16 @@ export default function CheckInDialog(props: {
   const softPending = flow?.pending_backfill?.length ?? 0
   const anyBusy = busy || uploading
   const closeIfIdle = () => { if (!anyBusy) props.onClose() }
+  // use the saved profile nationality: the server decides the photo policy
+  // from Guest.nationality, so an unsaved draft change must not flip the card
   const mainFaceMode = flow
     ? facePhotoMode(
-      details.nationality,
+      flow.guest.nationality,
       flow.vocabulary.guest_identity?.face_photo ?? { domestic: "optional", foreign: "optional" },
       flow.guest.home_nationality,
     )
     : "hidden"
-  const mainFaceClass = flow && isForeign(details.nationality, flow.guest.home_nationality)
+  const mainFaceClass = flow && isForeign(flow.guest.nationality ?? "", flow.guest.home_nationality)
     ? "foreign"
     : "domestic"
   const mainPhotoOk = !!flow && (flow.guest.has_photo || (
@@ -1101,7 +1115,7 @@ export default function CheckInDialog(props: {
                       {(flow.vocabulary.guest_identity?.id_required ?? true) ? t("Required") : t("Optional")}
                     </Badge>
                     <button type="button" className="text-xs text-brand-700 underline"
-                      disabled={busy}
+                      disabled={anyBusy}
                       onClick={() => setChangingGuest(true)}>{t("Not the right guest?")}</button>
                   </div>
                 </div>
@@ -1252,6 +1266,7 @@ export default function CheckInDialog(props: {
                   <PrimaryFacePhoto
                     key={`primary-photo-${r.name}-${flow.guest.name}`}
                     guest={flow.guest.name}
+                    property={r.property}
                     mode={mainFaceMode}
                     hasPhoto={flow.guest.has_photo}
                     photoOk={mainPhotoOk}

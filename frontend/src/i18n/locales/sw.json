@@ -7871,5 +7871,11 @@
   "Upload a saved photo from your device": "Pakia picha iliyohifadhiwa kutoka kwenye kifaa chako",
   "Upload photo": "Pakia picha",
   "Upload the ID document": "Pakia hati ya kitambulisho",
-  "Upload your ID document (optional)": "Pakia hati yako ya kitambulisho (si lazima)"
+  "Upload your ID document (optional)": "Pakia hati yako ya kitambulisho (si lazima)",
+  "Read ID": "Soma ID",
+  "ID scanner camera": "Kamera ya kiskana cha ID",
+  "Scanned ID text": "Maandishi ya ID iliyoskaniwa",
+  "Guest face photo at check-in": "Picha ya uso wa mgeni wakati wa kuingia",
+  "Country default": "Chaguo-msingi la nchi",
+  "Country default follows the localization pack: India hides it for Indian guests and requires it for foreign nationals (Form III); most countries leave it optional. Turn it on only where your house or local rules ask for a photo - a photo required by the country stays required.": "Chaguo-msingi la nchi hufuata kifurushi cha ujanibishaji: India huificha kwa wageni wa India na kuiwajibisha kwa raia wa kigeni (Fomu III); nchi nyingi huiweka kama hiari. Iwashe tu pale kanuni za nyumba yako au za nje zinapohitaji picha - picha inayotakiwa na nchi hubaki kuwa lazima."
 }

@@ -375,7 +375,7 @@ export default function GuestJourney() {
 
   const load = useCallback(() => {
     if (name)
-      call<Journey>("kamra.api.guest_journey", { guest: name }).then((d) => {
+      call<Journey>("kamra.api.guest_journey", { guest: name, property: getCurrentProperty() }).then((d) => {
         setData(d)
         setNotes(d.guest.notes ?? "")
       })
@@ -420,7 +420,7 @@ export default function GuestJourney() {
       <Card className="mb-4">
         <CardContent className="py-5">
           <div className="flex flex-wrap items-start gap-4">
-            <GuestAvatar guestId={guest.name} has={!!data.documents?.photo} initial={guest.full_name?.slice(0, 1) ?? "G"} />
+            <GuestAvatar guestId={guest.name} has={!!data.documents?.photo} property={getCurrentProperty()} initial={guest.full_name?.slice(0, 1) ?? "G"} />
             <div className="min-w-0 flex-1">
               <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold">
                 {guest.full_name}
@@ -595,7 +595,7 @@ export default function GuestJourney() {
           {/* key on the saved values so the form resets after a save */}
           <GuestDocuments
             key={`${guest.id_type}|${guest.id_number}|${guest.id_place_of_issue}|${guest.id_issue_date}|${guest.id_expiry_date}`}
-            guestId={guest.name} docs={data.documents} onSaved={load} />
+            guestId={guest.name} docs={data.documents} property={getCurrentProperty()} onSaved={load} />
           <Card>
             <CardHeader>
               <CardTitle>{translate("Notes & preferences")}</CardTitle>

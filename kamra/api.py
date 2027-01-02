@@ -2831,15 +2831,21 @@ def update_occupants(reservation: str, occupants):
 	# stored id_file for any row that comes back without one
 	existing_scans = {o.name: o.get("id_file")
 	                  for o in (doc.get("occupants") or [])}
+	scans_by_name = {(o.full_name or "").strip().casefold(): o.get("id_file")
+	                 for o in (doc.get("occupants") or [])}
 	existing_types = {o.name: o.get("id_type")
 	                  for o in (doc.get("occupants") or [])}
 	stated_ages = {o.name: o.get("guest_stated_age")
 	               for o in (doc.get("occupants") or [])}
 	existing_photos = {o.name: o.get("photo")
 	                   for o in (doc.get("occupants") or [])}
+	photos_by_name = {(o.full_name or "").strip().casefold(): o.get("photo")
+	                  for o in (doc.get("occupants") or [])}
 	carried = ("full_name", "age", "gender", "nationality", "id_type", "id_number", "phone")
 	existing_rows = {o.name: {k: o.get(k) for k in carried}
 	                 for o in (doc.get("occupants") or [])}
+	rows_by_name = {(o.full_name or "").strip().casefold(): o.name
+	                for o in (doc.get("occupants") or [])}
 	# who arrived (or left) when: kept for rows the client sends back without
 	# it; a guest added to a stay already in house arrived now
 	existing_times = {o.name: (o.get("arrived_at"), o.get("left_at"))
@@ -2857,10 +2863,15 @@ def update_occupants(reservation: str, occupants):
 	doc.set("occupants", [])
 	stale_scans, minors_trimmed = [], 0
 	for o in occupants or []:
+		# A caller that omits row ids (MCP/agent/older client) still maps to
+		# the saved row by name, so scans/photos and fields are carried.
+		name_key = (o.get("full_name") or "").strip().casefold()
+		row_id = o.get("row") or rows_by_name.get(name_key)
 		# a saved row keeps what the client left out, and the stored ID
 		# number when the client only has the masked one (check-in shows it so)
-		prev = existing_rows.get(o.get("row")) or {}
+		prev = existing_rows.get(row_id) or {}
 		o = {**prev, **{k: v for k, v in o.items() if v is not None}}
+		o["row"] = row_id
 		stored = store_id_number(pack, o.get("id_type"), o.get("id_number"))
 		if stored is not None:
 			o["id_number"] = stored
@@ -2882,9 +2893,11 @@ def update_occupants(reservation: str, occupants):
 			"phone": o.get("phone") or "",
 			# an uploaded ID survives a register edit; never accept a
 			# client-supplied file URL (only the row's stored scan)
-			"id_file": existing_scans.get(o.get("row")) or None,
+			"id_file": (existing_scans.get(o.get("row")) if o.get("row")
+			            else scans_by_name.get((o.get("full_name") or "").strip().casefold())) or None,
 			"guest_stated_age": stated_ages.get(o.get("row")) or None,
-			"photo": existing_photos.get(o.get("row")) or None,
+			"photo": (existing_photos.get(o.get("row")) if o.get("row")
+			          else photos_by_name.get((o.get("full_name") or "").strip().casefold())) or None,
 			"from_precheckin": listed_online[o["row"]] if o.get("row") in listed_online
 			                   else online_by_name.get(o["full_name"].strip().casefold()) or 0,
 		}
@@ -4658,7 +4671,7 @@ def anonymize_guest(guest: str):
 
 @frappe.whitelist()
 @require_perm("Guest", "handle_guests", scope={"guest": "Guest"})
-def guest_journey(guest: str):
+def guest_journey(guest: str, property: str | None = None):
 	"""One guest's full story: profile, stats, chronological timeline.
 	This is the CRM detail view - and the context an AI concierge loads
 	before speaking to a returning guest."""
@@ -4776,7 +4789,7 @@ def guest_journey(guest: str):
 			"notes": doc.guest_notes,
 		},
 		"stats": stats,
-		"documents": guest_documents(guest, scope),
+		"documents": guest_documents(guest, scope, property=property),
 		"reservations": reservations,
 		"timeline": timeline,
 	}
@@ -5741,11 +5754,23 @@ def walk_in(property: str, room_type: str, room: str, check_out_date: str,
 
 
 def _delete_stay_file_after_commit(reservation: str, url: str) -> None:
-	"""Remove a replaced private file only after the transaction commits."""
-	from kamra.privacy import _delete_files
+	"""Remove a replaced private file only after the transaction commits.
 
-	frappe.db.after_commit.add(
-		lambda reservation=reservation, url=url: _delete_files("Reservation", reservation, url=url))
+	The after-commit callback owns its own transaction: delete the File,
+	commit, and roll back/log on failure instead of leaving the disk file
+	and its database row out of step.
+	"""
+	def _cleanup(reservation=reservation, url=url) -> None:
+		try:
+			frappe.db.commit()
+			from kamra.privacy import _delete_files
+			_delete_files("Reservation", reservation, url=url)
+			frappe.db.commit()
+		except Exception:
+			frappe.db.rollback()
+			frappe.log_error(title=f"Stay file cleanup failed: {reservation}")
+
+	frappe.db.after_commit.add(_cleanup)
 
 
 @frappe.whitelist(methods=["POST"])
@@ -5759,11 +5784,11 @@ def upload_occupant_id(reservation: str, row: str, image: str, kind: str = "id")
 	from kamra.id_documents import _decode, _sanitise
 
 	if kind not in ("id", "photo"):
-		frappe.throw("kind must be 'id' or 'photo'.")
+		frappe.throw(_("kind must be 'id' or 'photo'."))
 	res = frappe.get_doc("Reservation", reservation)
 	match = [o for o in (res.get("occupants") or []) if o.name == row]
 	if not match:
-		frappe.throw("No such occupant row on this stay.")
+		frappe.throw(_("No such occupant row on this stay."))
 	occ = match[0]
 	from kamra.localization import adult_age, is_minor, minor_id_kept, pack_for
 	pack = pack_for(res.property)
@@ -5786,9 +5811,8 @@ def upload_occupant_id(reservation: str, row: str, image: str, kind: str = "id")
 		}).insert(ignore_permissions=True)
 		frappe.db.set_value("Stay Occupant", occ.name, "photo", fdoc.file_url,
 		                    update_modified=False)
-		if old_photo:  # only once the new one is safely stored
-			from kamra.privacy import _delete_files
-			_delete_files("Reservation", res.name, url=old_photo)
+		if old_photo and old_photo != fdoc.file_url:  # only after commit; never delete the new file
+			_delete_stay_file_after_commit(res.name, old_photo)
 		from kamra.savings import log_action
 		log_action("occupant_photo_capture", "Reservation", res.name, res.property,
 		           rationale=f"Photo taken for occupant {occ.full_name}")
@@ -5813,7 +5837,7 @@ def upload_occupant_id(reservation: str, row: str, image: str, kind: str = "id")
 	return {"ok": True, "file": fdoc.file_url, "row": occ.name}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 @require_perm("Reservation", "handle_stays")
 def occupant_document_image(reservation: str, row: str, kind: str = "id"):
 	"""One occupant's private ID document or face photo as a data URL.
@@ -5826,14 +5850,14 @@ def occupant_document_image(reservation: str, row: str, kind: str = "id"):
 	import mimetypes
 
 	if kind not in ("id", "photo"):
-		frappe.throw("kind must be 'id' or 'photo'.")
+		frappe.throw(_("kind must be 'id' or 'photo'."))
 	occ = next((o for o in (frappe.get_doc("Reservation", reservation).get("occupants") or [])
 	            if o.name == row), None)
 	if not occ:
-		frappe.throw("No such occupant row on this stay.")
+		frappe.throw(_("No such occupant row on this stay."))
 	url = occ.get("id_file" if kind == "id" else "photo")
 	if not url:
-		frappe.throw("No document on file for this guest.")
+		frappe.throw(_("No document on file for this guest."))
 	name = frappe.db.get_value("File", {
 		"attached_to_doctype": "Reservation", "attached_to_name": reservation,
 		"file_url": url,
@@ -5844,7 +5868,7 @@ def occupant_document_image(reservation: str, row: str, kind: str = "id"):
 	mime = mimetypes.guess_type(doc.file_name or url)[0] or "image/jpeg"
 	return {
 		"data": f"data:{mime};base64," + base64.b64encode(doc.get_content()).decode(),
-		"captured_on": str(occ.get("modified") or ""),
+		"captured_on": str(doc.get("creation") or ""),
 	}
 
 

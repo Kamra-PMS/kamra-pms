@@ -8054,5 +8054,11 @@
   "Upload a saved photo from your device": "อัปโหลดรูปที่บันทึกไว้จากอุปกรณ์ของคุณ",
   "Upload photo": "อัปโหลดรูป",
   "Upload the ID document": "อัปโหลดเอกสารประจำตัว",
-  "Upload your ID document (optional)": "อัปโหลดเอกสารประจำตัวของคุณ (ไม่บังคับ)"
+  "Upload your ID document (optional)": "อัปโหลดเอกสารประจำตัวของคุณ (ไม่บังคับ)",
+  "Read ID": "อ่านบัตร",
+  "ID scanner camera": "กล้องเครื่องสแกนบัตร",
+  "Scanned ID text": "ข้อความบัตรที่สแกน",
+  "Guest face photo at check-in": "รูปใบหน้าแขกตอนเช็คอิน",
+  "Country default": "ค่าเริ่มต้นตามประเทศ",
+  "Country default follows the localization pack: India hides it for Indian guests and requires it for foreign nationals (Form III); most countries leave it optional. Turn it on only where your house or local rules ask for a photo - a photo required by the country stays required.": "ค่าเริ่มต้นตามประเทศเป็นไปตามชุดภาษาเฉพาะประเทศ: อินเดียซ่อนสำหรับแขกอินเดียและบังคับสำหรับชาวต่างชาติ (แบบฟอร์ม III) ประเทศส่วนใหญ่ปล่อยเป็นไม่บังคับ เปิดใช้เฉพาะเมื่อกฎของที่พักหรือกฎท้องถิ่นต้องการรูปถ่าย - รูปถ่ายที่ประเทศกำหนดยังคงเป็นสิ่งจำเป็น"
 }
