@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState } from "react"
 import { Loader2 } from "lucide-react"
 import { useT, t as translate } from "../lib/i18n"
+import { fmtMoney } from "../lib/money"
 import { Button } from "./ui/button"
 
 /* Check-in, Who pays: the OTA collected the room and the booking has no
    company. Bill the room to the OTA's company account, so the room goes to
-   the account at check-out and the guest settles only the extras. The
-   account that matches the booking's OTA is preselected; when there is none,
-   whoever may open accounts opens it in one click (the server decides, see
-   kamra.checkin.bill_room_to_ota_account). Leaving it alone keeps the
-   booking as it was. */
+   the account at check-out and the guest settles only the extras. An OTA
+   with its own account is not asked about: Continue bills it (`auto`, see
+   CheckInDialog). This box is for the rest: no account yet (whoever may open
+   accounts opens it in one click; the server decides, see
+   kamra.checkin.bill_room_to_ota_account), one that can't be used, or money
+   already on the guest's bill. Leaving it alone keeps the booking as it was. */
 
 export interface OtaOffer {
   /** the OTA's name on the booking, as the site names it */
@@ -18,6 +20,10 @@ export interface OtaOffer {
   match: string | null
   /** why the account by this OTA's name can't be used (switched off, not on credit) */
   blocked: string | null
+  /** confirming "OTA has paid the room" bills it to `match` by itself */
+  auto: boolean
+  /** money already on the guest's bill, which stops that */
+  paid: number
   accounts: { name: string; company_name: string }[]
   can_link: boolean
   can_create: boolean
@@ -62,6 +68,12 @@ export default function OtaAccountOffer(props: {
         </p>
       ) : (
         <>
+          {offer.match && offer.paid > 0 && (
+            <p className="text-sm font-medium text-amber-700">
+              {t("{amount} is already on the guest's bill as paid. Check what {ota} still owes before you bill the whole room to its account.",
+                { amount: fmtMoney(offer.paid), ota })}
+            </p>
+          )}
           {offer.blocked && <p className="text-sm font-medium text-amber-700">{translate(offer.blocked)}</p>}
           {offer.accounts.length > 0 && (
             <div className="flex flex-wrap items-end gap-2">

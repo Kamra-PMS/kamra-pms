@@ -7431,6 +7431,8 @@
   "Open an account for {ota} and bill the room to it": "เปิดบัญชีสำหรับ {ota} และเรียกเก็บค่าห้องเข้าบัญชีนั้น",
   "A company account on credit, with no billing rules. Your next {ota} booking finds it here.": "บัญชีบริษัทแบบเครดิต ไม่มีกฎการเรียกเก็บเงิน การจอง {ota} ครั้งต่อไปจะพบบัญชีนี้ที่นี่",
   "There is no account for {ota} yet. Ask Finance or a Hotel Admin to open it, or pick another account.": "ยังไม่มีบัญชีสำหรับ {ota} ให้ฝ่ายการเงินหรือผู้ดูแลโรงแรมเปิดบัญชี หรือเลือกบัญชีอื่น",
+  "The room goes to {account}'s account.": "ค่าห้องจะเข้าบัญชีของ {account}",
+  "{amount} is already on the guest's bill as paid. Check what {ota} still owes before you bill the whole room to its account.": "{amount} ถูกบันทึกว่าชำระแล้วในบิลของแขก ตรวจสอบยอดที่ {ota} ยังต้องชำระก่อนเรียกเก็บค่าห้องทั้งหมดเข้าบัญชีของ {ota}",
   "Skip this and the room stays on the guest's bill. You can still use Change company on the bill later.": "หากข้าม ค่าห้องจะยังอยู่ในบิลของแขก และยังใช้ เปลี่ยนบริษัท ในบิลภายหลังได้",
   "The room is billed to {account}. The guest pays only the extras.": "ค่าห้องเรียกเก็บที่ {account} แขกชำระเฉพาะค่าใช้จ่ายเพิ่มเติม",
   "Bill the room to {account}?": "เรียกเก็บค่าห้องเข้า {account}?",

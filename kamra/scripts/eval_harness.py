@@ -14982,8 +14982,14 @@ def t_ota_prepaid_company_account():
 	assert flow["billing"]["payer"] == "Company" and not flow["billing"]["ota_offer"], flow["billing"]
 	acc = frappe.get_doc("Corporate Account", ota)
 	assert acc.credit_allowed and not acc.billing_rules, acc.as_dict()
-	# the next booking finds the account; asking again opens no second one
-	assert _billing(frappe.get_doc("Reservation", second))["ota_offer"]["match"] == ota
+	# the next booking finds the account, and Continue bills it unasked; money
+	# already on the guest's bill is looked at first. Asking again opens no second one
+	offer = _billing(frappe.get_doc("Reservation", second))["ota_offer"]
+	assert offer["match"] == ota and offer["auto"], offer
+	third = book("+91 70000 31106")
+	api.record_advance(third, 1000)
+	offer = _billing(frappe.get_doc("Reservation", third))["ota_offer"]
+	assert offer["match"] == ota and not offer["auto"] and abs(offer["paid"] - 1000) < 0.01, offer
 	ci.bill_room_to_ota_account(second, create=1)
 	assert frappe.db.count("Corporate Account", {"company_name": ota}) == 1
 	# the guest owes only the extras; the room waits on the account

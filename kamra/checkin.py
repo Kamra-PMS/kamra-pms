@@ -316,12 +316,40 @@ def _ota_account_for(channel: str | None) -> tuple[str | None, str | None]:
 	return None, taken
 
 
+def _ota_paid_room(res, payer: str) -> bool:
+	"""The OTA collected the room, whether that is only noted or the room is
+	on the OTA's own account: either way nothing covers the guest's extras."""
+	if payer == "OTA prepaid":
+		return True
+	if payer != "Company" or not res.get("company") or not res.get("channel"):
+		return False
+	from kamra.channel_manager import canonical_channel
+	return res.company == _ota_account_for(canonical_channel(res.channel))[0]
+
+
+def _paid_on_guest_bill(res) -> float:
+	"""Money already taken or recorded for the stay on the guest's bill. A
+	security deposit is held to be given back, so it is not counted."""
+	from kamra.deposit import deposit_state
+	total = frappe.db.get_value(
+		"Folio", {"reservation": res.name, "folio_type": "Guest"}, "payments_total")
+	if total is None:
+		return flt(res.advance_paid)
+	held = flt(sum(p["amount"] for p in deposit_state(res)["held_on"] if p["own"]))
+	return max(0.0, flt(flt(total) - held, 6))
+
+
 def _ota_offer(res) -> dict | None:
 	"""What the Who pays step offers when the OTA collected the room and the
 	booking has no company: bill the room to the OTA's company account, so
-	the guest settles only the extras. The account matching the booking's OTA
-	is preselected; if there is none, someone allowed to open accounts can
-	open it in one click."""
+	the guest settles only the extras.
+
+	`auto`: the OTA has its account and this person may bill to it, so
+	confirming "OTA has paid the room" bills the room there and nothing more
+	is asked. Not when money is already on the guest's bill (`paid`): the
+	account would take the whole room and the OTA be asked for that part
+	twice, so the desk looks at it first. Otherwise the desk picks an account,
+	or someone allowed to open accounts opens the OTA's in one click."""
 	if res.status not in ("Confirmed", "Checked In"):
 		return None
 	from kamra.channel_manager import canonical_channel
@@ -342,13 +370,20 @@ def _ota_offer(res) -> dict | None:
 		if match and match not in {a.name for a in accounts}:
 			accounts += frappe.get_list("Corporate Account", filters={"name": match},
 			                            fields=fields)
+	from kamra.ledger import calc_digits, cent_tol
+	may_bill = frappe.has_permission("Folio", "bill")
+	can_link = bool(may_see and may_bill)
+	paid = _paid_on_guest_bill(res)
 	return {
 		"channel": channel,
 		"match": match,
 		"blocked": blocked,
 		"accounts": [{"name": a.name, "company_name": a.get("company_name") or a.name}
 		             for a in accounts],
-		"can_link": bool(may_see and frappe.has_permission("Folio", "bill")),
+		"can_link": can_link,
+		"auto": bool(can_link and match and match in {a.name for a in accounts}
+		             and paid <= cent_tol(0.009, calc_digits(res.property))),
+		"paid": paid,
 		"can_create": bool(channel and not match and not blocked
 		                   and frappe.has_permission("Corporate Account", "create")
 		                   and frappe.has_permission("City Ledger Account", "manage_accounts")),
@@ -459,7 +494,7 @@ def build_context(res, room_override: str | None = None) -> dict:
 		"room_charges": {
 			"allowed": bool(cint(res.get("room_charges_allowed")
 			                     if res.get("room_charges_allowed") is not None else 1)),
-			"recommend_block": payer == "OTA prepaid" and held <= cent_tol(0.009, calc_digits(res.property)),
+			"recommend_block": _ota_paid_room(res, payer) and held <= cent_tol(0.009, calc_digits(res.property)),
 		},
 		"_guest": guest,
 	}

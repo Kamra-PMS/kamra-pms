@@ -6201,6 +6201,8 @@
   "Site URL slug (/stay/… for all listings here)": "Slug URL ຂອງເວັບໄຊ (/stay/… ສຳລັບທຸກລາຍການຢູ່ນີ້)",
   "Skip": "ຂ້າມ",
   "Skip the paperwork at the desk - just show your ID on arrival and pick up the key. See you soon!": "ບໍ່ຕ້ອງຕື່ມເອກະສານຢູ່ແຜນຕ້ອນຮັບ - ພຽງແຕ່ສະແດງບັດປະຈຳຕົວເມື່ອມາເຖິງ ແລ້ວຮັບກະແຈ. ແລ້ວພົບກັນໄວໆນີ້!",
+  "The room goes to {account}'s account.": "ຄ່າຫ້ອງຈະເຂົ້າບັນຊີຂອງ {account}.",
+  "{amount} is already on the guest's bill as paid. Check what {ota} still owes before you bill the whole room to its account.": "{amount} ຖືກບັນທຶກວ່າຈ່າຍແລ້ວໃນບິນຂອງແຂກ. ກວດເບິ່ງວ່າ {ota} ຍັງຕ້ອງຈ່າຍເທົ່າໃດ ກ່ອນເກັບຄ່າຫ້ອງທັງໝົດເຂົ້າບັນຊີຂອງມັນ.",
   "Skip this and the room stays on the guest's bill. You can still use Change company on the bill later.": "ຖ້າຂ້າມ, ຄ່າຫ້ອງຈະຍັງຢູ່ໃນບິນຂອງແຂກ. ທ່ານຍັງໃຊ້ ປ່ຽນບໍລິສັດ ໃນບິນພາຍຫຼັງໄດ້.",
   "Skip to check-in": "ຂ້າມໄປເຊັກອິນ",
   "skipped": "ຂ້າມແລ້ວ",
