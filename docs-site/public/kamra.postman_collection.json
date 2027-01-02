@@ -1653,7 +1653,7 @@
       "description": "Folio for a reservation - opens one if the guest is checked in.",
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"reservation\": \"RES-2026-00001\"\n}",
+       "raw": "{\n  \"reservation\": \"RES-2026-00001\",\n  \"property\": \"Your Property\"\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -3278,7 +3278,7 @@
         "kamra.api.guests_with_stats"
        ]
       },
-      "description": "Guest list with stay stats - the CRM index."
+      "description": "Guest list with stay stats - the CRM index. Searches by name\n(accent/typo-tolerant), guest ID, exact full CPF/government ID or visa\nnumber, and (when permitted) phone or email. Raw document numbers are not\nreturned."
      }
     },
     {
@@ -3306,7 +3306,7 @@
         "kamra.api.guest_search"
        ]
       },
-      "description": "Typeahead for attaching a booking to an existing profile.",
+      "description": "Typeahead for attaching a booking to an existing profile (name, guest ID,\nexact full CPF/government ID or visa number, and permitted phone/email).",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"q\": \"<q>\"\n}",
@@ -3704,7 +3704,7 @@
         "kamra.api.find_reservations"
        ]
       },
-      "description": "Search reservations by guest name, room number, or reference - optionally\nfiltered by status. The way to resolve a room number or a name to an actual\nreservation before acting on it.",
+      "description": "Search reservations by reservation ID, guest name (accent/typo-tolerant),\nexact full CPF/government ID or visa number, OTA booking ref, room number,\nand (when permitted) phone or email - optionally filtered by status. Raw\ndocument numbers are never returned.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"property\": \"Your Property\",\n  \"limit\": 20\n}",
@@ -3892,7 +3892,7 @@
       "description": "Everything about one booking in a single call - stay, money, guest,\nbooker and the actions currently available. Powers the reservation drawer.",
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"reservation\": \"RES-2026-00001\"\n}",
+       "raw": "{\n  \"reservation\": \"RES-2026-00001\",\n  \"property\": \"Your Property\"\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -4447,7 +4447,7 @@
       "description": "Everything the guided check-out needs in one round trip, without\nchanging anything: each folio with its lines and invoice, as it will\nstand once check-out posts the remaining nights (worked out inside a\nsavepoint that is always rolled back), bills not on the folio yet (open\nrestaurant orders, laundry), a late check-out, what the guest owes\n(`collect`) or is owed (`refunds`: a held security deposit first, through\nits own refund path), what moves to the city ledger and its credit\ncheck, whether a cashier PIN and an open till are needed, every refusal\ncheck-out would give (`blockers`, each tied to its step) and the\nproperty's check-out SOP. check_out judges the balances with the same\nhelper (kamra.checkout.settlement_position), so the two never disagree.\nSafe to call again and again: opening the sheet writes nothing.",
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"reservation\": \"RES-2026-00001\"\n}",
+       "raw": "{\n  \"reservation\": \"RES-2026-00001\",\n  \"property\": \"Your Property\"\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -24734,10 +24734,10 @@
         "kamra.checkin.check_in_readiness"
        ]
       },
-      "description": "Read-only: which check-in steps are done, whether check_in would go\nthrough now (room assigned), and which soft-required steps are still\nopen to finish later. Agents read this; they cannot do the desk's\nsteps for it.",
+      "description": "Read-only: which check-in steps are done, whether check_in would go\nthrough now (room assigned), and which soft-required steps are still\nopen to finish later. Agents read this; they cannot do the desk's\nsteps for it. Accepts a reservation ID, guest name, CPF/government ID,\nphone, email, OTA ref, or room number.",
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"reservation\": \"RES-2026-00001\"\n}",
+       "raw": "{\n  \"reservation\": \"RES-2026-00001\",\n  \"property\": \"Your Property\"\n}",
        "options": {
         "raw": {
          "language": "json"

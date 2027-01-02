@@ -776,11 +776,19 @@ def _flow_payload(res, steps, ctx, guest) -> dict:
 
 @frappe.whitelist()
 @require_perm("Folio", "view_folio")
-def check_in_readiness(reservation: str):
+def check_in_readiness(reservation: str, property: str | None = None):
 	"""Read-only: which check-in steps are done, whether check_in would go
 	through now (room assigned), and which soft-required steps are still
 	open to finish later. Agents read this; they cannot do the desk's
-	steps for it."""
+	steps for it. Accepts a reservation ID, guest name, CPF/government ID,
+	phone, email, OTA ref, or room number."""
+	from kamra.reservation_search import resolve_reservation_ref
+	reservation = resolve_reservation_ref(
+		reservation,
+		property=property,
+		preferred_statuses=("Confirmed",),
+		prefer_today=True,
+	)
 	res = _res(reservation)
 	steps, _ctx = evaluate(res)
 	hard = hard_missing(steps)
