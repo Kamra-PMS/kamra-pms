@@ -9,8 +9,10 @@ import { toFullPath } from "../lib/routing"
 import { useLocale, fmtAmount, sellsAlcohol, moneyEps } from "../lib/money"
 import { useT, t as translate, useUILanguage } from "../lib/i18n"
 import { cn } from "../lib/utils"
+import { useCursor } from "../lib/useCursor"
 import { Button } from "./ui/button"
 import { Sheet } from "./ui/sheet"
+import { checkOutQuestion, issuesInvoice, paymentText } from "../lib/checkoutAsk"
 import { StepFlowFooter, StepFlowHeader, useStepFlow, type FlowStep } from "./StepFlow"
 import TillCard, { type TillState } from "./TillCard"
 import ChangeCompany from "./ChangeCompany"
@@ -323,6 +325,7 @@ export default function CheckOutDialog(props: {
   // the payment lines to collect with: one or several modes (#597). Each line
   // keeps its idempotency key across retries until the collect succeeds (#550)
   const [payLines, setPayLines] = useState<PayLine[]>([])
+  const [quotes, setQuotes] = useState<Record<string, { amount: number; total: number }>>({})
   const [refundModes, setRefundModes] = useState<Record<string, string>>({})
   const [refundReason, setRefundReason] = useState("")
   const [discountOn, setDiscountOn] = useState(false)
@@ -459,6 +462,7 @@ export default function CheckOutDialog(props: {
 
   const flow = useStepFlow(steps)
   const current = flow.current as StepKey
+  useCursor("out", current, !!ctx)
   // the group bill speaks for itself on the Payment step, and once a manager
   // has let the group go the "collect it" tip would contradict that
   const groupTip = ctx?.blockers.find((b) => b.code === "group_bill_owed")?.message
@@ -740,6 +744,7 @@ export default function CheckOutDialog(props: {
   let continueDisabled = false
   let disabledReason: string | undefined
   let onContinue: (() => void) | undefined = flow.next
+  let ask: { title: string; text?: string } | undefined
   if (current === "review") continueDisabled = reviewProblems.length > 0
   if (current === "early" && early && !early.applied) {
     continueDisabled = earlyProblems.length > 0
@@ -766,6 +771,13 @@ export default function CheckOutDialog(props: {
       !(creditOverridden && ctx?.settled) &&
       !(groupReleased && (!creditBlocked || creditOverridden))
     onContinue = () => void doCheckOut()
+    if (ctx && r) ask = checkOutQuestion({
+      guest: r.guest_name, room: r.room_number,
+      balance: fmt(ctx.totals.owed - ctx.totals.refund_due),
+      invoice: issuesInvoice(ctx.till.open, ctx.folios),
+      notOnBill: ctx.pending_bills.filter((b) => !b.complimentary).map((b) => `${translate(b.label)} ${b.name}`),
+      groupUnpaid: groupReleased ? fmt(groupOwed) : null,
+    }, t)
     if (ctx && !ctx.actions.can_check_out_role) {
       continueDisabled = true
       disabledReason = t("Only Front Desk or a Hotel Admin can check the guest out.")
@@ -775,6 +787,10 @@ export default function CheckOutDialog(props: {
     continueLabel = invoicesPending ? t("Generate invoices & finish") : t("Finish")
     continueDisabled = !checkedOut || tillBlocksInvoice
     onContinue = () => void finishCheckout()
+    if (invoicesPending && r) ask = {
+      title: t("Issue the invoice for {guest}?", { guest: r.guest_name }),
+      text: t("An issued invoice can't be taken back."),
+    }
     if (tillBlocksInvoice)
       disabledReason = t("Open your till above to issue the invoice.")
   }
@@ -797,6 +813,7 @@ export default function CheckOutDialog(props: {
       continueLabel={continueLabel}
       continueDisabled={continueDisabled}
       disabledReason={disabledReason}
+      ask={ask}
     />
   )
 
@@ -810,6 +827,8 @@ export default function CheckOutDialog(props: {
         `${r.check_in_date} → ${r.check_out_date}`,
       ].filter(Boolean).join(" · ") : undefined)}
       onClose={close}
+      keys="out"
+      unsaved={!checkedOut && [refundReason, groupReason, withholdAmt, withholdReason, earlyReason, override, ...payLines.map((l) => l.reference)].some((x) => x.trim())}
       footer={footer}
     >
       {!ctx && !loadError && (
@@ -1131,7 +1150,7 @@ export default function CheckOutDialog(props: {
                           : t("Billed to guest")}
                       {" · "}{f.balance < 0 ? t("Advance") : t("Balance")} {fmt(Math.abs(f.balance))}
                     </span>
-                    <a href={folioLink(f.folio)} target="_blank" rel="noreferrer"
+                    <a href={folioLink(f.folio)} target="_blank" rel="noreferrer" data-key="bill"
                       className="inline-flex items-center gap-1 font-medium text-brand-700 hover:underline">
                       {t("Open folio")}
                       <ExternalLink className="size-3" aria-hidden />
@@ -1404,7 +1423,8 @@ export default function CheckOutDialog(props: {
                       <div key={l.id} className="grid grid-cols-[1fr_7rem_auto] items-end gap-2 sm:grid-cols-[10rem_8rem_1fr_auto]">
                         <label className="block text-xs">
                           <span className="mb-1 block text-zinc-500">{t("Payment mode")}</span>
-                          <select className={inputCls} value={l.mode} onChange={(e) => updateLine(l.id, { mode: e.target.value })}>
+                          <select className={inputCls} value={l.mode} onChange={(e) => updateLine(l.id, { mode: e.target.value })}
+                            data-key={i === 0 ? "method" : undefined} data-focus>
                             {ctx.payment_modes.map((m) => <option key={m} value={m}>{t(m)}</option>)}
                           </select>
                         </label>
@@ -1431,7 +1451,8 @@ export default function CheckOutDialog(props: {
                             {ctx.collect?.[0]?.folio && (
                               <div className="mt-2">
                                 <CardSurcharge folio={ctx.collect[0].folio} amount={Number(l.amount) || 0}
-                                  checked={!!l.overseas} onChange={(overseas) => updateLine(l.id, { overseas })} />
+                                  checked={!!l.overseas} onChange={(overseas) => updateLine(l.id, { overseas })}
+                                  onQuote={(q) => setQuotes((all) => ({ ...all, [l.id]: q }))} />
                               </div>
                             )}
                           </div>
@@ -1451,7 +1472,10 @@ export default function CheckOutDialog(props: {
                   {splitIssue && payLines.length > 0 && (
                     <p className="mt-1 text-xs text-amber-700">{splitIssue}</p>
                   )}
-                  <Button className="mt-3 w-full sm:w-auto" disabled={busy || !ctx.till_open || Boolean(splitIssue)} onClick={() => void collect()}>
+                  <Button className="mt-3 w-full sm:w-auto" disabled={busy || !ctx.till_open || Boolean(splitIssue)} onClick={() => void collect()}
+                    data-key="main" data-ask={t("Take this payment?")}
+                    data-ask-text={paymentText(payLines.map((l) => ({
+                      ...l, overseas: isCard(l.mode) && l.overseas, quote: quotes[l.id] })), t, fmt)}>
                     {t("Collect {amount}", { amount: fmt(collectTotal) })}
                   </Button>
                 </Section>
@@ -1484,7 +1508,8 @@ export default function CheckOutDialog(props: {
                     <input className={inputCls} value={refundReason} onChange={(e) => setRefundReason(e.target.value)} />
                   </label>
                   <Button className="mt-3 w-full sm:w-auto" disabled={busy || !ctx.till_open || !refundReason.trim()}
-                    onClick={() => void refund()}>
+                    onClick={() => void refund()} data-key="main" data-ask={t("Give this money back?")}
+                    data-ask-text={ctx.refunds.map((rf) => `${t(refundModes[rf.kind + rf.folio] || rf.mode)}: ${fmt(rf.amount)}`).join(" · ")}>
                     {t("Refund {amount}", { amount: fmt(refundTotal) })}
                   </Button>
                 </Section>
@@ -1698,7 +1723,7 @@ export default function CheckOutDialog(props: {
                             ) : null}
                           </span>
                           {f.status === "Closed" ? (
-                            <a href={folioLink(f.folio)} target="_blank" rel="noreferrer"
+                            <a href={folioLink(f.folio)} target="_blank" rel="noreferrer" data-key="bill"
                               className="inline-flex items-center gap-1 font-medium text-brand-700 hover:underline">
                               <Printer className="size-4" aria-hidden />
                               {t("View or print")}

@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **759 endpoints**, generated from the source
+the UI and the AI use. **761 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -10081,6 +10081,25 @@ customise their own. Pass no layout to go back to the built-in one.
 | --- | --- | --- |
 | `property` | yes |  |
 | `layout` | no | `None` |
+
+
+## Keyboard shortcuts (each person's own keys)
+
+### `kamra.keyboard_shortcuts.get_my_shortcuts`
+
+**GET/POST** · permission: `Property: use_console` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Revenue Manager`, `Housekeeping`, `Kamra Agent`, `Housekeeping Supervisor`, `Night Auditor`
+
+The keys this person changed: {action: keys}. Empty when none.
+
+### `kamra.keyboard_shortcuts.save_my_shortcuts`
+
+**POST** · permission: `Property: use_console` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Revenue Manager`, `Housekeeping`, `Kamra Agent`, `Housekeeping Supervisor`, `Night Auditor`
+
+Replace this person's own keys. An empty set goes back to Kamra's.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `shortcuts` | yes |  |
 
 
 ## Desk procedures (check-out, check-in and other SOPs)

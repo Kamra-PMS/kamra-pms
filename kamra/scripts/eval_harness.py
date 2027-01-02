@@ -10891,6 +10891,23 @@ def t365():
 		clear_cache(P)
 
 
+@check("Keyboard shortcuts: each person's own keys, kept with the login, refused when not a shortcut")
+def t537():
+	from kamra.keyboard_shortcuts import get_my_shortcuts, save_my_shortcuts
+
+	_rooms_users()
+	try:
+		with _as_user(FD):
+			assert save_my_shortcuts({"photo": "Alt+Q"}) == {"photo": "Alt+Q"}
+			_refused(save_my_shortcuts, {"photo": "P"})
+			assert get_my_shortcuts() == {"photo": "Alt+Q"}
+		with _as_user("hk@kamra.local"):
+			assert get_my_shortcuts() == {}, "one person's keys reached another"
+	finally:
+		with _as_user(FD):
+			save_my_shortcuts({})
+
+
 # Every endpoint the tape chart's stay panel (and its drag-to-move / drag-to-
 # resize confirm steps) calls. The screen once offered no visible action on a
 # bar; this keeps the endpoints behind its buttons callable by the desk.
@@ -15731,7 +15748,7 @@ def execute():
 		           t228, t229, t230, t340, t341, t342,
 		           t343, t344, t_checkout_three_decimals, t_levy_three_decimals, t_till_three_decimals, t_money_digits_in_messages,
 		           t350, t351, t352, t_cloud_plan_module_lock, t_hotel_phones, t353, t354, t355, t389, t356, t354a,
-		           t360, t361, t362, t363, t364, t365,
+		           t360, t361, t362, t363, t364, t365, t537,
 		           t370, t371, t372, t373, t374, t375, t376,
 		           t217, t260, t261, t262, t263, t264,
 		           t380, t381, t382, t383, t384, t536, t385, t386, t387, t_united_states_pack, t_nicaragua_pack, t_argentina_mercado_pago, t_laos_pack, t_samoa_pack,

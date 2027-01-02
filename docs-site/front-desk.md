@@ -196,6 +196,41 @@ AI agent.
 - **Reservation numbers** restart each financial year: in India in April
   (RES-2026-… runs April 2026 to March 2027), elsewhere in January.
 
+### Work without the mouse
+
+Hold **Alt** (**Option** on a Mac) and every button that has a shortcut shows
+its key. The ones used most:
+
+| Keys | What it does |
+| --- | --- |
+| Alt + I, Alt + O | Go to arrivals or departures on Today; arrows choose, Enter opens |
+| Ctrl + Enter (⌘ + Enter) | The green button |
+| Alt + → and Alt + ← | Next and previous step |
+| Alt + P, Alt + S | Photograph or scan the next ID that is missing |
+| Alt + R, Alt + G | The room, the registration card signed on paper |
+| Alt + M, Alt + B | The payment mode, the bill |
+| Esc | Closes the window on top, and asks first when something is not saved |
+
+A shortcut never takes a payment, gives money back, changes the price of a stay
+by moving the guest to another room, or checks a guest out by itself: Kamra asks
+first, and Enter confirms. The check-out question names the guest and the room,
+and says when the invoice is issued with it. After **Go back**, Enter does
+nothing until you choose a button again. Clicking a button with the mouse does
+not ask.
+
+On a Mac, Option with a letter or with ← and → belongs to the text box while you
+type in one.
+
+In the ID camera, Enter takes the picture, C opens the crop box, the arrows
+move it, + and − resize it, Shift + arrows move one side, and Enter crops and
+uses it. The box opens where it was last used on this computer, so with the
+card always in the same spot it is C, Enter, Enter.
+
+To choose your own keys, open **My shortcuts** from the menu under your name
+(Alt + /), pick an action, press Enter and press the keys you want. They belong
+to your login and follow you to every computer. People who share a login share
+its keys.
+
 ### Scan an ID
 
 **Scan ID** fills the guest's details from the ID itself, so nobody types
@@ -892,7 +927,9 @@ on its own is `kamra.api.early_departure` and its plan is
 moves use `kamra.api.movable_rooms`, `kamra.api.room_move_preview` and
 `kamra.api.move_reservation`. The Today layout is
 `kamra.today_layout.get_today_layout`, `save_today_layout`,
-`reset_today_layout` and `save_today_layout_default` (Hotel Admin). AI agents use the `front_desk_today`,
+`reset_today_layout` and `save_today_layout_default` (Hotel Admin). A person's
+own shortcuts are `kamra.keyboard_shortcuts.get_my_shortcuts` and
+`save_my_shortcuts`. AI agents use the `front_desk_today`,
 `check_in_readiness`, `check_in`, `check_out`, `early_departure`, `move_room`, `guest_lookup`, `guest_journey` and
 `update_occupants` tools. The desk extras are `kamra.desk_extras`:
 `log_turnaway`, `express_check_out`, `loyalty_account`, `redeem_points`

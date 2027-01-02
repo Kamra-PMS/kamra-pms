@@ -104,7 +104,7 @@ export default function TillCard(props: {
                 onChange={(e) => setFloat(e.target.value)}
               />
             </label>
-            <Button disabled={busy} onClick={() => void open()}>
+            <Button disabled={busy} onClick={() => void open()} data-key="till">
               {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}
               {t("Open my till")}
             </Button>

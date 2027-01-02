@@ -20,6 +20,7 @@ import { toFullPath } from "../lib/routing"
 import { fmtMoney, sellsAlcohol } from "../lib/money"
 import { useT, t as translateUI, useUILanguage } from "../lib/i18n"
 import { cn } from "../lib/utils"
+import { useCursor } from "../lib/useCursor"
 import { Button } from "./ui/button"
 import { Badge } from "./ui/badge"
 import { Sheet } from "./ui/sheet"
@@ -466,6 +467,7 @@ export default function CheckInDialog(props: {
     [flowSteps, nav, flow],
   )
   const step = flow?.steps.find((s) => s.step_key === nav.current) ?? null
+  useCursor("in", finished ? "finished" : nav.current, !!flow)
   const roomReady = !!flow && !flow.missing_required.length
 
   // booked to arrive after today: check-in moves the arrival and re-prices
@@ -669,6 +671,7 @@ export default function CheckInDialog(props: {
         title={translateUI(title)}
         description={translateUI(description)}
         onClose={props.onDone}
+        keys="in"
         footer={
           <div className="flex w-full flex-wrap items-center gap-2">
             <a
@@ -689,7 +692,7 @@ export default function CheckInDialog(props: {
                 <Printer className="size-4" aria-hidden /> {t(flow.foreign_form.title)}
               </a>
             )}
-            <Button className="ms-auto px-6 py-2.5 text-base" onClick={props.onDone}>
+            <Button className="ms-auto px-6 py-2.5 text-base" onClick={props.onDone} data-key="main">
               {t("Done")}
             </Button>
           </div>
@@ -741,15 +744,23 @@ export default function CheckInDialog(props: {
       title={translateUI(title)}
       description={translateUI(description)}
       onClose={props.onClose}
+      keys="in"
+      unsaved={detailsDirty || !!signature || !!note.trim() || !!chargesReason.trim()}
       footer={
         <StepFlowFooter
+          ask={isConfirm && early?.needs_confirmation
+            ? {
+                title: t("Move the arrival and check in?"),
+                text: `${t("The new price of the stay is on the screen behind this question.")} ${fmtMoney(early.current_amount)} → ${fmtMoney(early.new_amount)}`,
+              }
+            : undefined}
           start={
             <div className="flex flex-wrap items-center gap-2">
               <Button variant="outline" disabled={busy} onClick={props.onClose}>
                 {t("Close")}
               </Button>
               {!isConfirm && roomReady && (
-                <Button variant="ghost" disabled={busy} onClick={() => nav.goTo("confirm")}>
+                <Button variant="ghost" disabled={busy} onClick={() => nav.goTo("confirm")} data-key="jump">
                   {t("Skip to check-in")}
                 </Button>
               )}
@@ -1058,6 +1069,7 @@ export default function CheckInDialog(props: {
                 guestPhone={flow.guest.phone}
                 onlineCheckIn={["Submitted", "Verified"].includes(flow.ids.precheckin_status)}
                 guestHasPhoto={flow.guest.has_photo}
+                mainHasId={!!flow.guest.id_number}
                 adults={flow.reservation.adults}
                 children={flow.reservation.children}
                 occupants={flow.ids.occupants}
@@ -1085,7 +1097,7 @@ export default function CheckInDialog(props: {
 
           {nav.current === "billing_check" && (
             <div className="space-y-4">
-              <div className="grid gap-2">
+              <div className="grid gap-2" data-choices>
                 {flow.billing.options
                   .filter((p) =>
                     p === "Guest" ||
@@ -1179,7 +1191,7 @@ export default function CheckInDialog(props: {
                   )}
                   {r.status === "Confirmed" && (
                     <div className="flex flex-wrap gap-2">
-                      <Button variant="outline" onClick={() => setUpgrade(true)}>
+                      <Button variant="outline" onClick={() => setUpgrade(true)} data-key="room">
                         {t("Change room or upgrade")}
                       </Button>
                     </div>
@@ -1192,7 +1204,7 @@ export default function CheckInDialog(props: {
                       {t("No free room of this type for these dates. Try an upgrade to another type.")}
                     </p>
                   ) : (
-                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" data-choices data-key="room" data-focus>
                       {flow.rooms.map((x) => (
                         <button
                           key={x.name}
@@ -1214,7 +1226,7 @@ export default function CheckInDialog(props: {
                       ))}
                     </div>
                   )}
-                  <Button variant="outline" onClick={() => setUpgrade(true)}>
+                  <Button variant="outline" onClick={() => setUpgrade(true)} data-key="room">
                     {t("Upgrade or another type")}
                   </Button>
                 </div>
@@ -1281,6 +1293,7 @@ export default function CheckInDialog(props: {
                   type="checkbox"
                   className="size-5"
                   checked={onPaper}
+                  data-key="sign"
                   onChange={(e) => setOnPaper(e.target.checked)}
                 />
                 {t("The guest signed the printed card")}
@@ -1378,6 +1391,7 @@ export default function CheckInDialog(props: {
                   {t("The OTA paid the room and nothing is held for extras. Blocking charges to the room is safer.")}
                 </p>
               )}
+              <div className="space-y-3" data-choices>
               <Choice
                 selected={allowCharges === true}
                 onClick={() => setAllowCharges(true)}
@@ -1390,6 +1404,7 @@ export default function CheckInDialog(props: {
                 title={t("Block charges to the room")}
                 hint={t("The guest pays at the outlet. Outlets cannot post to this room.")}
               />
+              </div>
               {allowCharges === false && (
                 <label className="block">
                   <span className="mb-1 block text-xs font-medium text-zinc-500">{t("Why (optional)")}</span>

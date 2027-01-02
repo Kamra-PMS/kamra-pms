@@ -98,7 +98,7 @@ export default function IdScan({ onRead, onClose }: {
         <p className="flex items-center gap-1.5 text-sm font-semibold text-zinc-800">
           <ScanLine className="size-4" aria-hidden />{t("Scan the ID")}
         </p>
-        <button type="button" onClick={onClose} aria-label={t("Close")}
+        <button type="button" onClick={onClose} aria-label={t("Close")} data-esc
           className="rounded-lg p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700">
           <X className="size-4" />
         </button>

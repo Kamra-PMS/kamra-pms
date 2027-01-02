@@ -112,6 +112,13 @@ export default function ChangeGuestDialog(props: {
     }
   }
 
+  const leave = done ? props.onDone : props.onClose
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") leave() }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [leave])
+
   const tab = (m: Mode, label: string) => (
     <button
       type="button"

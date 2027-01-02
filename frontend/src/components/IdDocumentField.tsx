@@ -131,11 +131,12 @@ export function IdDocumentField({
           )}
         </div>
         {camera && (
-          <PhotoButton has={have} disabled={busy} title={translate("Take a picture of this guest's ID")}
+          <PhotoButton has={have} disabled={busy} title={translate("Take a picture of this guest's ID")} shortcut="photo"
             onClick={() => setShooting(true)} />
         )}
         <Button type="button" variant="outline" disabled={busy}
-          onClick={() => fileRef.current?.click()} className="shrink-0">
+          onClick={() => fileRef.current?.click()} className="shrink-0"
+          data-key={camera ? "upload" : undefined} data-done={have ? "" : undefined}>
           {busy ? <Loader2 className="size-4 animate-spin" />
             : have ? <RefreshCw className="size-4" />
               : camera ? <Plus className="size-4" /> : <Camera className="size-4" />}
@@ -151,7 +152,7 @@ export function IdDocumentField({
 
       {shooting && (
         <CameraCapture
-          crop
+          crop="id"
           title={translate("Picture of the ID")}
           facing="environment"
           onUse={(data) => {

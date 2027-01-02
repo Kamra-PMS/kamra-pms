@@ -670,7 +670,12 @@ export default function Today() {
   const [moving, setMoving] = useState<{ res: string; number: string } | null>(null)
   const [panelKey, setPanelKey] = useState(0)
   useEffect(() => {
-    const res = (location.state as { checkout?: string } | null)?.checkout
+    const asked = location.state as { checkin?: string; checkout?: string } | null
+    if (asked?.checkin) {
+      setCheckingIn(asked.checkin)
+      navigate(".", { replace: true, state: null })
+    }
+    const res = asked?.checkout
     if (res) {
       setCheckingOut(res)
       // a reload must not reopen it
@@ -996,7 +1001,7 @@ export default function Today() {
           <CardTitle>{t("Arrivals")}</CardTitle>
           <Link to="/in-house?tab=arrivals" className="text-xs font-medium text-brand-700 hover:underline">{t("View all")}</Link>
         </CardHeader>
-        <CardContent className="pt-1">
+        <CardContent className="pt-1" data-list>
           <BulkStays
             rows={snap?.arrivals ?? []}
             empty={t("No arrivals expected today.")}
@@ -1020,6 +1025,7 @@ export default function Today() {
                 <Button
                   disabled={busy === row.name}
                   onClick={() => setCheckingIn(row.name)}
+                  data-key="checkin" data-row
                 >
                   {t("Check in")}
                 </Button>
@@ -1035,7 +1041,7 @@ export default function Today() {
           <CardTitle>{t("Departures")}</CardTitle>
           <Link to="/in-house?tab=departures" className="text-xs font-medium text-brand-700 hover:underline">{t("View all")}</Link>
         </CardHeader>
-        <CardContent className="pt-1">
+        <CardContent className="pt-1" data-list>
           <BulkStays
             rows={snap?.departures ?? []}
             empty={t("No departures due today.")}
@@ -1046,6 +1052,7 @@ export default function Today() {
                 variant="outline"
                 disabled={busy === row.name}
                 onClick={() => setCheckingOut(row.name)}
+                data-key="checkout" data-row
               >
                 {t("Check out")}
               </Button>
@@ -1167,7 +1174,7 @@ export default function Today() {
   const right = visible(activeLayout.right)
 
   return (
-    <div>
+    <div data-keys="today">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-lg font-semibold text-zinc-900 sm:text-xl">{prettyDate}</h1>
           <Button

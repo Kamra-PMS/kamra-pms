@@ -20,6 +20,7 @@ import {
   FileText,
   Loader2,
   LayoutGrid,
+  LogIn,
   LogOut,
   Search,
   Settings2,
@@ -29,9 +30,11 @@ import {
 import { call, getCurrentProperty } from "../lib/api"
 import { useAuth } from "../lib/auth"
 import { itemVisible, visibleApps, type AppNavItem } from "../lib/apps"
-import type { Can } from "../lib/can"
+import { hasPerm, type Can } from "../lib/can"
 import { FEATURES } from "../lib/searchIndex"
 import { cn } from "../lib/utils"
+import { keysText, pressed, useMyKeys } from "../lib/myShortcuts"
+import { todayPlus } from "../lib/stay"
 import { cur, moneyLocale } from "../lib/money"
 import { useT, t as translate } from "../lib/i18n"
 
@@ -101,11 +104,11 @@ export function CommandPalette() {
   const listRef = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
 
-  // Global shortcut: ⌘K on Mac, Ctrl+K elsewhere.
+  useMyKeys() // the footer names the keys
+  // Global shortcut: ⌘K on Mac, Ctrl+K elsewhere, unless the person chose others.
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      const meta = e.metaKey || e.ctrlKey
-      if (meta && e.key.toLowerCase() === "k") {
+      if (pressed(e, "search")) {
         e.preventDefault()
         setOpen((prev) => !prev)
       } else if (e.key === "Escape" && open) {
@@ -170,8 +173,8 @@ export function CommandPalette() {
   useEffect(() => setCursor(0), [q])
 
   // Debounced remote search once the user has typed at least 2 chars.
-  // "check out 204" searches for "204"
-  const searchQ = q.replace(/check\s*-?\s*out/i, "").trim()
+  // "check out 204" and "check in 204" search for "204"
+  const searchQ = q.replace(/check\s*-?\s*(out|in)\b/i, "").trim()
   useEffect(() => {
     if (!open || searchQ.length < 2) {
       setGuests([])
@@ -214,7 +217,7 @@ export function CommandPalette() {
         ])
         if (cancelled) return
         setGuests((g || []).slice(0, 5))
-        setReservations((r || []).slice(0, 5))
+        setReservations(r || [])
         setInvoices((inv || []).slice(0, 5))
       } finally {
         if (!cancelled) setSearching(false)
@@ -332,7 +335,7 @@ export function CommandPalette() {
 
   const reservationResults = useMemo<Result[]>(
     () =>
-      reservations.map((r) => ({
+      reservations.slice(0, 5).map((r) => ({
         id: `res:${r.name}`,
         label: `${r.name} · ${r.guest_name || ""}`.trim(),
         hint: `${t(r.status)} · ${t("check-in")} ${r.check_in_date}${r.room ? ` · ${r.room}` : ""}`,
@@ -377,6 +380,24 @@ export function CommandPalette() {
     return out
   }, [reservations, wantsCheckout, navigate, t])
 
+  // the same for someone who has not arrived: opens the guided check-in on Today
+  const wantsCheckin = /check\s*-?\s*in\b/i.test(q)
+  const mayCheckIn = hasPerm(can, roles, "Reservation", "handle_stays", ["Front Desk", "Hotel Admin", "System Manager"])
+  const checkinResults = useMemo<Result[]>(() => mayCheckIn
+    ? reservations
+      .filter((r) => r.status === "Confirmed" && (wantsCheckin || r.check_in_date <= todayPlus(0)))
+      .map((r) => ({
+        id: `checkin:${r.name}`,
+        label: t("Check in {name}", { name: r.guest_name || r.name }),
+        hint: `${r.name} · ${r.check_in_date}${r.room ? ` · ${r.room}` : ""}`,
+        icon: LogIn,
+        onSelect: () => {
+          setOpen(false)
+          navigate("/", { state: { checkin: r.name } })
+        },
+      }))
+    : [], [reservations, wantsCheckin, mayCheckIn, navigate, t])
+
   const invoiceResults = useMemo<Result[]>(
     () =>
       invoices.map((f) => ({
@@ -393,6 +414,7 @@ export function CommandPalette() {
   )
 
   const groups: { title: string; items: Result[] }[] = [
+    { title: t("Check in"), items: checkinResults },
     { title: t("Check out"), items: checkoutResults },
     { title: t("Reservations"), items: reservationResults },
     { title: t("Invoices"), items: invoiceResults },
@@ -514,7 +536,7 @@ export function CommandPalette() {
         <div className="flex items-center justify-between border-t border-zinc-100 bg-zinc-50 px-3 py-2 text-[11px] text-zinc-500">
           <span className="inline-flex items-center gap-1.5">
             <CmdIcon className="size-3" aria-hidden />
-            <kbd className="rounded bg-white px-1 font-mono">K</kbd>
+            <kbd className="rounded bg-white px-1 font-mono">{keysText("search")}</kbd>
             {t("to open")} ·{" "}
             <kbd className="rounded bg-white px-1 font-mono">esc</kbd>{" "}
             {t("to close")}

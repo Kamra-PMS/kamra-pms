@@ -35,6 +35,7 @@
     "screen-defaults:check": "node scripts/screen-defaults-check.mjs",
     "refund:check": "node scripts/refund-check.mjs",
     "crop:check": "node scripts/crop-check.mjs",
+    "shortcuts:check": "node scripts/shortcuts-check.mjs",
     "guest-count:check": "node scripts/guest-count-check.mjs",
     "group-payment:check": "node scripts/group-payment-check.mjs",
     "weekdays:check": "node scripts/weekdays-check.mjs"
