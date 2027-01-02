@@ -265,8 +265,23 @@ non-refundable, corporate.
 3. Pick a **Modifier type** and a **Modifier value**: **Percent** with
    `-10` is 10% off; **Amount** adds a fixed amount to the stay;
    **Absolute** replaces the room total.
-4. Optional: a **Cancellation policy** line, and **Default plan**.
-5. Click **Save**.
+4. Optional, for **Percent**: tick **Discount also applies to meals** to
+   move the [meal plan](#add-meal-plans) price by the same percent. Off,
+   the plan moves the room price only.
+5. Optional: a **Cancellation policy** line, and **Default plan**.
+6. Click **Save**.
+
+Take a room at 330, breakfast at 50 per guest, two guests, and a plan at
+`-10`:
+
+| Discount also applies to meals | Room | Breakfast | Guest pays |
+| --- | --- | --- | --- |
+| Off | 297 | 100 | 397 |
+| On | 297 | 90 | 387 |
+
+A plan with a percent above 0 raises the meals too when it is ticked. The
+price is the same on the quote, the bill and the channel manager. Ticking
+it later does not change bookings already made.
 
 ![The rate plans: Best Available Rate, Non-refundable, Corporate negotiated and an unpublished Package, each with its modifier](/img/revenue/rate-plans.png)
 
@@ -389,6 +404,9 @@ the same right as typing a price in the Rate calendar.
 ![The meal plans: Room Only, Breakfast Included and Breakfast + Dinner, priced per adult and per child per night](/img/revenue/meal-plans.png)
 
 The booking page lists every meal plan, plus **Room only**.
+
+To sell a meal plan on Booking.com, Traveloka and other channels, see
+[Meal plans on the channels](/channel-manager#meal-plans-on-the-channels).
 
 ## Make a voucher
 
@@ -590,6 +608,7 @@ this year, for the same dates one year back, and the change in percent.
 | Setting | Where | Default | What it does |
 | --- | --- | --- | --- |
 | Overbooking allowance | **Settings → Revenue** | 0% | How far above capacity unassigned bookings may sell. |
+| When an OTA sells at a discount | **Settings → Revenue**, Meals on OTA bookings | Keep breakfast price | How a channel's discount is split between the room and its [meals](/channel-manager#meal-plans-on-the-channels). |
 | Demand tiers | **Settings → Revenue** | none | Premium and hurdle by forecast occupancy, for all room types or one. |
 | Displayed rates include tax | **Settings → Finance** | off | When on, your prices are tax-inclusive and Kamra backs the tax out. |
 | Displayed rates include the levy | **Settings → Finance**, Fees & levies | off | When on, your prices already contain the room levy and Kamra backs it out, showing it as its own line. Needs a room levy above 0%. |

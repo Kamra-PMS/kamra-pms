@@ -15,6 +15,10 @@ two functions:
         [{event: "book"|"modify"|"cancel", ota_ref, channel,
           room_type_external_id, check_in, check_out, adults, children,
           guest_name, phone, email, total, currency, notes}]
+        With the provider's rate plan as external_rate_id (or a list, the
+        best match first, as external_rate_ids) the booking gets the rate and
+        meal plan mapped to it; meal_text is what the channel wrote about
+        meals, kept as a note when no meal plan is mapped.
 
 A provider whose webhook only announces a booking (Channex) also offers
 booking_feed(conn) and ack_booking(conn, revision_id);

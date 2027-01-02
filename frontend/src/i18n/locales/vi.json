@@ -7975,5 +7975,11 @@
   "Remind once more this many days before arrival": "Nhắc thêm một lần trước ngày đến bấy nhiêu ngày",
   "0 = no reminder. Sent only if it is still unpaid.": "0 = không nhắc. Chỉ gửi nếu vẫn chưa thanh toán.",
   "Payment request: subject": "Yêu cầu thanh toán: tiêu đề",
-  "Payment request: text": "Yêu cầu thanh toán: nội dung"
+  "Payment request: text": "Yêu cầu thanh toán: nội dung",
+  "Discount also applies to meals": "Giảm giá áp dụng cả cho bữa ăn",
+  "Meal plan included": "Gói ăn đi kèm",
+  "Meals on OTA bookings": "Bữa ăn trong đặt phòng OTA",
+  "When an OTA sells at a discount": "Khi OTA bán giảm giá",
+  "Keep breakfast price": "Giữ giá bữa sáng",
+  "Share the discount": "Chia đều khoản giảm giá"
 }

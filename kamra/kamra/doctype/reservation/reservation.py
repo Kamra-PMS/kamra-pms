@@ -759,6 +759,18 @@ class Reservation(Document):
 		return min(self.billable_children(), sum(
 			1 for o in self.occupants if o.age and free < int(o.age) <= age))
 
+	def plan_on_price(self) -> str | None:
+		"""The rate plan that moved this stay's room price, as pricing.quote
+		applies it: not under an agreed rate, nor on an hourly or block day-use
+		plan, which sets the price by itself."""
+		if flt(self.get("agreed_rate")) > 0:
+			return None
+		if cint(self.get("is_day_use")):
+			from kamra.day_use import plan_billing
+			if plan_billing(self.rate_plan):
+				return None
+		return self.rate_plan or None
+
 	def quote_inputs(self) -> dict:
 		"""What the pricing engine needs to price this stay as it stands."""
 		voucher_code = None
@@ -1021,7 +1033,8 @@ class Reservation(Document):
 				["price_per_adult", "price_per_child", "tax_split"], as_dict=True) or {}
 			split = meal_split(self.property, mp)
 			meal = round(float(meal_night_net(
-				self.property, mp, self.adults or 1, self.children)), 6)
+				self.property, mp, self.adults or 1, self.children,
+				rate_plan=self.plan_on_price())), 6)
 		return [{"stay_date": d,
 		         "rate": round(_nightly_room_rate(self, d), digits),
 		         "gst_rate": _nightly_gst(self, d), "meal_amount": meal,
@@ -1059,7 +1072,9 @@ class Reservation(Document):
 		if over:
 			reading = booking_reading(self, "over_capacity")
 			extras.append((flt(extra_net(self.property, over, gst, reading)), gst, reading))
-		meal = flt(row.meal_amount) if self.meal_plan else 0.0
+		# a channel's price holds the meal of a night on the bill even after the
+		# plan is taken off the booking (split_held_nights_again)
+		meal = flt(row.meal_amount) if self.meal_plan or cint(self.get("meal_in_channel_price")) else 0.0
 		if meal:
 			extras.append((meal, flt(meal_rate(self.property, row.get("meal_tax_split"))),
 			               booking_reading(self)))
@@ -1129,32 +1144,55 @@ class Reservation(Document):
 
 	def split_held_nights_again(self):
 		"""A booking priced as a whole (an OTA total, an amount typed by the
-		desk) keeps its price when the levy exemption changes. With the levy
-		inside the rates, each night still to be billed is split again from
-		what the guest pays for it, with the levy or without."""
+		desk) keeps its price when the levy exemption or its meal plan changes.
+		Each night still to be billed is split again from what the guest pays for
+		it: with the levy inside the rates or without, and with its meals at the
+		new plan's price. Where the price never held a meal, adding a plan leaves
+		it as it is; where a channel's did, a plan taken off and put back is taken
+		out of it again."""
 		before = self.get_doc_before_save()
 		if (not before or self.get("auto_price") or not self.room_type
-				or cint(before.get("levy_exempt")) == cint(self.get("levy_exempt"))
 				or any(flt(r.get("hand_price")) > 0 for r in self.get("night_rates") or [])):
+			if self.get("auto_price"):
+				self.meal_in_channel_price = 0  # the hotel prices it now
 			return  # typed nights are priced again by keep_hand_set_nights
 		from kamra.pricing import rates_include_levy, room_displayed_rate, room_rate_digits
-		if not rates_include_levy(self.property):
-			return  # the rates never held the levy: it is billed on top, or not
+		# with the levy outside the rates it is billed on top, or not
+		exempt = cint(before.get("levy_exempt")) != cint(self.get("levy_exempt")) \
+			and rates_include_levy(self.property)
+		meals = (before.get("meal_plan") or None) != (self.get("meal_plan") or None)
+		if not exempt and not meals:
+			return
 		from kamra.channel_manager import split_held_night
+		from kamra.channel_meals import MealsInTotal
 		from kamra.folio import charged_nights
 		digits = room_rate_digits(self.property)
 		charged = charged_nights(self.name, digits)
-		was = {str(r.stay_date): flt(r.rate) for r in before.get("night_rates") or []}
+		was = {str(r.stay_date): (flt(r.rate), flt(r.meal_amount)) for r in before.get("night_rates") or []}
 		rt = frappe.get_doc("Room Type", self.room_type)
+		taken = MealsInTotal(self) if meals and self.meal_plan else None
 		for row in self.get("night_rates") or []:
-			night = str(row.stay_date)
-			if night in charged or night not in was or abs(was[night] - flt(row.rate)) > 1e-6:
+			night, meal = str(row.stay_date), flt(row.meal_amount)
+			split_meal = bool(meal) or (meals and cint(self.get("meal_in_channel_price")) == 1)
+			if night in charged or night not in was or abs(was[night][0] - flt(row.rate)) > 1e-6 \
+					or abs(was[night][1] - meal) > 1e-6 or not (exempt or split_meal):
 				continue  # on the bill already, or priced again in this save
 			if cint(before.get("levy_exempt")):
 				paid = flt(row.rate) * (1 + flt(row.gst_rate) / 100)
 			else:
 				paid = float(room_displayed_rate(
 					self.property, flt(row.rate), flt(row.gst_rate), tax_included=True))
+			if split_meal:
+				eaten = frappe._dict(meal_amount=meal, meal_tax_split=row.get("meal_tax_split"))
+				meal_paid = sum(before._night_money(eaten, on_top=False))
+				if meals:
+					paid += meal_paid
+					row.meal_amount, now = taken.of_night(night, paid) if taken else (0.0, 0.0)
+					row.meal_tax_split = taken.split if row.meal_amount else None
+					paid -= now
+				else:
+					now = sum(self._night_money(eaten, on_top=False))
+					row.meal_amount = round(meal * meal_paid / now, 6) if now else meal
 			pre, gst = split_held_night(
 				self.property, rt, round(paid, 4), self.get("levy_exempt"))
 			if flt(row.rate):
@@ -1287,7 +1325,8 @@ class Reservation(Document):
 			split = meal_split(self.property, mp)
 			meal = round(float(meal_night_net(
 				self.property, mp, self.adults or 1, self.children,
-				extra_reading(self.property, q.get("levy_on_extras")))), 6)
+				extra_reading(self.property, q.get("levy_on_extras")),
+				self.plan_on_price())), 6)
 		# a price shown with tax / the levy inside it is split by division; the
 		# pieces only add back up to the shown price at 6 decimals
 		from kamra.pricing import room_rate_digits
@@ -1434,10 +1473,9 @@ class Reservation(Document):
 		voided = voided_levy_nights(self.name) if follows else set()
 		# a night already on the bill keeps the meal it was locked with: a later
 		# change of guests prices only the nights still to come
-		from kamra.folio import _fnb_gst, booking_reading
-		prev_meals = {str(r.stay_date): flt(r.meal_amount)
-		              for r in self.get("night_rates") or []}
-		meal_gst = flt(_fnb_gst(self.property))
+		from kamra.folio import booking_reading
+		from kamra.tax_split import meal_rate
+		prev_meals = {str(r.stay_date): r for r in self.get("night_rates") or []}
 		meal_reading = booking_reading(self)
 		meal_levy = (meal_reading["levy_on_extras"] and not exempt
 		             and percent)
@@ -1504,19 +1542,19 @@ class Reservation(Document):
 				row["extra_guest_rate"] = flt(b.get("extra_guest_rate"))
 			if not c:
 				continue
-			held_meal = flt(b.meal_amount) if b else prev_meals.get(night)
-			if held_meal is not None:
-				quoted_meal = flt(row.get("meal_amount"))
-				delta = held_meal - quoted_meal
-				if abs(delta) > 0.0000005:
-					out["base"] += delta
-					out["tax"] += delta * meal_gst / 100
-					if meal_levy:
-						one = delta * levy_pct
-						out["base"] += one
-						if levy_taxed:
-							out["tax"] += one * meal_gst / 100
-				row["meal_amount"] = held_meal
+			kept = b or prev_meals.get(night)
+			if kept is not None:
+				# each at its own tax: a meal can be split over two rates
+				for sign, meal in ((1, kept), (-1, row)):
+					one = sign * flt(meal.get("meal_amount"))
+					if not one:
+						continue
+					rate = flt(meal_rate(self.property, meal.get("meal_tax_split"))) / 100
+					levy = one * levy_pct if meal_levy else 0.0
+					out["base"] += one + levy
+					out["tax"] += (one + (levy if levy_taxed else 0)) * rate
+				row["meal_amount"] = flt(kept.meal_amount)
+				row["meal_tax_split"] = kept.get("meal_tax_split")
 			new, new_gst = flt(row["rate"]), flt(row["gst_rate"])
 			base, gst = c["base"], c["gst_rate"]
 			changed = abs(new - base) >= cent_tol(0.01, digits) or (correct and abs(new_gst - gst) >= cent_tol(0.01, digits))

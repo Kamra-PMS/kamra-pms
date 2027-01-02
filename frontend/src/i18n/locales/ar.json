@@ -8046,5 +8046,15 @@
   "You can change this any time in Settings, under Property.": "يمكنك تغيير ذلك في أي وقت من الإعدادات، ضمن العقار.",
   "How do you want to set up?": "كيف تريد الإعداد؟",
   "Simple: a short menu for a small hotel, with bookings, housekeeping, billing, the night audit and basic reports. Advanced: the full menu. Nothing is deleted when you change it, and search still finds every page.": "بسيط: قائمة قصيرة لفندق صغير، فيها الحجوزات والتدبير المنزلي والفواتير والتدقيق الليلي والتقارير الأساسية. متقدم: القائمة الكاملة. لا يُحذف شيء عند التغيير، ويظل البحث يجد كل صفحة.",
-  "Foreign guests: the law makes the hotel keep your passport and visa numbers for one year, then they are cut.": "الضيوف الأجانب: يُلزم القانون الفندق بالاحتفاظ برقمي جواز سفرك وتأشيرتك لمدة سنة، ثم يُختصران."
+  "Foreign guests: the law makes the hotel keep your passport and visa numbers for one year, then they are cut.": "الضيوف الأجانب: يُلزم القانون الفندق بالاحتفاظ برقمي جواز سفرك وتأشيرتك لمدة سنة، ثم يُختصران.",
+  "Discount also applies to meals": "الخصم يشمل الوجبات أيضًا",
+  "On: the same percent moves the meal plan price too. -10 takes 10% off breakfast as well, 10 adds 10% to it. Off: the room price only": "عند التفعيل: تغيّر النسبة نفسها سعر خطة الوجبات أيضًا. ‎-10 تخصم 10% من الإفطار كذلك، و10 تزيده 10%. عند الإيقاف: سعر الغرفة فقط",
+  "Meal plan included": "خطة الوجبات المشمولة",
+  "The meals this rate plan includes. Kamra sends the room and the meals as one price, and its bookings arrive with the meal plan. EP is room only. Empty: the room price only": "الوجبات التي تشملها خطة السعر هذه. يرسل Kamra الغرفة والوجبات بسعر واحد، وتصل حجوزاتها مع خطة الوجبات. EP تعني الغرفة فقط. فارغ: سعر الغرفة فقط",
+  "Meals on OTA bookings": "الوجبات في حجوزات OTA",
+  "For provider rate plans with a meal plan chosen in OTA Room Mappings.": "لخطط أسعار المزود التي اختيرت لها خطة وجبات في ربط غرف OTA.",
+  "When an OTA sells at a discount": "عندما تبيع OTA بسعر مخفّض",
+  "Keep breakfast price": "إبقاء سعر الإفطار",
+  "Share the discount": "تقاسم الخصم",
+  "Keep breakfast price: the meals keep their full price on the bill and the room takes the whole discount. Share the discount: room and meals go down by the same percent from the hotel's own prices for the night. The guest pays the OTA's total either way. For bookings that come in, or are changed by the OTA, from then on.": "إبقاء سعر الإفطار: تبقى الوجبات بسعرها الكامل في الفاتورة وتتحمل الغرفة الخصم كله. تقاسم الخصم: ينخفض سعر الغرفة والوجبات بالنسبة نفسها من أسعار الفندق لتلك الليلة. يدفع الضيف إجمالي OTA في الحالتين. يسري على الحجوزات التي تصل أو تغيّرها OTA من الآن فصاعدًا."
 }

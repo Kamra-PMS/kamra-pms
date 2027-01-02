@@ -143,6 +143,7 @@ export const ratePlansConfig: ScreenConfig = {
     { field: "code", label: "Code", type: "data", required: true },
     { field: "modifier_type", label: "Modifier type", type: "select", options: ["Percent", "Amount", "Absolute"] },
     { field: "modifier_value", label: "Modifier value (-10 = 10% off)", type: "float" },
+    { field: "modifier_on_meals", label: "Discount also applies to meals", type: "check", dependsOn: (d) => (d.modifier_type || "Percent") === "Percent" && !d.own_prices, hint: "On: the same percent moves the meal plan price too. -10 takes 10% off breakfast as well, 10 adds 10% to it. Off: the room price only" },
     { field: "billing_basis", label: "Day-use billing", type: "select", options: ["Nightly", "Hourly", "Block"], hint: "Hourly and Block price same-day stays from the planned times; Nightly keeps one full room night." },
     { field: "hourly_rate", label: "Hourly rate", type: "currency" },
     { field: "min_hours", label: "Minimum hours", type: "float" },
@@ -1123,6 +1124,7 @@ export const channelRoomMappingsConfig: ScreenConfig = {
     { field: "external_room_id", label: "Provider room ID" },
     { field: "external_rate_id", label: "Provider rate ID" },
     { field: "rate_plan", label: "Rate plan" },
+    { field: "meal_plan_code", label: "Meal plan" },
   ],
   form: [
     { field: "connection", label: "Connection", type: "link", linkDoctype: "Channel Manager Connection", linkPropertyScoped: true, required: true },
@@ -1130,6 +1132,7 @@ export const channelRoomMappingsConfig: ScreenConfig = {
     { field: "external_room_id", label: "Provider room ID", type: "data", required: true },
     { field: "external_rate_id", label: "Provider rate plan ID", type: "data" },
     { field: "rate_plan", label: "Rate plan", type: "link", linkDoctype: "Rate Plan", linkPropertyScoped: true, hint: "Empty: the room type's base price" },
+    { field: "meal_plan_code", label: "Meal plan included", type: "select", options: ["EP", "CP", "MAP", "AP"], hint: "The meals this rate plan includes. Kamra sends the room and the meals as one price, and its bookings arrive with the meal plan. EP is room only. Empty: the room price only" },
     { field: "markup_type", label: "Channel markup", type: "select", options: ["Percent", "Amount"], hint: "Added only to prices sent to this rate plan. The desk and the booking page keep the plain price" },
     { field: "markup_value", label: "Markup value", type: "float", dependsOn: (d) => !!d.markup_type, hint: "Percent: 15 sends 115 for a 100 night. Amount: added to each night" },
     { field: "max_rooms", label: "Most rooms for sale", type: "int", hint: "The most rooms of this type the channel may sell each night. Empty or 0: no limit" },

@@ -28,3 +28,7 @@ class ChannelRoomMapping(Document):
 			if plan_prop and plan_prop != conn_prop:
 				frappe.throw(_("Rate plan {0} belongs to {1}, not to this connection's property {2}.").format(
 					self.rate_plan, plan_prop, conn_prop))
+		from kamra.channel_meals import meal_plan_of
+		if self.get("meal_plan_code") and conn_prop and not meal_plan_of(conn_prop, self.meal_plan_code):
+			frappe.throw(_("{0} has no {1} meal plan. Add it in Meal Plans first.").format(
+				conn_prop, self.meal_plan_code))

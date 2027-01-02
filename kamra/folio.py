@@ -722,6 +722,19 @@ def _nightly_room_rate(reservation, date) -> float:
 	return float(rate)
 
 
+def night_as_sold(reservation, date) -> float:
+	"""`_nightly_room_rate` for a fee that stands in for the night. Where a
+	channel sold the room and its meal plan at one price, the fee is that price:
+	the meal is added, at the room's tax so the guest pays what the night cost."""
+	rate = _nightly_room_rate(reservation, date)
+	locked = locked_night(reservation, date)
+	if locked is None or not reservation.get("meal_in_channel_price"):
+		return rate
+	from kamra.tax_split import meal_rate
+	tax = float(meal_rate(reservation.property, locked.get("meal_tax_split")))
+	return rate + float(locked.meal_amount or 0) * (100 + tax) / (100 + float(locked.gst_rate or 0))
+
+
 def _day_use_room_charge(reservation, date) -> tuple[float, float, str] | None:
 	"""Taxable amount, GST rate and label for an hourly/block day-use stay.
 
@@ -1207,10 +1220,12 @@ def post_room_night(reservation, date, folios=None) -> bool:
 			meal_split = split_of(reservation.property, mp)
 			meal_amount = round(float(meal_night_net(
 				reservation.property, mp, reservation.adults or 1,
-				reservation.children, reading)), 6)
+				reservation.children, reading, reservation.plan_on_price())), 6)
 		if meal_amount:
 			from kamra.tax_split import meal_rate
-			_append_extra(folios, reservation, "Meal Plan", {
+			# a channel sold it with the room: whoever pays the room pays it
+			payer_of = "Room" if reservation.get("meal_in_channel_price") else "Meal Plan"
+			_append_extra(folios, reservation, payer_of, {
 				"posting_date": date,
 				"charge_type": "Meal Plan",
 				"reservation": reservation.name,
@@ -1918,8 +1933,7 @@ def policy_fee(reservation, basis: str, pct: float | None = None) -> float:
 	if pct is not None:
 		return percent_fee(reservation, pct)
 	if basis == "First Night":
-		return float(_nightly_room_rate(reservation,
-		                                reservation.check_in_date))
+		return night_as_sold(reservation, reservation.check_in_date)
 	if basis == "Full Stay":
 		return float(reservation.amount_before_tax or 0)
 	return 0.0

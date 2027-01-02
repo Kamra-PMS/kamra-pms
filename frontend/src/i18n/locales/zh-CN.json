@@ -8038,5 +8038,15 @@
   "You can change this any time in Settings, under Property.": "您可以随时在“设置”的“酒店”中更改。",
   "How do you want to set up?": "您想如何设置？",
   "Simple: a short menu for a small hotel, with bookings, housekeeping, billing, the night audit and basic reports. Advanced: the full menu. Nothing is deleted when you change it, and search still finds every page.": "简洁：适合小型酒店的精简菜单，包含预订、客房部、账单、夜审和基本报表。高级：完整菜单。切换时不会删除任何内容，搜索仍可找到所有页面。",
-  "Foreign guests: the law makes the hotel keep your passport and visa numbers for one year, then they are cut.": "外籍宾客：法律要求酒店将您的护照号和签证号保留一年，之后仅保留部分数字。"
+  "Foreign guests: the law makes the hotel keep your passport and visa numbers for one year, then they are cut.": "外籍宾客：法律要求酒店将您的护照号和签证号保留一年，之后仅保留部分数字。",
+  "Discount also applies to meals": "折扣同样适用于餐食",
+  "On: the same percent moves the meal plan price too. -10 takes 10% off breakfast as well, 10 adds 10% to it. Off: the room price only": "开启：同一百分比也会调整餐食计划价格。-10 会让早餐也减 10%，10 则加价 10%。关闭：仅调整房价",
+  "Meal plan included": "包含的餐食计划",
+  "The meals this rate plan includes. Kamra sends the room and the meals as one price, and its bookings arrive with the meal plan. EP is room only. Empty: the room price only": "此房价计划包含的餐食。Kamra 会把房费和餐费合为一个价格发送，由此产生的预订会带上该餐食计划。EP 为仅住宿。留空：仅发送房价",
+  "Meals on OTA bookings": "OTA 预订的餐食",
+  "For provider rate plans with a meal plan chosen in OTA Room Mappings.": "适用于在 OTA 房型映射中选择了餐食计划的渠道房价计划。",
+  "When an OTA sells at a discount": "当 OTA 打折销售时",
+  "Keep breakfast price": "保持早餐价格",
+  "Share the discount": "分摊折扣",
+  "Keep breakfast price: the meals keep their full price on the bill and the room takes the whole discount. Share the discount: room and meals go down by the same percent from the hotel's own prices for the night. The guest pays the OTA's total either way. For bookings that come in, or are changed by the OTA, from then on.": "保持早餐价格：餐食在账单上保持全价，折扣全部由房费承担。分摊折扣：房费和餐费按酒店当晚自有价格降低相同的百分比。两种方式下客人都按 OTA 总价付款。适用于此后收到或由 OTA 更改的预订。"
 }

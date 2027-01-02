@@ -260,8 +260,10 @@ def _change(res, adults, children) -> dict:
 				continue
 			r.extra_guest_rate = flt(now[night].get("extra_guest_rate"))
 			# meals follow the party on nights still to come; billed nights
-			# are not in `open_` and keep the meal they were locked with
-			r.meal_amount = flt(now[night].get("meal_amount"))
+			# are not in `open_` and keep the meal they were locked with. By the
+			# difference: an OTA total holds its own guests' meals in the room price
+			r.meal_amount = max(0.0, flt(r.meal_amount) + flt(now[night].get("meal_amount"))
+			                    - flt(was[night].get("meal_amount")))
 			more = flt(now[night]["rate"]) - flt(was[night]["rate"])
 			if flt(r.hand_price) > 0:
 				if cint(res.get("extra_guest_on_top")) or not on_top:

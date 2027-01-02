@@ -65,7 +65,8 @@ def set_ota_commission(doc, pct) -> None:
 	if doc.get("travel_agent") or not float(pct or 0):
 		return
 	base = (float(doc.amount_before_tax or 0)
-	        or sum(float(n.rate or 0) for n in doc.night_rates))
+	        or sum(float(n.rate or 0) + (float(n.meal_amount or 0) if doc.get("meal_in_channel_price") else 0)
+	               for n in doc.night_rates))
 	from kamra.ledger import calc_digits
 	doc.db_set("commission_amount",
 	           round(base * float(pct) / 100, calc_digits(doc.property)))
@@ -84,7 +85,8 @@ def _connections(property: str | None = None, only_active=True):
 def _mappings(connection: str) -> list[dict]:
 	return frappe.get_all(
 		"Channel Room Mapping", filters={"connection": connection},
-		fields=["room_type", "external_room_id", "external_rate_id", "rate_plan", "occupancies"])
+		fields=["room_type", "external_room_id", "external_rate_id", "rate_plan",
+		        "meal_plan_code", "occupancies"])
 
 
 def _sellable_by_night(property: str, room_type: str, check_in,
@@ -147,8 +149,8 @@ def ari_snapshot(property: str, connection: str | None, days: int = 90, start=No
 	start = str(start or nowdate())
 	end = add_days(start, days)
 
-	def rate(room_type, d, d2):
-		return _one_night_rate(property, room_type, d, d2) if with_rates else None
+	def rate(m, d, d2):
+		return _one_night_rate(property, m.room_type, d, d2, m.get("meal_plan_code")) if with_rates else None
 
 	for m in mappings:
 		row = {"room_type": m.room_type,
@@ -171,7 +173,7 @@ def ari_snapshot(property: str, connection: str | None, days: int = 90, start=No
 			d2 = add_days(d, 1)
 			if str(d) in locked:
 				row["days"].append({"date": str(d), "available": 0,
-				                    "rate": rate(m.room_type, d, d2)})
+				                    "rate": rate(m, d, d2)})
 				continue
 			hold = _block_hold(property, m.room_type, d, d2)
 			if use_siu:
@@ -185,7 +187,7 @@ def ari_snapshot(property: str, connection: str | None, days: int = 90, start=No
 			if sellable:
 				avail = min(avail, sellable[i])
 			row["days"].append({"date": str(d), "available": avail,
-			                    "rate": rate(m.room_type, d, d2)})
+			                    "rate": rate(m, d, d2)})
 		out.append(row)
 	_apply_villa_lockout(out, meta)
 	if connection:  # a channel push, not an iCal feed
@@ -244,9 +246,10 @@ def _apply_channel_terms(rows: list[dict], connection: str) -> None:
 				day["rate"] = float(channel_price(day["rate"], m))
 
 
-def _one_night_rate(property: str, room_type: str, d, d2) -> float:
-	"""The pricing engine's one-night sell rate (2 adults), 0 when the
-	night cannot be quoted - availability still goes out for that day."""
+def _one_night_rate(property: str, room_type: str, d, d2, meal_code: str | None = None) -> float:
+	"""The pricing engine's one-night sell rate (2 adults), with the meal plan
+	`meal_code` in it when the mapping names one. 0 when the night cannot be
+	quoted - availability still goes out for that day."""
 	from kamra.pricing import quote, rates_include_levy
 	try:
 		q = quote(property, room_type, str(d), str(d2), 2, 0, check_restrictions=False,
@@ -265,6 +268,12 @@ def _one_night_rate(property: str, room_type: str, d, d2) -> float:
 			if not _levy_is_taxed(property):
 				levy /= 1 + float(night.get("gst_rate") or 0) / 100
 			rate += levy
+		if meal_code and rate > 0:
+			from kamra.channel_meals import meal_to_send
+			meal = meal_to_send(property, meal_code, 2, None, rate / float(night["rate"]), night["gst_rate"])
+			if meal is None:
+				return 0.0
+			rate += float(meal)
 		return round(rate, 2)
 	except Exception:
 		return 0.0
@@ -718,8 +727,11 @@ def _apply_event(conn, e: dict, requested_reason: str | None = None) -> dict:
 		                    f"{e['currency']}; property currency {property_currency}")
 		# Keep foreign money in the note, never in the property's ledger currency.
 		e = dict(e, total=0, commission=0)
-	if requested_reason:
-		e = dict(e, notes="\n".join(s for s in (e.get("notes"), requested_reason) if s))
+	from kamra.channel_meals import link_event, note_of_event
+	linked = link_event(conn, e)
+	said = [note_of_event(e, linked), requested_reason]
+	if any(said):
+		e = dict(e, notes="\n".join(s for s in (e.get("notes"), *said) if s))
 
 	if e["event"] == "modify" and existing:
 		# A modify payload is the full new state - overwrite the record, never
@@ -733,6 +745,10 @@ def _apply_event(conn, e: dict, requested_reason: str | None = None) -> dict:
 		doc.check_out_date = e["check_out"]
 		doc.adults = e.get("adults") or 2
 		doc.children = e.get("children") or 0
+		# a rate plan Kamra does not know leaves the plans as they are, and the
+		# meal in the channel's price where it was
+		doc.update(linked)
+		meals = "meal_plan" in linked or bool(doc.get("meal_in_channel_price"))
 		if e.get("is_pay_at_hotel") is not None:
 			doc.is_pay_at_hotel = e["is_pay_at_hotel"]
 		# #468 follow-up: a modify carries the contact line too - the new one
@@ -746,7 +762,7 @@ def _apply_event(conn, e: dict, requested_reason: str | None = None) -> dict:
 		if e.get("total") or requested_reason:
 			doc.amount_after_tax = e.get("total") or 0
 		if not doc.auto_price:
-			lock_channel_rates(doc, e.get("total"), e.get("nightly"))
+			lock_channel_rates(doc, e.get("total"), e.get("nightly"), meals=meals)
 		old_transition = frappe.flags.kamra_status_transition
 		try:
 			if requested_reason:
@@ -779,6 +795,7 @@ def _apply_event(conn, e: dict, requested_reason: str | None = None) -> dict:
 		"check_out_date": e["check_out"],
 		"adults": e.get("adults") or 2,
 		"children": e.get("children") or 0,
+		**linked,
 		"source": "OTA",
 		"status": "Requested" if requested_reason else "Confirmed",
 		"channel": e.get("channel"),
@@ -790,7 +807,7 @@ def _apply_event(conn, e: dict, requested_reason: str | None = None) -> dict:
 	})
 	if e.get("total"):
 		doc.amount_after_tax = e["total"]
-		lock_channel_rates(doc, e["total"], e.get("nightly"))
+		lock_channel_rates(doc, e["total"], e.get("nightly"), meals="meal_plan" in linked)
 	try:
 		doc.insert(ignore_permissions=True)
 	except frappe.DuplicateEntryError:
@@ -833,15 +850,17 @@ def split_held_night(property: str, room_type_doc, gross, exempt) -> tuple:
 	return pre, gst
 
 
-def lock_channel_rates(doc, total_after_tax, nightly=None) -> None:
+def lock_channel_rates(doc, total_after_tax, nightly=None, meals: bool = False) -> None:
 	"""Lock an OTA booking's nightly rates from the channel's own prices.
 
 	The OTA sold the stay at its price (`total_after_tax`, tax included), so
 	the folio must bill that - not today's rack rate. The channel's per-night
 	prices say how the total splits across the nights (an even split when it
 	sends none); each night's share has the room tax backed out at the slab
-	its own pre-tax rate falls in. A zero total (currency mismatch, retained
-	for staff) locks nothing."""
+	its own pre-tax rate falls in. With `meals`, the booking's meal plan is in
+	those prices and gets its own line (kamra.channel_meals); without, a meal
+	plan on the booking is a note and the night stays whole. A zero total
+	(currency mismatch, retained for staff) locks nothing."""
 	total = float(total_after_tax or 0)
 	if total <= 0 or not doc.room_type:
 		return
@@ -864,16 +883,24 @@ def lock_channel_rates(doc, total_after_tax, nightly=None) -> None:
 	digits = 6
 	from kamra.ledger import calc_digits
 	money = calc_digits(doc.property)
+	taken = None
+	if meals and doc.get("meal_plan"):
+		from kamra.channel_meals import MealsInTotal
+		taken = MealsInTotal(doc)
+		whole = taken.nights_billed_whole()
 	for i, (d, w) in enumerate(zip(dates, weights, strict=True)):
 		gross = (round(total - running, money) if i == nights - 1
 		         else round(w * scale, money))
 		running += gross
+		meal, meal_gross = taken.of_night(d, gross) if taken and str(d) not in whole else (0, 0)
 		# the OTA's total is the guest's price
-		pre, gst = split_held_night(doc.property, rt, gross, doc.get("levy_exempt"))
+		pre, gst = split_held_night(doc.property, rt, gross - meal_gross, doc.get("levy_exempt"))
 		rows.append({"stay_date": d, "rate": round(float(pre), digits),
-		             "gst_rate": float(gst), "meal_amount": 0,
+		             "gst_rate": float(gst), "meal_amount": meal,
+		             "meal_tax_split": taken.split if meal else None,
 		             "demand_premium_pct": 0})
 	doc.set("night_rates", rows)
+	doc.meal_in_channel_price = int(any(r["meal_amount"] for r in rows))
 	doc.rate_lock_key = None
 
 

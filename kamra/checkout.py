@@ -952,7 +952,7 @@ def early_departure_plan(res) -> dict | None:
 	from frappe.utils import add_days, date_diff
 
 	from kamra.business_date import get_business_date
-	from kamra.folio import _nightly_gst, _nightly_room_rate
+	from kamra.folio import _nightly_gst, night_as_sold
 	from kamra.ledger import home_digits
 	from kamra.settings import get_setting
 
@@ -966,7 +966,7 @@ def early_departure_plan(res) -> dict | None:
 		return None
 	unused = [getdate(add_days(new_out, i))
 	          for i in range(date_diff(booked_out, new_out))]
-	rates = [round(flt(_nightly_room_rate(res, d)), digits) for d in unused]
+	rates = [round(flt(night_as_sold(res, d)), digits) for d in unused]
 	taxes = [flt(_nightly_gst(res, d)) for d in unused]
 	by_tax = {}
 	for rate, tax in zip(rates, taxes):

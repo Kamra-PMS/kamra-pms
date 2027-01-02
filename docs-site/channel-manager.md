@@ -283,6 +283,48 @@ A saved change goes to the channel manager by itself. The rate parity
 check compares the channel manager's price with the marked-up price,
 because that is the price Kamra sent.
 
+## Meal plans on the channels
+
+A rate plan on the channel manager can include meals. Tell Kamra which, and
+it sends the room and the meals as one price, and puts the meal plan on the
+bookings that come back.
+
+1. In **Revenue → Meal Plans**, check the price of the meal plan (CP for
+   breakfast, MAP for breakfast and dinner, AP for all meals, EP for room
+   only). See [Add meal plans](/revenue#add-meal-plans).
+2. In **Revenue → OTA Room Mappings**, open the row of the provider's rate
+   plan and choose **Meal plan included**.
+3. Click **Save**. The new price goes out by itself.
+
+With a room at 330 and breakfast at 50 per guest, a breakfast rate plan is
+sent at 430 for two guests, 380 for one. A rate plan with its own **Rate
+plan** in Kamra moves the room first, then the meals are added; see
+[Create a rate plan](/revenue#create-a-rate-plan) to discount the meals as
+well. Leave **Meal plan included** empty to send the room price only.
+
+A booking on that rate plan arrives with the meal plan, so the breakfast
+list and the bill show it. The guest always owes the channel's total: the
+meals are taken out of it, at their own price, on their own line.
+When the booking is billed to the channel or a company, whoever pays for the
+room pays for these meals too.
+
+**When the channel sells at a discount**, choose who carries it in
+**Settings → Revenue → Meals on OTA bookings**. For the same room sold at
+400 instead of 430:
+
+| When an OTA sells at a discount | Room | Breakfast | Guest pays |
+| --- | --- | --- | --- |
+| Keep breakfast price | 300 | 100 | 400 |
+| Share the discount | 307 | 93 | 400 |
+
+A rate plan with no meal plan chosen, or that is not mapped, still books at
+the channel's total. What the channel wrote about meals is kept in the
+booking's notes for your staff.
+
+If you priced breakfast with a **Channel markup** or an **Amount** rate plan
+until now, take that off when you choose the meal plan, or the guest is
+charged twice.
+
 ## Is any of this gated?
 
 No. The integrations are open source like everything else. You pay the

@@ -636,6 +636,15 @@ MODULES: tuple[Module, ...] = (
 				S("overbooking_pct", "Overbooking allowance", "number", 0, P, min=0, max=50, unit="%",
 				  hint="0 never oversells. A room type can override this."),
 			)),
+			Section("channel_meals", "Meals on OTA bookings",
+			        "For provider rate plans with a meal plan chosen in OTA Room Mappings.", (
+				S("ota_discount_meals", "When an OTA sells at a discount", "select", "Keep breakfast price",
+				  options=("Keep breakfast price", "Share the discount"),
+				  hint="Keep breakfast price: the meals keep their full price on the bill and the room takes "
+				       "the whole discount. Share the discount: room and meals go down by the same percent "
+				       "from the hotel's own prices for the night. The guest pays the OTA's total either way. "
+				       "For bookings that come in, or are changed by the OTA, from then on."),
+			)),
 		),
 	),
 	Module(

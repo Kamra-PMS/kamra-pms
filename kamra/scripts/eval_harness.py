@@ -15688,6 +15688,65 @@ def t_activity_log_covers_edits():
 		assert any(a == action and text in (t or "") for a, t in said), f"{action} not in the log"
 
 
+@check("channel meal plans: room and breakfast go out as one price, come back as two lines, and the guest owes the channel's total")
+def t_channel_meal_plans():
+	from kamra import channel_ari
+	from kamra import channel_manager as cm
+	from kamra.channels import provider_for
+	from kamra.folio import open_folio, post_remaining_nights
+	from kamra.settings import clear_cache, write_kv
+	MP = "EVAL Channel Meals"
+	bed, _v, _r = _inv_property(MP, "IVM", rooms=6, with_villa=False)
+	frappe.db.set_value("Room Type", bed, "base_price", 330)
+	frappe.clear_document_cache("Room Type", bed)
+	cp = frappe.get_doc({"doctype": "Meal Plan", "property": MP, "code": "CP", "label": "Breakfast",
+	                     "price_per_adult": 50, "price_per_child": 50}).insert(ignore_permissions=True).name
+	nr = frappe.get_doc({"doctype": "Rate Plan", "property": MP, "rate_plan_name": "Eval NR", "code": "NR",
+	                     "modifier_type": "Percent", "modifier_value": -10,
+	                     "modifier_on_meals": 1}).insert(ignore_permissions=True).name
+	conn = frappe.get_doc({"doctype": "Channel Manager Connection", "property": MP, "provider": "Channex",
+	                       "active": 1, "external_property_id": "eval-ivm",
+	                       "webhook_secret": "eval"}).insert(ignore_permissions=True)
+	for rate_id, plan, code in (("m-cp", None, "CP"), ("m-nr", nr, "CP"), ("m-plain", None, None)):
+		frappe.get_doc({"doctype": "Channel Room Mapping", "connection": conn.name, "room_type": bed,
+		                "external_room_id": "m-bed", "external_rate_id": rate_id, "rate_plan": plan,
+		                "meal_plan_code": code}).insert(ignore_permissions=True)
+	ci, co = str(add_days(nowdate(), 40)), str(add_days(nowdate(), 41))
+	cells = channel_ari.restriction_cells(conn, ci, ci)
+	plain, with_cp, with_nr = (float(cells[r][ci]["rate"]) for r in ("m-plain", "m-cp", "m-nr"))
+	assert plain > 0 and with_cp > plain and with_nr < with_cp, cells
+	assert abs(with_nr - with_cp * 0.9) < 0.02, (with_cp, with_nr)
+
+	def booked(ref, rate_id, total):
+		cm._apply_booking(conn, provider_for("Channex").parse_webhook(conn, {
+			"status": "new", "ota_reservation_code": ref, "ota_name": "Booking.com",
+			"arrival_date": ci, "departure_date": co, "customer": {"name": "Eval", "surname": ref},
+			"rooms": [{"room_type_id": "m-bed", "rate_plan_id": rate_id, "days": {ci: str(total)},
+			           "occupancy": {"adults": 2}, "meta": {"meal_plan": "Breakfast included"}}]}))
+		doc = frappe.get_doc("Reservation", {"property": MP, "ota_ref": ref})
+		open_folio(doc)
+		post_remaining_nights(doc)
+		folio = frappe.get_doc("Folio", {"reservation": doc.name, "folio_type": "Guest"})
+		paid = sum(float(c.total) for c in folio.charges) + float(folio.rounding_adjustment or 0)
+		assert abs(paid - total) < 0.02, (ref, paid, total)
+		return doc, sum(float(c.total) for c in folio.charges if c.charge_type == "Meal Plan")
+
+	try:
+		doc, full = booked("EVAL-MEAL-1", "m-cp", 400)
+		assert doc.meal_plan == cp and 0 < full < 400 and not doc.special_requests, (doc.meal_plan, full)
+		doc, less = booked("EVAL-MEAL-2", "m-nr", 380)
+		assert doc.rate_plan == nr and abs(less - full * 0.9) < 0.02, (doc.rate_plan, full, less)
+		write_kv(MP, "ota_discount_meals", "Share the discount")
+		clear_cache(MP)
+		_doc, shared = booked("EVAL-MEAL-3", "m-cp", 200)
+		assert 0 < shared < full, (shared, full)
+		doc, none = booked("EVAL-MEAL-4", "m-plain", 400)
+		assert not doc.meal_plan and not none and "Breakfast included" in doc.special_requests, doc.special_requests
+	finally:
+		write_kv(MP, "ota_discount_meals", "Keep breakfast price")
+		clear_cache(MP)
+
+
 def execute():
 	global RT, ROOM
 	# frappe.locale.get_locale_value crashes (UnboundLocalError) when no
@@ -15718,7 +15777,7 @@ def execute():
 		           t394,
 		           t103, t104, t110, t111, t112, t113, t114, t115, t120, t121, t140, t141,
 		           t142, t143, t150, t151, t152, t153, t170, t171, t172, t173, t174, t176, t393,
-		           t177, t178, t179, t160, t161, t162, t163, t164, t165, t166, t167, t130,
+		           t177, t178, t179, t160, t161, t_channel_meal_plans, t162, t163, t164, t165, t166, t167, t130,
 		           t131, t132, t133, t134, t135, t136, t137, t138, t139, t180, t181, t182,
 		           t183, t184, t185, t186, t190, t191, t192, t193, t194,
 		           t200, t201, t202, t203, t204, t391,

@@ -13,6 +13,7 @@
   "external_room_id",
   "external_rate_id",
   "rate_plan",
+  "meal_plan_code",
   "occupancies",
   "sb_channel_terms",
   "markup_type",
@@ -62,6 +63,13 @@
    "options": "Rate Plan",
    "in_list_view": 1,
    "description": "The Kamra rate plan this provider rate plan sells. Blank: the room type's base price."
+  },
+  {
+   "fieldname": "meal_plan_code",
+   "fieldtype": "Select",
+   "label": "Meal plan included",
+   "options": "\nEP\nCP\nMAP\nAP",
+   "description": "The meals this provider rate plan includes. Kamra sends the room and the meal plan as one price, and a booking on it arrives with the meal plan. EP is room only. Blank: room price only, and no meal plan on the booking."
   },
   {
    "fieldname": "occupancies",
@@ -158,5 +166,5 @@
  "actions": [],
  "states": [],
  "allow_rename": 0,
- "modified": "2026-12-12 10:00:00.000000"
+ "modified": "2027-01-02 12:00:00.000000"
 }

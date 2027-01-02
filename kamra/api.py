@@ -3967,8 +3967,10 @@ def change_stay_company(reservation: str, reason: str,
 	res.db_set({"company": company, "booking_type": booking_type})
 
 	def company_pays(c) -> bool:
+		# a meal plan a channel sold with the room goes with it (post_room_night)
+		with_room = c.charge_type == "Meal Plan" and c.auto_posted and res.get("meal_in_channel_price")
 		return bool(company) and not c.is_alcohol and _company_pays(
-			company, c.charge_type, res.property)
+			company, "Room" if with_room else c.charge_type, res.property)
 
 	moved = 0
 	guest = frappe.db.get_value(

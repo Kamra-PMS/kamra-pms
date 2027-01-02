@@ -14,6 +14,7 @@
   "column_break_a",
   "modifier_type",
   "modifier_value",
+  "modifier_on_meals",
   "own_prices",
   "cancellation_policy",
   "is_default",
@@ -65,6 +66,14 @@
    "fieldtype": "Float",
    "label": "Modifier Value",
    "depends_on": "eval:!doc.own_prices"
+  },
+  {
+   "default": "0",
+   "depends_on": "eval:!doc.own_prices && doc.modifier_type=='Percent'",
+   "description": "Off: the modifier moves the room price only. On: the same percent moves the meal plan price too, so -10 also takes 10% off breakfast and 10 adds 10% to it. Bookings already made keep their price.",
+   "fieldname": "modifier_on_meals",
+   "fieldtype": "Check",
+   "label": "Discount also applies to meals"
   },
   {
    "default": "0",
@@ -137,7 +146,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-18 12:00:00.000000",
+ "modified": "2027-01-02 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Rate Plan",

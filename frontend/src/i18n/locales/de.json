@@ -8016,5 +8016,15 @@
   "You can change this any time in Settings, under Property.": "Sie können das jederzeit in den Einstellungen unter Objekt ändern.",
   "How do you want to set up?": "Wie möchten Sie einrichten?",
   "Simple: a short menu for a small hotel, with bookings, housekeeping, billing, the night audit and basic reports. Advanced: the full menu. Nothing is deleted when you change it, and search still finds every page.": "Einfach: ein kurzes Menü für ein kleines Hotel mit Buchungen, Housekeeping, Abrechnung, Nachtprüfung und einfachen Berichten. Erweitert: das volle Menü. Beim Wechsel wird nichts gelöscht, und die Suche findet weiterhin jede Seite.",
-  "Foreign guests: the law makes the hotel keep your passport and visa numbers for one year, then they are cut.": "Ausländische Gäste: Das Hotel muss Ihre Pass- und Visumnummer gesetzlich ein Jahr lang aufbewahren, danach werden sie gekürzt."
+  "Foreign guests: the law makes the hotel keep your passport and visa numbers for one year, then they are cut.": "Ausländische Gäste: Das Hotel muss Ihre Pass- und Visumnummer gesetzlich ein Jahr lang aufbewahren, danach werden sie gekürzt.",
+  "Discount also applies to meals": "Rabatt gilt auch für Mahlzeiten",
+  "On: the same percent moves the meal plan price too. -10 takes 10% off breakfast as well, 10 adds 10% to it. Off: the room price only": "Ein: Derselbe Prozentsatz ändert auch den Preis des Verpflegungsplans. -10 nimmt auch vom Frühstück 10 % weg, 10 schlägt 10 % auf. Aus: nur der Zimmerpreis",
+  "Meal plan included": "Enthaltener Verpflegungsplan",
+  "The meals this rate plan includes. Kamra sends the room and the meals as one price, and its bookings arrive with the meal plan. EP is room only. Empty: the room price only": "Die Mahlzeiten, die dieser Preisplan enthält. Kamra sendet Zimmer und Mahlzeiten als einen Preis, und die Buchungen kommen mit dem Verpflegungsplan an. EP ist nur Übernachtung. Leer: nur der Zimmerpreis",
+  "Meals on OTA bookings": "Mahlzeiten bei OTA-Buchungen",
+  "For provider rate plans with a meal plan chosen in OTA Room Mappings.": "Für Preispläne des Anbieters, denen in OTA-Einheitenzuordnungen ein Verpflegungsplan zugewiesen ist.",
+  "When an OTA sells at a discount": "Wenn eine OTA mit Rabatt verkauft",
+  "Keep breakfast price": "Frühstückspreis beibehalten",
+  "Share the discount": "Rabatt aufteilen",
+  "Keep breakfast price: the meals keep their full price on the bill and the room takes the whole discount. Share the discount: room and meals go down by the same percent from the hotel's own prices for the night. The guest pays the OTA's total either way. For bookings that come in, or are changed by the OTA, from then on.": "Frühstückspreis beibehalten: Die Mahlzeiten stehen mit vollem Preis auf der Rechnung, das Zimmer trägt den ganzen Rabatt. Rabatt aufteilen: Zimmer und Mahlzeiten sinken um denselben Prozentsatz gegenüber den eigenen Preisen des Hotels für die Nacht. Der Gast zahlt in beiden Fällen den Gesamtpreis der OTA. Für Buchungen, die ab dann eingehen oder von der OTA geändert werden."
 }

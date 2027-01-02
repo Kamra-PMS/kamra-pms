@@ -8178,5 +8178,11 @@
   "Remind once more this many days before arrival": "เตือนอีกครั้งก่อนวันเข้าพักกี่วัน",
   "0 = no reminder. Sent only if it is still unpaid.": "0 = ไม่เตือน ส่งเฉพาะเมื่อยังไม่ชำระ",
   "Payment request: subject": "คำขอชำระเงิน: หัวเรื่อง",
-  "Payment request: text": "คำขอชำระเงิน: ข้อความ"
+  "Payment request: text": "คำขอชำระเงิน: ข้อความ",
+  "Discount also applies to meals": "ส่วนลดใช้กับอาหารด้วย",
+  "Meal plan included": "แพ็กเกจอาหารที่รวมอยู่",
+  "Meals on OTA bookings": "อาหารในการจองจาก OTA",
+  "When an OTA sells at a discount": "เมื่อ OTA ขายลดราคา",
+  "Keep breakfast price": "คงราคาอาหารเช้า",
+  "Share the discount": "แบ่งส่วนลด"
 }
