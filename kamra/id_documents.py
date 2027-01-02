@@ -183,3 +183,16 @@ def discard_id_document(reservation: str) -> int:
 	except Exception:
 		frappe.log_error(title=f"ID document discard failed: {reservation}")
 	return gone
+
+
+def delete_id_document(reservation: str) -> bool:
+	"""Deleted by hand, not "discarded at checkout": the booking is as if no ID
+	picture had been taken. False when the picture is still there, for
+	discard_id_document logs and carries on; here the caller must not."""
+	discard_id_document(reservation)
+	if _existing(reservation):
+		return False
+	frappe.db.set_value("Reservation", reservation, {
+		"id_document_source": None, "id_document_on": None, "id_document_discarded": 0,
+	}, update_modified=False)
+	return True

@@ -2936,6 +2936,45 @@ def t43_delete():
 	assert not frappe.db.get_value("Stay Occupant", row, "id_file")
 
 
+@check("ID picture: checked in, it is the profile's; old stays keep theirs; one button deletes them all")
+def t43_carry():
+	from kamra import api
+	from kamra.guest_documents import remove_all_id_pictures
+	room = frappe.db.exists("Room", {"property": P, "room_number": "E43C"}) or frappe.get_doc({
+		"doctype": "Room", "property": P, "room_number": "E43C", "room_type": RT,
+	}).insert(ignore_permissions=True).name
+	g = _guest("ID Carry Guest", "+91 70000 04343")
+	was = frappe.db.get_value("Property", P, "id_retention")
+	frappe.db.set_value("Property", P, "id_retention", "Store")
+
+	def stay(shade=None):
+		res = _res(g, nowdate(), add_days(nowdate(), 1), room)
+		if shade:
+			api.upload_id_document(res.name, _id_photo(shade))
+		res.reload()
+		res.status = "Checked In"
+		res.save(ignore_permissions=True)
+		_checkout_unsettled(res.name)
+		return res.name
+
+	def shown(name):
+		return frappe.db.get_value("Reservation", name, "id_document")
+	try:
+		first = stay((200, 30, 30))
+		taken = shown(first)
+		assert taken and frappe.db.get_value("Guest", g, "id_file") == taken, "the profile did not get the ID"
+		second = stay()  # no picture taken: the profile's is the one used
+		assert shown(second) == taken, shown(second)
+		third = stay((30, 30, 200))
+		assert frappe.db.get_value("Guest", g, "id_file") == shown(third) != taken, "the new ID did not replace it"
+		assert shown(first) == shown(second) == taken, "an old stay lost its ID"
+		assert remove_all_id_pictures(g)["stays"] == 3
+		assert not frappe.db.get_value("Guest", g, "id_file")
+		assert not any(shown(n) for n in (first, second, third))
+	finally:
+		frappe.db.set_value("Property", P, "id_retention", was)
+
+
 @check("pre-checkin: ID photo stored privately, discarded at checkout per policy")
 def t34():
 	import base64
@@ -15709,7 +15748,7 @@ def execute():
 		           t29, t30, t31, t32, t_calendar_night_price, t_derived_room_early_bird, t33,
 		           t34, t35, t36, t37, t38, t_kitchen_paid_tickets,
 		           t39, t39b, t39c, t39d, t40, t41,
-		           t42, t43, t43_delete, t44, t45, t46, t47,
+		           t42, t43, t43_delete, t43_carry, t44, t45, t46, t47,
 		           t47b, t47c, t_payment_link_confirms_hold, t47d, t48,
 		           t49, t50, t51, t53, t54, t55, t56, t57, t58, t59, t60, t61,
 		           t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73,

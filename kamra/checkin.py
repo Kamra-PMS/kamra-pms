@@ -721,6 +721,9 @@ def _flow_payload(res, steps, ctx, guest) -> dict:
 			# where the ID picture on file hangs: this stay, or the profile
 			"id_picture": "stay" if res.get("id_document")
 			else "profile" if guest and guest.get("id_file") else None,
+			# the profile shows the stay's picture, so deleting it takes both
+			"id_on_profile": bool(guest and guest.get("id_file") and
+			                      res.get("id_document") in (None, "", guest.get("id_file"))),
 			# what the profile already holds, so the desk can reuse it instead
 			# of asking again; warnings only, never a reason to stop a check-in
 			"id_expiry_date": str(guest.get("id_expiry_date") or "") or None if guest else None,

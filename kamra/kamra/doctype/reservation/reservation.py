@@ -1859,6 +1859,9 @@ class Reservation(Document):
 		# it pays the stay, so it moves to the Guest ledger
 		from kamra.ledger import transfer_advances_to_guest
 		transfer_advances_to_guest(self.name)
+		# the ID picture, to and from the guest's profile
+		from kamra.id_carry import carry
+		carry(self)
 		self.log_action("check_in", minutes_saved=10)
 
 	def handle_reinstate(self):

@@ -694,7 +694,7 @@
    "fieldname": "id_document_source",
    "fieldtype": "Select",
    "label": "ID Captured By",
-   "options": "\nGuest\nDesk",
+   "options": "\nGuest\nDesk\nProfile",
    "read_only": 1,
    "no_copy": 1
   },

@@ -9,11 +9,10 @@ Three rules shape it:
 1. It reads; it never blocks. A missing or expired ID is a warning for the
    desk (see the `warnings` note in api.reservation_detail): the guest is at
    the counter with the card in hand and no arrival is refused over paper.
-2. The scan belongs to a stay, not to the profile (kamra.id_documents), so a
-   scan is reported here only when a past stay still holds one. Under the
-   property's "Verify & Discard" retention nothing is held after checkout,
-   and the profile keeps only the type, the last four digits, the dates and
-   the fact that the ID was verified.
+2. The profile keeps the latest ID picture and each stay the one it was
+   checked in with (kamra.id_carry). Under the property's "Verify & Discard"
+   retention nothing is held after checkout, and the profile keeps only the
+   type, the last four digits, the dates and the fact that the ID was verified.
 3. Numbers are returned as stored. Verify & Discard has already masked them
    to the last four digits at checkout (api._scrub_stay_ids), or a year later
    for a foreign guest in India (foreign_guests.mask_old_numbers).
@@ -26,10 +25,10 @@ import mimetypes
 
 import frappe
 from frappe import _
-from frappe.utils import add_days, getdate, nowdate
+from frappe.utils import add_days, get_datetime, getdate, nowdate
 
 from kamra.activity import log_row
-from kamra.authz import require_perm
+from kamra.authz import require_perm, restricted_properties
 
 # a document that ends within this many days is flagged as "expiring"
 EXPIRING_DAYS = 30
@@ -73,13 +72,15 @@ def guest_documents(guest: str, scope=None) -> dict:
 	stays = frappe.get_all(
 		"Reservation", filters=filters,
 		fields=["name", "property", "status", "check_in_date",
-		        "id_document", "id_document_on", "id_document_discarded"],
+		        "id_document", "id_document_on", "id_document_discarded", "id_document_source"],
 		order_by="check_in_date desc")
 	# a stay "used" the ID when it was captured there, whether or not the
 	# scan is still held
 	used = [r for r in stays if r.id_document or r.id_document_discarded]
 	held = [r for r in used if r.id_document]
-	last_used = max((r.id_document_on for r in used if r.id_document_on), default=None)
+	# a picture that came from the profile was used at that check-in, not when it was taken
+	last_used = max((get_datetime(r.check_in_date if r.id_document_source == "Profile" else r.id_document_on)
+	                 for r in used if r.id_document_on), default=None)
 	if not last_used and used:
 		last_used = used[0].check_in_date
 
@@ -99,6 +100,9 @@ def guest_documents(guest: str, scope=None) -> dict:
 			# fetched through api.id_document_image, which is role gated
 			"scan_reservation": held[0].name if held else None,
 			"scan_on": (str(held[0].id_document_on or "") or None) if held else None,
+			# what "Delete from all stays" would take
+			"scans": len(held),
+			"scan_in_house": any(r.status == "Checked In" for r in held),
 			# an image kept on the profile itself (fetched through guest_file)
 			"file": bool(g.get("id_file")),
 		},
@@ -141,12 +145,14 @@ def _retention(guest: str, stays=None) -> str | None:
 
 def _drop(guest: str, field: str) -> None:
 	"""Delete the field's files, including older uploads that recorded only
-	their URL and not the field."""
+	their URL and not the field. The same photo may also be another document of
+	the guest's (one picture as ID and address proof): that one stays."""
 	from kamra.privacy import _delete_files
 
+	urls = frappe.db.get_value("Guest", guest, list(GUEST_FILES.values()), as_dict=True) or {}
+	url = urls.pop(field, None)
 	_delete_files("Guest", guest, field)
-	url = frappe.db.get_value("Guest", guest, field)
-	if url:
+	if url and url not in urls.values():
 		_delete_files("Guest", guest, url=url)
 
 
@@ -170,6 +176,9 @@ def save_guest_file(guest: str, kind: str, data: str) -> dict:
 	if kind != "photo" and _retention(guest) == "Verify & Discard":
 		frappe.throw(_("This property does not keep ID images. Verify the ID at check-in instead."))
 	clean = _sanitise(_decode(data))
+	if kind == "id":
+		from kamra.id_carry import keep_for_its_stay
+		keep_for_its_stay(guest)
 	_drop(guest, field)
 	f = save_file(fname=f"{kind}-{guest}.jpg", content=clean, dt="Guest", dn=guest,
 	              df=field, is_private=1, folder="Home/Attachments")
@@ -223,3 +232,33 @@ def remove_guest_file(guest: str, kind: str) -> dict:
 		log_action(f"guest_{kind}_delete", "Guest", guest, stay[0] if stay else None,
 		           rationale=f"{GUEST_FILE_NAMES[kind]} deleted from the guest's profile")
 	return {"ok": True}
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Guest", "handle_guests", scope={"guest": "Guest"})
+def remove_all_id_pictures(guest: str) -> dict:
+	"""Delete the guest's ID picture for good, from the profile and from every
+	stay of theirs (a guest who asks for it to be removed). The name, the stays,
+	the bills and the other pictures stay. Also needs Guest: delete_id_picture."""
+	from kamra.id_documents import DOC_FIELD, delete_id_document
+
+	check_may_delete_id()
+	stays = frappe.get_all("Reservation", filters={"guest": guest},
+	                       fields=["name", "property", DOC_FIELD], order_by="check_in_date desc")
+	allowed = restricted_properties()
+	if allowed is not None and {s.property for s in stays} - allowed:
+		frappe.throw(_("This guest also stayed at a property you don't manage. Ask an admin with "
+		               "access to every property to delete these pictures."), frappe.PermissionError)
+	attached = set(frappe.get_all("File", pluck="attached_to_name", filters={
+		"attached_to_doctype": "Reservation", "attached_to_field": DOC_FIELD,
+		"attached_to_name": ["in", [s.name for s in stays] or [""]]}))
+	held = [s.name for s in stays if s[DOC_FIELD] or s.name in attached]
+	_drop(guest, "id_file")
+	frappe.db.set_value("Guest", guest, "id_file", None)
+	for name in held:
+		if not delete_id_document(name):
+			frappe.throw(_("The picture could not be deleted. Try again."))
+	from kamra.savings import log_action
+	log_action("guest_id_delete_all", "Guest", guest, stays[0].property if stays else None,
+	           rationale=f"ID picture deleted from the guest's profile and from {len(held)} stay(s)")
+	return {"ok": True, "stays": len(held)}

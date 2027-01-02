@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from "react"
 import { Camera, Check, Loader2, Plus, RefreshCw, TriangleAlert } from "lucide-react"
-import { call } from "../lib/api"
+import { call, type IdUploadResult } from "../lib/api"
 import { Button } from "./ui/button"
 import CameraCapture from "./CameraCapture"
 import PhotoButton from "./PhotoButton"
@@ -50,7 +50,8 @@ export function IdDocumentField({
   params: Record<string, unknown>
   /** Server-side truth: has this booking already got one? */
   uploaded: boolean
-  onUploaded: () => void | Promise<void>
+  /** After a picture is saved, with the server's answer; after a delete, without. */
+  onUploaded: (saved?: IdUploadResult) => void | Promise<void>
   label?: string
   hint?: string
   /** The desk's check-in: a Photo button beside Add photo takes the picture
@@ -71,11 +72,11 @@ export function IdDocumentField({
     setErr(null)
     try {
       const data = await picture()
-      await call(method, { ...params, data })
+      const answer = await call<IdUploadResult>(method, { ...params, data })
       // Kept only for this session: Frappe refuses a Guest session any private
       // file, so after a reload the guest sees "received", never the image.
       setPreview(data)
-      onUploaded()
+      onUploaded(answer ?? {})
     } catch (e) {
       setErr(e instanceof Error ? translate(e.message) : String(e))
     } finally {
@@ -122,7 +123,7 @@ export function IdDocumentField({
           </div>
           {saved && have && (
             <SavedPicture label={translate("Picture of the ID")} fresh={preview ?? undefined} load={saved.load}
-              onProfile={saved.onProfile && !preview}
+              onProfile={saved.onProfile}
               onDelete={saved.remove && (async () => {
                 await saved.remove?.()
                 await onUploaded()

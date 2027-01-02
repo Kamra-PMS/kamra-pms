@@ -24,6 +24,7 @@ import { Button } from "./ui/button"
 import { Badge } from "./ui/badge"
 import { Sheet } from "./ui/sheet"
 import { IdDocumentField } from "./IdDocumentField"
+import OwnIdQuestion, { type TakenId } from "./OwnIdQuestion"
 import CheckInGuests, { type GuestOccupant } from "./CheckInGuests"
 import NationalityList from "./NationalityList"
 import OtaAccountOffer, { type OtaOffer } from "./OtaAccountOffer"
@@ -106,6 +107,8 @@ interface Flow {
     id_on_file: boolean
     /** where the ID picture on file hangs: this stay, or the guest's profile */
     id_picture: "stay" | "profile" | null
+    /** the profile shows this same picture */
+    id_on_profile: boolean
     /** what the profile already holds: warnings for the desk, never a block */
     id_status: "none" | "valid" | "expiring" | "expired"
     id_expiry_date: string | null
@@ -370,6 +373,8 @@ export default function CheckInDialog(props: {
   })
   const [travel, setTravel] = useState<Record<string, string>>({})
   const [detailsDirty, setDetailsDirty] = useState(false)
+  // the ID picture just taken, and of which guest: n makes every picture a question of its own
+  const [taken, setTaken] = useState<(TakenId & { guest: string | null; n: number }) | null>(null)
   // what an ID scan read beyond the form's fields; saved with the details
   const [scanned, setScanned] = useState<IdRead | null>(null)
   const [payer, setPayer] = useState("")
@@ -941,9 +946,12 @@ export default function CheckInDialog(props: {
                 params={{ reservation: r.name }}
                 key={`${flow.guest.name}:${flow.guest.id_picture}`}
                 uploaded={!!flow.guest.id_picture}
-                onUploaded={refresh}
+                onUploaded={(saved) => {
+                  setTaken((was) => saved ? { ...saved, guest: flow.guest.name, n: (was?.n ?? 0) + 1 } : null)
+                  return refresh()
+                }}
                 saved={{
-                  onProfile: flow.guest.id_picture === "profile",
+                  onProfile: flow.guest.id_on_profile,
                   load: () => flow.guest.id_picture === "profile" && flow.guest.name
                     ? guestFile(flow.guest.name, "id") : idDocumentImage(r.name),
                   remove: mayDeleteId ? () => flow.guest.id_picture === "profile" && flow.guest.name
@@ -952,6 +960,11 @@ export default function CheckInDialog(props: {
                 label={t("Photograph the guest's ID")}
                 camera
               />
+              {taken && taken.guest === flow.guest.name && (
+                <OwnIdQuestion key={taken.n} reservation={r.name} taken={taken}
+                  guestName={flow.guest.full_name} onSaved={refresh}
+                  onAnswer={(answer) => setTaken((was) => was && { ...was, answer })} />
+              )}
               {foreign && (
                 <div className="space-y-3 rounded-xl border border-zinc-200 bg-white p-4">
                   <div className="flex flex-wrap items-start justify-between gap-2">
@@ -1028,7 +1041,7 @@ export default function CheckInDialog(props: {
                       method="kamra.guest_documents.save_guest_file"
                       params={{ guest: flow.guest.name, kind: "visa" }}
                       uploaded={flow.guest.visa_on_file}
-                      onUploaded={load}
+                      onUploaded={() => load()}
                       label={t(flow.vocabulary.visa_photo_label)}
                     />
                   )}
