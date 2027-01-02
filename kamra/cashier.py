@@ -1294,8 +1294,9 @@ def receive_transfer(transfer: str, pin: str | None = None):
 @frappe.whitelist(methods=["POST"])
 @require_perm("Cashier Session", "manage_cash_office")
 def bank_deposit(cash_office: str, amount: float, notes: str | None = None,
-                 pin: str | None = None):
-	"""Cash leaves the safe for the bank."""
+                 pin: str | None = None, idempotency_key: str | None = None):
+	"""Cash leaves the safe for the bank. A retry with the same
+	idempotency_key returns the first deposit instead of banking it twice."""
 	office = frappe.db.get_value("Cashier Terminal", cash_office,
 	                             ["name", "property", "kind"], as_dict=True)
 	if not office or office.kind != "Cash Office":
@@ -1308,6 +1309,16 @@ def bank_deposit(cash_office: str, amount: float, notes: str | None = None,
 		frappe.throw("Amount must be positive.")
 	# Serialise on the safe, then read the balance the lock waited for.
 	_lock_cash_office(office.name)
+	key = (idempotency_key or "").strip() or None
+	# a second press waits on that lock too, so it reads past its own snapshot
+	done = key and frappe.db.get_value(
+		"Cash Transfer", {"idempotency_key": key},
+		["name", "from_terminal", "amount"], as_dict=True, for_update=True)
+	if done:
+		if done.from_terminal != office.name or abs(float(done.amount) - amt) > _MONEY_TOLERANCE:
+			frappe.throw("This idempotency_key was already used for another deposit.")
+		return {"ok": True, "idempotent_replay": 1, "transfer": done.name,
+		        "safe": _safe_balance(office.name, for_update=True)}
 	if amt > _safe_balance(office.name, for_update=True)["balance"] + _MONEY_TOLERANCE:
 		frappe.throw("That is more than the safe holds.")
 	now = now_datetime()
@@ -1317,6 +1328,7 @@ def bank_deposit(cash_office: str, amount: float, notes: str | None = None,
 		"from_terminal": office.name, "requested_by": frappe.session.user, "requested_at": now,
 		"received_by": frappe.session.user, "received_at": now,
 		"notes": (notes or "")[:500] or None,
+		"idempotency_key": key,
 	}).insert(ignore_permissions=True)
 	from kamra.localization import money_text
 	log_row("bank_deposit", "Cash Transfer", doc.name, office.property,
