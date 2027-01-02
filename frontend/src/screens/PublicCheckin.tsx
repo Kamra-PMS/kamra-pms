@@ -8,6 +8,7 @@ import { SignaturePad } from "../components/SignaturePad"
 import { IdDocumentField } from "../components/IdDocumentField"
 import NationalityList from "../components/NationalityList"
 import { normalizeNationality } from "../lib/nationalities"
+import { cn } from "../lib/utils"
 import { GuestLaundryCard } from "./laundry/GuestLaundryCard"
 import { GuestSelfServiceCard } from "./GuestSelfServiceCard"
 import { adoptUiLocale } from "../lib/money"
@@ -136,7 +137,10 @@ interface Info {
   }
   /** the others staying, as named at booking (name and age only). A locked
    *  row was confirmed by the desk and cannot be changed here. */
-  occupants?: { row: string; full_name: string; age: number | null; has_id: boolean; locked: boolean }[]
+  occupants?: {
+    row: string; full_name: string; age: number | null
+    nationality?: string | null; has_id: boolean; locked: boolean
+  }[]
 }
 
 interface Companion {
@@ -144,6 +148,7 @@ interface Companion {
   locked: boolean
   full_name: string
   age: string
+  nationality: string
   id_type: string
   id_number: string
   has_id: boolean
@@ -191,6 +196,7 @@ export default function PublicCheckin() {
         setOthers((i.occupants ?? []).map((o) => ({
           row: o.row, locked: o.locked,
           full_name: o.full_name, age: o.age != null ? String(o.age) : "",
+          nationality: o.nationality ?? i.guest.nationality ?? i.default_nationality ?? "",
           id_type: i.id_types[0] ?? "", id_number: "", has_id: o.has_id,
         })))
         if (i.stay.status === "Submitted") setDone(true)
@@ -209,6 +215,7 @@ export default function PublicCheckin() {
         occupants: JSON.stringify(
           others.filter((o) => o.full_name.trim()).map((o) => ({
             row: o.row, full_name: o.full_name.trim(), age: o.age,
+            nationality: normalizeNationality(o.nationality),
             id_type: o.id_number.trim() ? o.id_type : "", id_number: o.id_number.trim(),
           })),
         ),
@@ -314,7 +321,10 @@ export default function PublicCheckin() {
               params={{ token }}
               uploaded={idUploaded}
               onUploaded={() => setIdUploaded(true)}
-              label={t("Add a photo of your ID (optional)")}
+              label={t("Upload your ID document (optional)")}
+              buttonLabel={t("Upload ID document")}
+              replaceLabel={t("Replace ID document")}
+              receivedLabel={t("ID document received")}
               hint={t("It speeds up arrival. Bring the original card either way.")}
             />
             <p className="-mt-1 text-xs text-zinc-500">
@@ -419,6 +429,12 @@ export default function PublicCheckin() {
                     value={o.full_name} onChange={(e) => setOther(i, { full_name: e.target.value })} />
                   <input className={inputCls} placeholder={t("Age")} aria-label={t("Age")} inputMode="numeric" readOnly={o.locked}
                     value={o.age} onChange={(e) => setOther(i, { age: e.target.value.replace(/\D/g, "").slice(0, 3) })} />
+                  <input className={cn(inputCls, "col-span-2")} placeholder={t("Nationality")}
+                    aria-label={t("Nationality")} value={o.nationality} list="guest-nationalities"
+                    autoComplete="off" readOnly={o.locked}
+                    onFocus={(e) => e.target.select()}
+                    onChange={(e) => setOther(i, { nationality: e.target.value })}
+                    onBlur={(e) => setOther(i, { nationality: normalizeNationality(e.target.value) })} />
                   <select className={inputCls} aria-label={t("ID type")} value={o.id_type}
                     onChange={(e) => setOther(i, { id_type: e.target.value })}>
                     {(info?.id_types ?? []).map((x) => <option key={x} value={x}>{t(x)}</option>)}
@@ -434,7 +450,9 @@ export default function PublicCheckin() {
               ))}
               <button type="button" className="text-sm font-medium text-brand-700 hover:underline"
                 onClick={() => setOthers((os) => [...os, {
-                  locked: false, full_name: "", age: "", id_type: info?.id_types[0] ?? "", id_number: "", has_id: false,
+                  locked: false, full_name: "", age: "",
+                  nationality: info?.guest.nationality ?? info?.default_nationality ?? "",
+                  id_type: info?.id_types[0] ?? "", id_number: "", has_id: false,
                 }])}>
                 + {t("Add a person")}
               </button>

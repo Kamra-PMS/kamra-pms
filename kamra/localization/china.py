@@ -28,8 +28,15 @@ __all__ = ["DEFAULT_CURRENCY", "DEFAULT_TIMEZONE", "FX_CURRENCIES", "INSTANT_PAY
 
 DEFAULT_CURRENCY = "CNY"
 DEFAULT_TIMEZONE = "Asia/Shanghai"
+DEFAULT_NATIONALITY = "Chinese"
+HOME_COUNTRY_ISO3 = "CHN"
 PAYMENT_MODES = ["Cash", "Card", "Alipay", "WeChat Pay", "Bank Transfer"]
 INSTANT_PAYMENT_MODES = ["Alipay", "WeChat Pay"]
+# A valid ID document is the requirement; facial recognition cannot be the
+# only verification method when an ID is presented, so the face photo stays
+# optional unless the property explicitly asks for it.
+FACE_PHOTO_POLICY = "optional"
+FOREIGN_FACE_PHOTO_POLICY = "optional"
 
 
 def locale(prop_doc) -> dict:

@@ -16,6 +16,12 @@ class TestChinaPack(unittest.TestCase):
 	def test_hook_resolves_china(self):
 		self.assertEqual(hooks.kamra_localization["China"], "kamra.localization.china")
 
+	def test_home_nationality_is_chinese(self):
+		self.assertFalse(localization.is_foreign_national(china, "Chinese"))
+		self.assertFalse(localization.is_foreign_national(china, "China"))
+		self.assertFalse(localization.is_foreign_national(china, "CHN"))
+		self.assertTrue(localization.is_foreign_national(china, "British"))
+
 	def test_wallets_at_the_desk_and_outlet(self):
 		modes = ["Cash", "Card", *WALLETS, "Bank Transfer"]
 		self.assertEqual(localization.payment_modes(china), modes)

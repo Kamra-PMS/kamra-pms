@@ -37,6 +37,11 @@ HOME_COUNTRY_ISO3 = "ARE"
 PRIVACY_AUTHORITY = "the UAE Data Office"
 ID_TYPES = ["Emirates ID", "Passport", "GCC ID", "Driving License", "Other"]
 PAYMENT_MODES = ["Cash", "Card", "Bank Transfer"]
+# Face photo is optional by default: Dubai's contactless biometric check-in is
+# optional, while Abu Dhabi's Smart Check-In Programme can require facial
+# verification. A property there turns it on under Privacy & data.
+FACE_PHOTO_POLICY = "optional"
+FOREIGN_FACE_PHOTO_POLICY = "optional"
 # notes and coins the till counts at close, largest first
 CASH_DENOMINATIONS = (1000, 500, 200, 100, 50, 20, 10, 5, 1, 0.5, 0.25)
 

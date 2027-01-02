@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FocusEvent } from "react"
 import {
   BedDouble,
+  Camera,
+  IdCard,
   Check,
   CircleCheck,
   KeyRound,
@@ -8,9 +10,11 @@ import {
   MessageCircle,
   Printer,
   Star,
+  Upload,
   Wifi,
 } from "lucide-react"
-import { amendStayPreview, call, type RepricePreview } from "../lib/api"
+import { amendStayPreview, call, guestFile, idDocumentImage, type RepricePreview } from "../lib/api"
+import { toDownscaledDataUrl } from "../lib/imageFile"
 import { serverError } from "../lib/resource"
 import { toFullPath } from "../lib/routing"
 import { fmtMoney, sellsAlcohol } from "../lib/money"
@@ -20,11 +24,19 @@ import { Button } from "./ui/button"
 import { Badge } from "./ui/badge"
 import { Sheet } from "./ui/sheet"
 import { IdDocumentField } from "./IdDocumentField"
-import CheckInGuests, { type GuestOccupant } from "./CheckInGuests"
+import CheckInGuests, {
+  FaceBadge,
+  facePhotoMode,
+  type FacePhotoMode,
+  type FacePhotoPolicy,
+  type GuestOccupant,
+} from "./CheckInGuests"
+import CameraCapture from "./CameraCapture"
+import ChangeGuestDialog from "./ChangeGuestDialog"
 import NationalityList from "./NationalityList"
 import OtaAccountOffer, { type OtaOffer } from "./OtaAccountOffer"
 import { normalizeNationality } from "../lib/nationalities"
-import type { IdRead } from "./IdScan"
+import IdScan, { type IdRead } from "./IdScan"
 import { SignaturePad } from "./SignaturePad"
 import DepositPanel, { type DepositState } from "./DepositPanel"
 import SecurityDepositPanel, { type SecurityDepositState } from "./SecurityDepositPanel"
@@ -97,6 +109,8 @@ interface Flow {
     id_used_count: number
     address: string
     has_photo: boolean
+    has_id_image: boolean
+    photo_ok: boolean
     /** nationality is not the property country's own: record the visa / entry doc */
     foreign: boolean
     home_nationality: string[]
@@ -110,11 +124,18 @@ interface Flow {
   }
   vocabulary: {
     id_types: string[]
+    id_type_hints?: Record<string, string>
     visa_types: string[]
     visa_section: string
     visa_hint: string
     visa_number_label: string
     visa_photo_label: string
+    guest_identity?: {
+      id_required: boolean
+      face_photo: FacePhotoPolicy
+      accepts_id_scan?: { domestic: boolean; foreign: boolean }
+      setting: string
+    }
   }
   steps: Step[]
   /** Hard blockers only (room). */
@@ -134,6 +155,7 @@ interface Flow {
   ids: {
     ok: boolean
     missing: string[]
+    missing_photos?: string[]
     online: boolean
     precheckin_status: string
     precheckin_on: string | null
@@ -340,6 +362,116 @@ function Row(props: { label: string; value: React.ReactNode; strong?: boolean })
   )
 }
 
+function PrimaryFacePhoto({ guest, mode, hasPhoto, photoOk, onChanged, onBusyChange }: {
+  guest: string
+  mode: FacePhotoMode
+  hasPhoto: boolean
+  photoOk: boolean
+  onChanged: () => void
+  onBusyChange?: (busy: boolean) => void
+}) {
+  const { t } = useT()
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+  const [camera, setCamera] = useState(false)
+  const fileRef = useRef<HTMLInputElement>(null)
+  const inFlightRef = useRef(false)
+  const previewSeqRef = useRef(0)
+  const [preview, setPreview] = useState<string | null>(null)
+
+  useEffect(() => {
+    const seq = ++previewSeqRef.current
+    if (!hasPhoto) { setPreview(null); return }
+    let live = true
+    guestFile(guest, "photo")
+      .then((r) => {
+        if (live && seq === previewSeqRef.current) setPreview(r.is_image ? r.data : null)
+      })
+      .catch(() => { if (live && seq === previewSeqRef.current) setPreview(null) })
+    return () => { live = false }
+  }, [guest, hasPhoto])
+
+  async function upload(data: string) {
+    if (inFlightRef.current) return
+    inFlightRef.current = true
+    setBusy(true)
+    onBusyChange?.(true)
+    setErr(null)
+    // Close the camera before the request: errors stay visible in the card
+    // and the shutter button cannot double-submit while saving.
+    setCamera(false)
+    try {
+      await call("kamra.guest_documents.save_guest_file", { guest, kind: "photo", data })
+      previewSeqRef.current += 1
+      setPreview(data)
+      onChanged()
+    } catch (e) {
+      setErr(serverError(e))
+    } finally {
+      inFlightRef.current = false
+      setBusy(false)
+      onBusyChange?.(false)
+    }
+  }
+
+  async function pick(file: File | undefined) {
+    if (!file || inFlightRef.current) return
+    try {
+      await upload(await toDownscaledDataUrl(file))
+    } catch (e) {
+      setErr(serverError(e))
+    } finally {
+      if (fileRef.current) fileRef.current.value = ""
+    }
+  }
+
+  return (
+    <div className="rounded-lg border border-zinc-100 bg-zinc-50/70 p-3">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <p className="text-xs font-semibold text-zinc-700">{t("Guest face photo")}</p>
+          <p className="mt-0.5 text-[11px] text-zinc-500">
+            {mode === "required"
+              ? (hasPhoto
+                ? t("Required — face photo on file.")
+                : photoOk
+                  ? t("Required — satisfied by the ID document.")
+                  : t("Required for this guest."))
+              : t("Optional — used only for staff recognition.")}
+          </p>
+        </div>
+        <FaceBadge mode={mode} />
+      </div>
+      {preview && (
+        <img src={preview} alt={t("Guest face photo preview")}
+          className="mt-2 max-h-40 max-w-full w-auto rounded-lg border border-zinc-200 object-contain" />
+      )}
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <Button type="button" variant="outline" disabled={busy} onClick={() => setCamera(true)}
+          title={t("Take the guest's photo")}>
+          {hasPhoto ? <Check className="size-4 text-emerald-600" /> : <Camera className="size-4" />}
+          {hasPhoto ? t("Retake photo") : t("Take photo")}
+        </Button>
+        <Button type="button" variant="outline" disabled={busy}
+          onClick={() => fileRef.current?.click()}
+          title={t("Upload a saved photo from your device")}>
+          <Upload className="size-4" />{hasPhoto ? t("Replace photo") : t("Upload photo")}
+        </Button>
+        {hasPhoto && <span className="text-xs font-medium text-emerald-700">{t("Photo on file")}</span>}
+        {busy && <span role="status" className="text-xs text-zinc-500">{t("Uploading")}…</span>}
+      </div>
+      {err && <p role="alert" className="mt-2 text-xs font-medium text-rose-700">{err}</p>}
+      <input ref={fileRef} type="file" accept="image/*" className="hidden"
+        aria-hidden="true" tabIndex={-1}
+        onChange={(e) => void pick(e.target.files?.[0])} />
+      {camera && (
+        <CameraCapture title={translateUI("Guest photo")} facing="user"
+          onUse={(data) => void upload(data)} onClose={() => setCamera(false)} />
+      )}
+    </div>
+  )
+}
+
 export default function CheckInDialog(props: {
   reservation: string
   onDone: () => void
@@ -360,8 +492,28 @@ export default function CheckInDialog(props: {
     visa_type: "", visa_number: "", visa_expiry_date: "",
   })
   const [detailsDirty, setDetailsDirty] = useState(false)
+  // Mirrors detailsDirty synchronously: background refreshes (saving the
+  // occupant register, uploading a document) must not overwrite what the
+  // desk has typed but not saved yet (P-003).
+  const detailsDirtyRef = useRef(false)
+  const detailsVersionRef = useRef(0)
+  // Identity whose drafts are loaded. A different reservation or guest
+  // profile resets the drafts; a background refresh keeps them.
+  const loadedIdentityRef = useRef<string | undefined>(undefined)
+  // Newer load/response wins; stale refreshes never overwrite a save.
+  const loadSeqRef = useRef(0)
   // what an ID scan read beyond the form's fields; saved with the details
   const [scanned, setScanned] = useState<IdRead | null>(null)
+  const [scanningMain, setScanningMain] = useState(false)
+  const [mainScanRead, setMainScanRead] = useState<IdRead | null>(null)
+  const [changingGuest, setChangingGuest] = useState(false)
+  const [idCamera, setIdCamera] = useState(false)
+  const [primaryIdBusy, setPrimaryIdBusy] = useState(false)
+  const [primaryIdPreview, setPrimaryIdPreview] = useState<string | null>(null)
+  const primaryIdInFlightRef = useRef(false)
+  const primaryPreviewSeqRef = useRef(0)
+  const busySourcesRef = useRef<Set<string>>(new Set())
+  const [uploading, setUploading] = useState(false)
   const [payer, setPayer] = useState("")
   // set once the room is billed to the OTA's account, so the step says so
   const [otaBilled, setOtaBilled] = useState<string | null>(null)
@@ -390,25 +542,63 @@ export default function CheckInDialog(props: {
     if (f.key_result?.message) setKeyMessage(f.key_result.message)
   }, [])
 
+  const markDetailsDirty = useCallback(() => {
+    detailsVersionRef.current += 1
+    detailsDirtyRef.current = true
+    setDetailsDirty(true)
+  }, [])
+
+  const markBusy = useCallback((key: string, on: boolean) => {
+    if (on) busySourcesRef.current.add(key)
+    else busySourcesRef.current.delete(key)
+    setUploading(busySourcesRef.current.size > 0)
+  }, [])
+
+  const showPrimaryPreview = useCallback((data: string) => {
+    primaryPreviewSeqRef.current += 1
+    setPrimaryIdPreview(data)
+  }, [])
+
   const load = useCallback(async () => {
+    const seq = ++loadSeqRef.current
     try {
       const f = await call<Flow>("kamra.checkin.checkin_flow", { reservation: props.reservation })
+      if (seq !== loadSeqRef.current) return  // a newer save or refresh won
       adopt(f)
-      setDetails({
-        phone: f.guest.phone ?? "",
-        email: f.guest.email ?? "",
-        nationality: f.guest.nationality ?? "",
-        id_type: f.guest.id_type ?? "",
-        id_number: "",
-        visa_type: f.guest.visa_type ?? "",
-        visa_number: f.guest.visa_number ?? "",
-        visa_expiry_date: f.guest.visa_expiry_date ?? "",
-      })
-      setPayer((f.records.billing_check as { payer?: string } | undefined)?.payer ?? f.billing.payer)
-      setKeyCount(f.keys.count || Math.max(1, Math.min(f.reservation.adults || 1, 4)))
-      setKeyCards(f.keys.cards || "")
-      setAllowCharges(f.records.room_charges ? f.room_charges.allowed : !f.room_charges.recommend_block)
+      const identity = `${props.reservation}|${f.guest.name ?? ""}`
+      const identityChanged = loadedIdentityRef.current !== identity
+      loadedIdentityRef.current = identity
+      // Refresh the profile snapshot only when the desk has no unsaved
+      // edits, or when this is a genuinely different guest / booking.
+      if (!detailsDirtyRef.current || identityChanged) {
+        setDetails({
+          phone: f.guest.phone ?? "",
+          email: f.guest.email ?? "",
+          nationality: f.guest.nationality ?? "",
+          id_type: f.guest.id_type ?? "",
+          id_number: "",
+          visa_type: f.guest.visa_type ?? "",
+          visa_number: f.guest.visa_number ?? "",
+          visa_expiry_date: f.guest.visa_expiry_date ?? "",
+        })
+        detailsDirtyRef.current = false
+        setDetailsDirty(false)
+        setScanned(null)
+      }
+      // Other step drafts belong to this guest/booking too: hydrate them
+      // once per identity, then leave the desk's choices alone on refreshes.
+      if (identityChanged) {
+        setMainScanRead(null)
+        setScanningMain(false)
+        setIdCamera(false)
+        setPrimaryIdPreview(null)
+        setPayer((f.records.billing_check as { payer?: string } | undefined)?.payer ?? f.billing.payer)
+        setKeyCount(f.keys.count || Math.max(1, Math.min(f.reservation.adults || 1, 4)))
+        setKeyCards(f.keys.cards || "")
+        setAllowCharges(f.records.room_charges ? f.room_charges.allowed : !f.room_charges.recommend_block)
+      }
     } catch (e) {
+      if (seq !== loadSeqRef.current) return
       setError(
         (e as { status?: number }).status === 403
           ? t("Checking a guest in is for Front Desk or a Hotel Admin. Your role can see the booking but not check the guest in.")
@@ -420,6 +610,31 @@ export default function CheckInDialog(props: {
   useEffect(() => {
     load()
   }, [load])
+
+  // Existing primary ID document preview, fetched through the role-gated
+  // endpoint (never a private file URL). Falls back to the guest profile's
+  // ID image for a repeat guest, and ignores stale fetches.
+  useEffect(() => {
+    const seq = ++primaryPreviewSeqRef.current
+    if (!flow?.guest.has_id_image) {
+      setPrimaryIdPreview(null)
+      return
+    }
+    let live = true
+    const accept = (data: string) => {
+      if (live && seq === primaryPreviewSeqRef.current) setPrimaryIdPreview(data)
+    }
+    idDocumentImage(props.reservation)
+      .then((r) => accept(r.data))
+      .catch(() => {
+        const g = flow?.guest.name
+        if (!g) return
+        guestFile(g, "id")
+          .then((r) => { if (r.is_image) accept(r.data) })
+          .catch(() => {})
+      })
+    return () => { live = false }
+  }, [flow?.guest.has_id_image, flow?.guest.name, props.reservation])
 
   const flowSteps: FlowStep[] = useMemo(() => {
     const out: FlowStep[] = (flow?.steps ?? []).map((s) => ({
@@ -446,6 +661,16 @@ export default function CheckInDialog(props: {
   )
   const step = flow?.steps.find((s) => s.step_key === nav.current) ?? null
   const roomReady = !!flow && !flow.missing_required.length
+
+  // Scanner/banner belong to the Guest and IDs step only; leaving the step
+  // closes them so returning later does not reopen an old scanner.
+  useEffect(() => {
+    if (nav.current !== "guest_ids") {
+      setScanningMain(false)
+      setMainScanRead(null)
+      setIdCamera(false)
+    }
+  }, [nav.current])
 
   // booked to arrive after today: check-in moves the arrival and re-prices
   // the stay, so show the new price before the desk confirms
@@ -479,8 +704,12 @@ export default function CheckInDialog(props: {
   async function run<T>(method: string, args: Record<string, unknown>, advance = true): Promise<T | null> {
     setBusy(true)
     setError(null)
+    // Invalidate anything already in flight; this mutation is newer.
+    loadSeqRef.current += 1
     try {
       const f = await call<Flow>(method, { reservation: props.reservation, ...args })
+      // A refresh started while the mutation was in flight must not win.
+      loadSeqRef.current += 1
       adopt(f)
       if (advance) nav.next()
       return f as unknown as T
@@ -494,6 +723,7 @@ export default function CheckInDialog(props: {
 
   async function saveDetails() {
     if (!detailsDirty) return true
+    const version = detailsVersionRef.current
     const f = await run<Flow>("kamra.checkin.save_guest_details", {
       phone: details.phone,
       email: details.email,
@@ -510,10 +740,16 @@ export default function CheckInDialog(props: {
       visa_expiry_date: details.visa_expiry_date || undefined,
     }, false)
     if (f) {
-      setDetailsDirty(false)
-      setScanned(null)
-      // leave the masked numbers off the form so a re-save does not send bullets
-      setDetails((d) => ({ ...d, id_number: "", visa_number: "" }))
+      // If the desk typed while the request was in flight, keep their newer
+      // edits and leave the step dirty rather than marking them saved.
+      if (detailsVersionRef.current === version) {
+        detailsDirtyRef.current = false
+        setDetailsDirty(false)
+        setScanned(null)
+        setMainScanRead(null)
+        // leave the masked numbers off the form so a re-save does not send bullets
+        setDetails((d) => ({ ...d, id_number: "", visa_number: "" }))
+      }
     }
     return !!f
   }
@@ -525,6 +761,26 @@ export default function CheckInDialog(props: {
     if (f) {
       setPayer("Company")
       setOtaBilled(f.billing.company_name ?? f.billing.company)
+    }
+  }
+
+  async function usePrimaryIdPhoto(data: string) {
+    if (primaryIdInFlightRef.current) return
+    primaryIdInFlightRef.current = true
+    setPrimaryIdBusy(true)
+    markBusy("primaryIdCamera", true)
+    setIdCamera(false)
+    setError(null)
+    try {
+      await call("kamra.api.upload_id_document", { reservation: props.reservation, data })
+      showPrimaryPreview(data)
+      await load()
+    } catch (e) {
+      setError(serverError(e))
+    } finally {
+      primaryIdInFlightRef.current = false
+      setPrimaryIdBusy(false)
+      markBusy("primaryIdCamera", false)
     }
   }
 
@@ -694,6 +950,23 @@ export default function CheckInDialog(props: {
   const hardStep = step?.step_key === HARD_STEP
   const optional = !isConfirm && step && !hardStep && step.state !== "done"
   const softPending = flow?.pending_backfill?.length ?? 0
+  const anyBusy = busy || uploading
+  const closeIfIdle = () => { if (!anyBusy) props.onClose() }
+  const mainFaceMode = flow
+    ? facePhotoMode(
+      details.nationality,
+      flow.vocabulary.guest_identity?.face_photo ?? { domestic: "optional", foreign: "optional" },
+      flow.guest.home_nationality,
+    )
+    : "hidden"
+  const mainFaceClass = flow && isForeign(details.nationality, flow.guest.home_nationality)
+    ? "foreign"
+    : "domestic"
+  const mainPhotoOk = !!flow && (flow.guest.has_photo || (
+    mainFaceMode === "required" &&
+    !!flow.vocabulary.guest_identity?.accepts_id_scan?.[mainFaceClass] &&
+    flow.guest.has_id_image
+  ))
   const builtIn = step ? BUILT_IN[step.step_key] : undefined
   const instruction = step
     ? builtIn && step.instruction === builtIn.instruction
@@ -706,23 +979,23 @@ export default function CheckInDialog(props: {
       wide
       title={translateUI(title)}
       description={translateUI(description)}
-      onClose={props.onClose}
+      onClose={closeIfIdle}
       footer={
         <StepFlowFooter
           start={
             <div className="flex flex-wrap items-center gap-2">
-              <Button variant="outline" disabled={busy} onClick={props.onClose}>
+              <Button variant="outline" disabled={anyBusy} onClick={closeIfIdle}>
                 {t("Close")}
               </Button>
               {!isConfirm && roomReady && (
-                <Button variant="ghost" disabled={busy} onClick={() => nav.goTo("confirm")}>
+                <Button variant="ghost" disabled={anyBusy} onClick={() => nav.goTo("confirm")}>
                   {t("Skip to check-in")}
                 </Button>
               )}
             </div>
           }
           error={error}
-          busy={busy || !flow}
+          busy={anyBusy || !flow}
           onBack={nav.isFirst ? undefined : nav.back}
           onSkip={optional ? onSkip : undefined}
           onContinue={onContinue}
@@ -762,7 +1035,8 @@ export default function CheckInDialog(props: {
       )}
       {flow && r && (
         <div className="space-y-5">
-          <StepFlowHeader steps={headerSteps} current={nav.current} onSelect={nav.goTo} />
+          <StepFlowHeader steps={headerSteps} current={nav.current}
+            onSelect={anyBusy ? undefined : nav.goTo} />
 
           {r.vip ? (
             <p className="flex items-center gap-1.5 text-sm font-semibold text-amber-700">
@@ -811,104 +1085,181 @@ export default function CheckInDialog(props: {
                   </p>
                 </div>
               )}
-              <dl className="divide-y divide-zinc-100 rounded-xl border border-zinc-200 bg-white px-4">
-                <Row label={t("Name")} value={flow.guest.full_name} strong />
-                <Row
-                  label={t("ID")}
-                  value={
-                    <span className="flex flex-wrap items-center justify-end gap-1.5">
-                      {flow.guest.id_number
-                        ? `${flow.guest.id_type ? t(flow.guest.id_type) + " · " : ""}${flow.guest.id_number}`
-                        : flow.guest.id_on_file
-                          ? t("Photo on file")
-                          : <span className="text-rose-700">{t("Missing")}</span>}
-                      {flow.guest.id_status === "expired" && (
-                        <Badge tone="rose">{t("Expired {date}", { date: flow.guest.id_expiry_date ?? "" })}</Badge>
-                      )}
-                      {flow.guest.id_status === "expiring" && (
-                        <Badge tone="amber">{t("Expires {date}", { date: flow.guest.id_expiry_date ?? "" })}</Badge>
-                      )}
-                      {flow.guest.id_used_count > 0 && (
-                        <Badge tone="brand">
-                          {flow.guest.id_used_count === 1
-                            ? t("Used on 1 earlier stay")
-                            : t("Used on {n} earlier stays", { n: flow.guest.id_used_count })}
-                        </Badge>
-                      )}
+              <div className="space-y-4 rounded-xl border border-zinc-200 bg-white p-4">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <p className="flex items-center gap-2 text-sm font-semibold text-zinc-900">
+                      <IdCard className="size-4 text-zinc-400" aria-hidden />
+                      {t("Primary guest ID document")}
+                    </p>
+                    <p className="mt-0.5 text-xs text-zinc-500">
+                      {t("Government photo ID for the guest register. This is separate from any guest face photo.")}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge tone={(flow.vocabulary.guest_identity?.id_required ?? true) ? "rose" : "zinc"}>
+                      {(flow.vocabulary.guest_identity?.id_required ?? true) ? t("Required") : t("Optional")}
+                    </Badge>
+                    <button type="button" className="text-xs text-brand-700 underline"
+                      disabled={busy}
+                      onClick={() => setChangingGuest(true)}>{t("Not the right guest?")}</button>
+                  </div>
+                </div>
+                <dl className="divide-y divide-zinc-100 rounded-lg border border-zinc-100 bg-zinc-50/60 px-3">
+                  <Row label={t("Name")} value={flow.guest.full_name} strong />
+                  <Row
+                    label={t("ID on file")}
+                    value={
+                      <span className="flex flex-wrap items-center justify-end gap-1.5">
+                        {flow.guest.id_number
+                          ? `${flow.guest.id_type ? t(flow.guest.id_type) + " · " : ""}${flow.guest.id_number}`
+                          : flow.guest.id_on_file
+                            ? t("ID document on file")
+                            : <span className="text-rose-700">{t("Missing")}</span>}
+                        {flow.guest.id_status === "expired" && (
+                          <Badge tone="rose">{t("Expired {date}", { date: flow.guest.id_expiry_date ?? "" })}</Badge>
+                        )}
+                        {flow.guest.id_status === "expiring" && (
+                          <Badge tone="amber">{t("Expires {date}", { date: flow.guest.id_expiry_date ?? "" })}</Badge>
+                        )}
+                        {flow.guest.id_used_count > 0 && (
+                          <Badge tone="brand">
+                            {flow.guest.id_used_count === 1
+                              ? t("Used on 1 earlier stay")
+                              : t("Used on {n} earlier stays", { n: flow.guest.id_used_count })}
+                          </Badge>
+                        )}
+                      </span>
+                    }
+                  />
+                </dl>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {(
+                    [
+                      ["phone", t("Phone"), "tel"],
+                      ["email", t("Email"), "email"],
+                      ["nationality", t("Nationality"), "text"],
+                    ] as const
+                  ).map(([k, label, type]) => (
+                    <label key={k} className="block">
+                      <span className="mb-1 block text-xs font-medium text-zinc-500">{translateUI(label)}</span>
+                      <input
+                        className={inputCls}
+                        type={type}
+                        value={details[k]}
+                        onChange={(e) => {
+                          setDetails((d) => ({ ...d, [k]: e.target.value }))
+                          markDetailsDirty()
+                        }}
+                        {...(k === "nationality" && {
+                          // pick from the list: the default is selected, so typing replaces it
+                          list: "checkin-nationalities",
+                          autoComplete: "off",
+                          onFocus: (e: FocusEvent<HTMLInputElement>) => e.target.select(),
+                          onBlur: (e: FocusEvent<HTMLInputElement>) => {
+                            const tidy = normalizeNationality(e.target.value)
+                            if (tidy !== e.target.value) {
+                              setDetails((d) => ({ ...d, nationality: tidy }))
+                              markDetailsDirty()
+                            }
+                          },
+                        })}
+                      />
+                    </label>
+                  ))}
+                  <NationalityList id="checkin-nationalities" />
+                  <label className="block">
+                    <span className="mb-1 block text-xs font-medium text-zinc-500">{t("ID type")}</span>
+                    <select
+                      className={inputCls}
+                      value={details.id_type}
+                      onChange={(e) => {
+                        setDetails((d) => ({ ...d, id_type: e.target.value }))
+                        markDetailsDirty()
+                      }}
+                    >
+                      <option value="">{t("Choose…")}</option>
+                      {flow.vocabulary.id_types.map((x) => (
+                        <option key={x} value={x}>{t(x)}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="block sm:col-span-2">
+                    <span className="mb-1 block text-xs font-medium text-zinc-500">
+                      {flow.guest.id_number ? t("New ID number (leave empty to keep)") : t("ID number")}
                     </span>
-                  }
-                />
-              </dl>
-              <div className="grid gap-3 sm:grid-cols-2">
-                {(
-                  [
-                    ["phone", t("Phone"), "tel"],
-                    ["email", t("Email"), "email"],
-                    ["nationality", t("Nationality"), "text"],
-                  ] as const
-                ).map(([k, label, type]) => (
-                  <label key={k} className="block">
-                    <span className="mb-1 block text-xs font-medium text-zinc-500">{translateUI(label)}</span>
                     <input
                       className={inputCls}
-                      type={type}
-                      value={details[k]}
+                      value={details.id_number}
+                      autoComplete="off"
                       onChange={(e) => {
-                        setDetails((d) => ({ ...d, [k]: e.target.value }))
-                        setDetailsDirty(true)
+                        setDetails((d) => ({ ...d, id_number: e.target.value }))
+                        markDetailsDirty()
                       }}
-                      {...(k === "nationality" && {
-                        // pick from the list: the default is selected, so typing replaces it
-                        list: "checkin-nationalities",
-                        autoComplete: "off",
-                        onFocus: (e: FocusEvent<HTMLInputElement>) => e.target.select(),
-                        onBlur: (e: FocusEvent<HTMLInputElement>) => {
-                          const tidy = normalizeNationality(e.target.value)
-                          if (tidy !== e.target.value) setDetails((d) => ({ ...d, nationality: tidy }))
-                        },
-                      })}
                     />
                   </label>
-                ))}
-                <NationalityList id="checkin-nationalities" />
-                <label className="block">
-                  <span className="mb-1 block text-xs font-medium text-zinc-500">{t("ID type")}</span>
-                  <select
-                    className={inputCls}
-                    value={details.id_type}
-                    onChange={(e) => {
-                      setDetails((d) => ({ ...d, id_type: e.target.value }))
-                      setDetailsDirty(true)
+                </div>
+                {details.id_type && flow.vocabulary.id_type_hints?.[details.id_type] && (
+                  <p className="text-xs text-zinc-500">{t(flow.vocabulary.id_type_hints[details.id_type])}</p>
+                )}
+                <IdDocumentField
+                  key={`primary-id-${r.name}-${flow.guest.name ?? "none"}`}
+                  method="kamra.api.upload_id_document"
+                  params={{ reservation: r.name }}
+                  uploaded={flow.guest.id_on_file}
+                  onUploaded={load}
+                  label={t("Upload the ID document")}
+                  buttonLabel={t("Upload ID document")}
+                  replaceLabel={t("Replace ID document")}
+                  receivedLabel={t("ID document received")}
+                  hint={t("Pick a saved image of the original card. Stored privately with this booking.")}
+                  onScan={() => setScanningMain((open) => !open)}
+                  scanOpen={scanningMain}
+                  scanControls="primary-id-scanner"
+                  scanTitle={t("Scan the primary guest's ID and fill the fields above")}
+                  onCamera={() => setIdCamera(true)}
+                  cameraBusy={primaryIdBusy}
+                  previewSrc={primaryIdPreview}
+                  onPreview={showPrimaryPreview}
+                  onBusyChange={(on) => markBusy("primaryId", on)}
+                />
+                {scanningMain && (
+                  <div id="primary-id-scanner"><IdScan
+                    onRead={(read) => {
+                      setScanningMain(false)
+                      setMainScanRead(read)
+                      setDetails((d) => ({
+                        ...d,
+                        id_type: read.id_type || d.id_type,
+                        id_number: read.id_number || d.id_number,
+                        nationality: read.nationality || d.nationality,
+                      }))
+                      setScanned(read)
+                      markDetailsDirty()
                     }}
-                  >
-                    <option value="">{t("Choose…")}</option>
-                    {flow.vocabulary.id_types.map((x) => (
-                      <option key={x} value={x}>{t(x)}</option>
-                    ))}
-                  </select>
-                </label>
-                <label className="block sm:col-span-2">
-                  <span className="mb-1 block text-xs font-medium text-zinc-500">
-                    {flow.guest.id_number ? t("New ID number (leave empty to keep)") : t("ID number")}
-                  </span>
-                  <input
-                    className={inputCls}
-                    value={details.id_number}
-                    autoComplete="off"
-                    onChange={(e) => {
-                      setDetails((d) => ({ ...d, id_number: e.target.value }))
-                      setDetailsDirty(true)
-                    }}
+                    onClose={() => setScanningMain(false)}
+                  /></div>
+                )}
+                {mainScanRead && (
+                  <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-xs text-emerald-900">
+                    {t("Read from the ID: {name}{dob}. Check it is the guest at the desk.", {
+                      name: mainScanRead.full_name || mainScanRead.id_number,
+                      dob: mainScanRead.date_of_birth ? ` · ${mainScanRead.date_of_birth}` : "",
+                    })}
+                  </p>
+                )}
+                {flow.guest.name && mainFaceMode !== "hidden" && (
+                  <PrimaryFacePhoto
+                    key={`primary-photo-${r.name}-${flow.guest.name}`}
+                    guest={flow.guest.name}
+                    mode={mainFaceMode}
+                    hasPhoto={flow.guest.has_photo}
+                    photoOk={mainPhotoOk}
+                    onChanged={load}
+                    onBusyChange={(on) => markBusy("primaryPhoto", on)}
                   />
-                </label>
+                )}
               </div>
-              <IdDocumentField
-                method="kamra.api.upload_id_document"
-                params={{ reservation: r.name }}
-                uploaded={flow.guest.id_on_file}
-                onUploaded={load}
-                label={t("Photograph the guest's ID")}
-              />
               {(isForeign(details.nationality, flow.guest.home_nationality) || !!flow.guest.visa_type) && (
                 <div className="space-y-3 rounded-xl border border-zinc-200 bg-white p-4">
                   <div className="flex flex-wrap items-start justify-between gap-2">
@@ -942,7 +1293,7 @@ export default function CheckInDialog(props: {
                         value={details.visa_type}
                         onChange={(e) => {
                           setDetails((d) => ({ ...d, visa_type: e.target.value }))
-                          setDetailsDirty(true)
+                          markDetailsDirty()
                         }}
                       >
                         <option value="">{t("Choose…")}</option>
@@ -963,7 +1314,7 @@ export default function CheckInDialog(props: {
                         autoComplete="off"
                         onChange={(e) => {
                           setDetails((d) => ({ ...d, visa_number: e.target.value }))
-                          setDetailsDirty(true)
+                          markDetailsDirty()
                         }}
                       />
                     </label>
@@ -975,13 +1326,14 @@ export default function CheckInDialog(props: {
                         value={details.visa_expiry_date}
                         onChange={(e) => {
                           setDetails((d) => ({ ...d, visa_expiry_date: e.target.value }))
-                          setDetailsDirty(true)
+                          markDetailsDirty()
                         }}
                       />
                     </label>
                   </div>
                   {flow.guest.name && flow.guest.keeps_id_images && (
                     <IdDocumentField
+                      key={`visa-${flow.guest.name}`}
                       method="kamra.guest_documents.save_guest_file"
                       params={{ guest: flow.guest.name, kind: "visa" }}
                       uploaded={flow.guest.visa_on_file}
@@ -992,33 +1344,30 @@ export default function CheckInDialog(props: {
                 </div>
               )}
               <CheckInGuests
-                key={flow.ids.occupants.map((o) => o.row).join(",")}
+                key={`${r.name}:${flow.guest.name ?? "none"}`}
                 reservation={r.name}
-                guest={flow.guest.name}
-                guestName={flow.guest.full_name}
-                guestPhone={flow.guest.phone}
-                onlineCheckIn={["Submitted", "Verified"].includes(flow.ids.precheckin_status)}
-                guestHasPhoto={flow.guest.has_photo}
                 adults={flow.reservation.adults}
                 children={flow.reservation.children}
                 occupants={flow.ids.occupants}
                 idTypes={flow.vocabulary.id_types}
+                idTypeHints={flow.vocabulary.id_type_hints}
+                idRequired={flow.vocabulary.guest_identity?.id_required ?? true}
+                facePhoto={flow.vocabulary.guest_identity?.face_photo ?? { domestic: "optional", foreign: "optional" }}
+                acceptsIdScan={flow.vocabulary.guest_identity?.accepts_id_scan}
+                homeNationality={flow.guest.home_nationality}
+                primaryNationality={details.nationality || flow.guest.nationality || ""}
                 onChanged={load}
-                onMainRead={(read) => {
-                  setDetails((d) => ({
-                    ...d,
-                    id_type: read.id_type || d.id_type,
-                    id_number: read.id_number || d.id_number,
-                    nationality: read.nationality ?? d.nationality,
-                  }))
-                  setScanned(read)
-                  setDetailsDirty(true)
-                }}
+                onBusyChange={(on) => markBusy("guests", on)}
               />
               {!flow.ids.ok && (
-                <p className="text-sm font-medium text-rose-700">
-                  {t("ID still needed for: {names}.", { names: flow.ids.missing.join(", ") })}
-                </p>
+                <div className="space-y-1 text-sm font-medium text-rose-700">
+                  {(flow.ids.missing?.length ?? 0) > 0 && (
+                    <p>{t("ID still needed for: {names}.", { names: flow.ids.missing.join(", ") })}</p>
+                  )}
+                  {(flow.ids.missing_photos?.length ?? 0) > 0 && (
+                    <p>{t("Face photo still needed for: {names}.", { names: (flow.ids.missing_photos ?? []).join(", ") })}</p>
+                  )}
+                </div>
               )}
             </div>
           )}
@@ -1459,6 +1808,27 @@ export default function CheckInDialog(props: {
             setUpgrade(false)
             await load()
           }}
+        />
+      )}
+      {changingGuest && flow && (
+        <ChangeGuestDialog
+          reservation={flow.reservation.name}
+          guestName={flow.guest.full_name}
+          guestPhone={flow.guest.phone}
+          onlineCheckIn={["Submitted", "Verified"].includes(flow.ids.precheckin_status)}
+          onClose={() => setChangingGuest(false)}
+          onDone={() => {
+            setChangingGuest(false)
+            load()
+          }}
+        />
+      )}
+      {idCamera && (
+        <CameraCapture
+          title={translateUI("Guest ID document")}
+          facing="environment"
+          onUse={(data) => void usePrimaryIdPhoto(data)}
+          onClose={() => setIdCamera(false)}
         />
       )}
     </Sheet>

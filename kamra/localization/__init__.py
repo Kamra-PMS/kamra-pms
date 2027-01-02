@@ -317,7 +317,106 @@ def default_currency(pack) -> str:
 	return getattr(pack, "DEFAULT_CURRENCY", None) or "USD"
 
 
-def front_desk_vocabulary(pack) -> dict:
+# ── guest identity rules at check-in ─────────────────────────────────────
+# A government photo ID proof is the register's requirement for an adult
+# everywhere we ship a pack; that stays true by default and only the face
+# photo is policy-driven. A pack may declare FACE_PHOTO_POLICY and
+# FOREIGN_FACE_PHOTO_POLICY ("optional", "required" or "hidden"):
+#   - "required" can be a registration rule that asks for a photograph
+#     (India: foreign nationals, Form III). A property cannot switch a
+#     country-required photo off; an uploaded photo ID scan can stand in for
+#     the Form III photograph copy unless the property explicitly asks for a
+#     face photo itself.
+#   - otherwise the property's own setting (Settings > Privacy & data >
+#     Guest face photo at check-in) can show, require or hide it.
+# A property with no setting (or an older row before the field exists) gets
+# the pack default. The generic pack and every pack without a declaration
+# keep the face photo optional, never hidden and never required.
+FACE_PHOTO_MODES = ("optional", "required", "hidden")
+FACE_PHOTO_SETTING_OPTIONS = ("Country default", "Optional", "Required", "Hidden")
+_FACE_PHOTO_OVERRIDES = {
+	"Optional": "optional",
+	"Required": "required",
+	"Hidden": "hidden",
+}
+
+
+def _pack_face_photo_mode(pack, foreign: bool) -> str:
+	key = "FOREIGN_FACE_PHOTO_POLICY" if foreign else "FACE_PHOTO_POLICY"
+	value = getattr(pack, key, None)
+	if value is None and foreign:
+		value = getattr(pack, "FACE_PHOTO_POLICY", None)
+	mode = str(value or "optional").strip().lower()
+	return mode if mode in FACE_PHOTO_MODES else "optional"
+
+
+def _property_face_photo_setting(property: str | None) -> str:
+	if not property:
+		return "Country default"
+	try:
+		raw = frappe.db.get_value("Property", property, "guest_face_photo")
+	except Exception:
+		raw = None
+	raw = (raw or "").strip()
+	return raw if raw in FACE_PHOTO_SETTING_OPTIONS else "Country default"
+
+
+def face_photo_policy(pack, property: str | None = None) -> dict:
+	"""Effective guest-identity policy for a pack and (optionally) a property.
+
+	Returns the country defaults resolved with the property's override:
+	  {"id_required": True,
+	   "face_photo": {"domestic": mode, "foreign": mode},
+	   "setting": "<country default|Optional|Required|Hidden>"}
+	Modes are "optional", "required" or "hidden". A pack's "required" mode
+	for a guest class (e.g. India foreign nationals, Form III) can never be
+	downgraded by a property setting.
+	"""
+	setting = _property_face_photo_setting(property)
+	override = _FACE_PHOTO_OVERRIDES.get(setting)
+	domestic = _pack_face_photo_mode(pack, False)
+	foreign = _pack_face_photo_mode(pack, True)
+
+	def resolve(pack_mode: str) -> str:
+		if pack_mode == "required":
+			return "required"
+		return override or pack_mode
+
+	explicit_face = setting == "Required"
+	return {
+		"id_required": True,
+		"face_photo": {"domestic": resolve(domestic), "foreign": resolve(foreign)},
+		# A country's photo requirement accepts a photo ID scan (e.g. the
+		# passport bio-page copy for India Form III). A property asking for
+		# a face photo itself expects an actual face photo.
+		"accepts_id_scan": {
+			"domestic": domestic == "required" and not explicit_face,
+			"foreign": foreign == "required" and not explicit_face,
+		},
+		"setting": setting,
+	}
+
+
+def face_photo_mode(pack, property: str | None, nationality: str | None) -> str:
+	"""The face-photo rule for one guest: domestic/foreign comes from the
+	pack's home nationality, exactly as the visa step decides it."""
+	policies = face_photo_policy(pack, property)["face_photo"]
+	return policies["foreign" if is_foreign_national(pack, nationality) else "domestic"]
+
+
+def face_photo_required(pack, property: str | None, nationality: str | None) -> bool:
+	return face_photo_mode(pack, property, nationality) == "required"
+
+
+def face_photo_accepts_id_scan(pack, property: str | None, nationality: str | None) -> bool:
+	"""Can a scanned photo ID satisfy this guest's photo rule? True for a
+	country's Form III-style photograph rule unless the property explicitly
+	asked for a face photo; false when the mode is not "required"."""
+	accepts = face_photo_policy(pack, property)["accepts_id_scan"]
+	return accepts["foreign" if is_foreign_national(pack, nationality) else "domestic"]
+
+
+def front_desk_vocabulary(pack, property: str | None = None) -> dict:
 	visa = visa_labels(pack)
 	return {
 		"id_types": id_types(pack),
@@ -334,6 +433,7 @@ def front_desk_vocabulary(pack) -> dict:
 		"default_nationality": getattr(pack, "DEFAULT_NATIONALITY", "") or "",
 		"adult_age": adult_age(pack),
 		"minor_ids": minor_ids(pack),
+		"guest_identity": face_photo_policy(pack, property),
 	}
 
 
@@ -376,29 +476,76 @@ def is_minor(pack, age) -> bool:
 		return False
 
 
-def is_foreign_national(pack, nationality: str | None) -> bool:
-	"""A guest whose stated nationality is not the property country's own
-	("Indian" or a passport's "IND" in India). Blank is not foreign: the
-	desk has not said. A pack with no home nationality (the generic pack,
-	or a property whose country is empty) cannot tell locals from
-	foreigners, so nobody is treated as foreign."""
+# Common spellings of the home country a desk/import may store instead of
+# the pack's adjective (the frontend nationality list tidies these; API/MCP
+# writes and old rows can still carry the country name or ISO code).
+_HOME_COUNTRY_NAMES = {
+	"IND": ("India", "Bharat"),
+	"USA": ("United States", "United States of America", "USA", "US", "America"),
+	"IDN": ("Indonesia",),
+	"THA": ("Thailand",),
+	"VNM": ("Vietnam", "Viet Nam"),
+	"MYS": ("Malaysia",),
+	"SGP": ("Singapore",),
+	"ARE": ("United Arab Emirates", "UAE", "U.A.E."),
+	"SAU": ("Saudi Arabia", "KSA", "Kingdom of Saudi Arabia"),
+	"BRA": ("Brazil", "Brasil"),
+	"NIC": ("Nicaragua",),
+	"DEU": ("Germany", "Deutschland"),
+	"PHL": ("Philippines",),
+	"CHN": ("China", "PRC", "People's Republic of China"),
+}
+
+
+def home_nationality_aliases(pack) -> list[str]:
+	"""Every spelling that means this pack's home country/nationality."""
+	iso = (home_country_iso3(pack) or "").strip().upper()
+	values = [
+		default_nationality(pack),
+		home_country_iso3(pack),
+		*(getattr(pack, "HOME_NATIONALITY_ALIASES", None) or ()),
+		*(getattr(pack, "HOME_COUNTRY_NAMES", None) or ()),
+		*_HOME_COUNTRY_NAMES.get(iso, ()),
+	]
+	out, seen = [], set()
+	for value in values:
+		text = str(value or "").strip()
+		key = text.casefold()
+		if text and key not in seen:
+			seen.add(key)
+			out.append(text)
+	return out
+
+
+def is_home_nationality(pack, nationality: str | None) -> bool:
 	nat = (nationality or "").strip().casefold()
 	if not nat:
 		return False
-	home = {(getattr(pack, "DEFAULT_NATIONALITY", "") or "").strip().casefold(),
-	        (home_country_iso3(pack) or "").strip().casefold()} - {""}
-	if not home:
+	return nat in {value.casefold() for value in home_nationality_aliases(pack)}
+
+
+def is_foreign_national(pack, nationality: str | None) -> bool:
+	"""A guest whose stated nationality is not the property country's own
+	("Indian", "India" or a passport's "IND" in India). Blank is not
+	foreign: the desk has not said. A pack with no home nationality (the
+	generic pack, or a property whose country is empty) cannot tell locals
+	from foreigners, so nobody is treated as foreign."""
+	nat = (nationality or "").strip().casefold()
+	if not nat:
 		return False
-	return nat not in home
+	if not home_nationality_aliases(pack):
+		return False
+	return not is_home_nationality(pack, nationality)
 
 
 def minor_id_kept(pack, nationality: str | None) -> bool:
 	"""May ID details be recorded for a minor of this nationality?"""
 	if minor_ids(pack) == "all":
 		return True
-	home = (getattr(pack, "DEFAULT_NATIONALITY", "") or "").strip().casefold()
-	nat = (nationality or "").strip().casefold()
-	return bool(nat) and nat != home
+	nat = (nationality or "").strip()
+	if not nat:
+		return False
+	return not is_home_nationality(pack, nat)
 
 
 def registration_card_required(pack) -> bool:

@@ -129,7 +129,7 @@ registration card to print.
 
 | Step | What you do | Required by default |
 | --- | --- | --- |
-| **Guest and IDs** | Check the name and phone, then the ID for the guest and everyone staying. You get one card per person on the booking (adults plus children): take each person's **Photo**, an **ID picture**, and the ID details, or press **Scan ID** to fill them from a scanner. Every adult needs an ID; a child only where your country's register asks for it. If the guest checked in online you see **Done online**: check what they sent against the person. | Yes |
+| **Guest and IDs** | Check the name and phone, then the ID document for the guest and everyone staying. You get one card per person on the booking (adults plus children): upload or take each person's **ID document**, press **Scan ID** to fill the details from a scanner, and add a **Guest face photo** only where the country or property asks for one. Every adult needs a photo ID; a child's ID follows the country's register rules. If the guest checked in online you see **Done online**: check what they sent against the person. | Yes |
 | **Who pays** | Pick who pays: the OTA (already paid, or guest pays here), the guest, the company, or the group. You see the stay total, what is paid and what is left. When the OTA already collected the room and the booking has no company, Kamra offers the OTA's company account: pick it, or open it in one click. See [OTA collected the room](#ota-collected-the-room). | Yes |
 | **Room** | Keep the assigned room, or pick a free room of the booked type. Clean rooms come first. **Upgrade or another type** shows the new price before you confirm. | Always |
 | **Deposit and advance** | Take the security deposit, or waive it with a reason, and any advance still owed. Shown only when your property asks for a deposit or the booking owes an advance. | Yes |
@@ -211,8 +211,8 @@ Any USB or Bluetooth scanner that works in **keyboard mode** (most 2D
 barcode scanners, and passport readers with a keyboard setting) works
 with no driver: press **Scan ID**, then scan. On a tablet or Mac, **Use
 camera** reads the QR with the camera instead. Always compare what was
-read with the person at the desk, and still take the **ID picture** where
-your register needs a copy.
+read with the person at the desk, and still upload or take the **ID document**
+where your register needs a copy.
 
 ### Check in a whole group
 
@@ -724,7 +724,8 @@ happens to those nights:
 | Guest messages (confirmation, pre-arrival, check-in welcome, check-out thank-you) | Settings → Front Desk → Guest messages | Email off; WhatsApp confirmation on for a Meta WhatsApp line, the rest off | See [Send guest messages automatically](#send-guest-messages-automatically). |
 | Send links this far ahead | Settings → Front Desk → Guest messages | 2 days | How far ahead of arrival the pre-arrival message goes out. |
 | Require pre-check-in before access details | Settings → Front Desk → Arrivals | Off | Holds back the **Access instructions** (door codes, Wi-Fi) until the guest has checked in online. |
-| Guest ID retention | Settings → Privacy & data | Verify & Discard | Verify & Discard masks ID numbers to the last 4 digits and deletes ID photos at check-out. Store keeps them. |
+| Guest ID retention | Settings → Privacy & data | Verify & Discard | Verify & Discard masks ID numbers to the last 4 digits and deletes ID document images at check-out. Store keeps them. |
+| Guest face photo at check-in | Settings → Privacy & data | Country default | Country default follows the country pack: India hides it for Indian guests and requires it for foreign nationals (Form III); most other countries leave it optional. **Optional** shows it for staff recognition, **Required** asks for a face photo, and **Hidden** removes it where local law allows. A photo required by the country stays required; a scanned photo ID can stand in for a country's Form III photograph copy. |
 | When a stay's rate changes after nights are charged | Settings → Stay policies → Rate changes in house | Keep charged nights | See [Change the rate of a guest in house](#change-the-rate-of-a-guest-in-house). |
 | Security deposit | Settings → Stay policies → Deposits | 0 | A refundable amount to hold during the stay. When set, check-in has a **Deposit and advance** step. While it is held, the booking warns you before check-out. |
 | Check-in steps | Settings → Front Desk → Check-in steps | See [The steps](#the-steps) | Which check-in steps are required. Required steps cannot be skipped and block the check-in until done. |

@@ -84,6 +84,7 @@
   "logo_url",
   "brand_accent",
   "id_retention",
+  "guest_face_photo",
   "guest_retention_months",
   "message_retention_days",
   "privacy_contact",
@@ -598,6 +599,14 @@
    "options": "Store\nVerify & Discard"
   },
   {
+   "default": "Country default",
+   "description": "Guest face photo at check-in. Country default follows the localization pack (India: hidden for Indian guests, required for foreign nationals on Form III). Optional shows it for staff recognition; Required asks every guest of that class for one; Hidden removes it where local law allows. A photo required by the country stays required.",
+   "fieldname": "guest_face_photo",
+   "fieldtype": "Select",
+   "label": "Guest face photo at check-in",
+   "options": "Country default\nOptional\nRequired\nHidden"
+  },
+  {
    "fieldname": "guest_retention_months",
    "fieldtype": "Int",
    "label": "Erase guest data after (months)",
@@ -848,7 +857,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-04 14:00:00.000000",
+ "modified": "2027-01-02 01:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Property",

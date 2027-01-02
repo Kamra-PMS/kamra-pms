@@ -46,6 +46,11 @@ HOME_COUNTRY_ISO3 = "SGP"
 PRIVACY_AUTHORITY = "the Personal Data Protection Commission (PDPC)"
 ID_TYPES = ["NRIC", "FIN", "Passport", "Other"]
 ID_TYPE_HINTS = {"FIN": "Foreign Identification Number, on a work pass or long-term pass."}
+# EVA routes can require a face photograph for ICA, but EVA is not every
+# booking: keep the face photo optional by default and let a property on the
+# EVA route ask for it under Privacy & data.
+FACE_PHOTO_POLICY = "optional"
+FOREIGN_FACE_PHOTO_POLICY = "optional"
 # PayNow settles as a bank transfer; NETS as a card
 PAYMENT_MODES = ["Cash", "Card", "Bank Transfer"]
 # notes and coins the till counts at close, largest first

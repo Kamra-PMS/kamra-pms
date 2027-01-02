@@ -622,10 +622,18 @@ def evaluate_checkin_step(step: dict, context: dict) -> dict:
 		ids = context.get("ids") or {}
 		facts = bool(ids.get("ok"))
 		missing = ids.get("missing") or []
+		missing_photos = ids.get("missing_photos") or []
+		parts = []
+		if missing:
+			parts.append(_("ID still needed for: {0}.").format(", ".join(missing)))
+		if missing_photos:
+			parts.append(_("Face photo still needed for: {0}.").format(", ".join(missing_photos)))
 		if ids.get("online"):
 			tip = _("The guest checked in online. Review what they sent, then confirm.")
-		elif missing:
-			tip = _("ID still needed for: {0}.").format(", ".join(missing))
+			if parts:
+				tip = f"{tip} {' '.join(parts)}"
+		elif parts:
+			tip = " ".join(parts)
 		else:
 			tip = _("IDs are on file. Check them against the guest at the desk.")
 

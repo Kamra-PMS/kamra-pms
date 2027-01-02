@@ -825,14 +825,17 @@ def precheckin_info(token: str):
 		frappe.throw("This booking is no longer active.")
 	prop = frappe.get_doc("Property", res.property)
 	guest = frappe.get_doc("Guest", res.guest)
-	from kamra.localization import front_desk_vocabulary, pack_for
-	vocab = front_desk_vocabulary(pack_for(res.property))
+	from kamra.localization import face_photo_mode, front_desk_vocabulary, pack_for
+	pack = pack_for(res.property)
+	vocab = front_desk_vocabulary(pack, res.property)
 	return {
 		"ui_locale": _public_locale(res.property),
 		# which IDs this country accepts, and the likely nationality
 		"id_types": vocab["id_types"],
 		"id_type_hints": vocab["id_type_hints"],
 		"default_nationality": vocab["default_nationality"],
+		"guest_identity": vocab["guest_identity"],
+		"face_photo_mode": face_photo_mode(pack, res.property, guest.get("nationality")),
 		"property": {
 			"property_name": prop.property_name,
 			"logo_url": prop.get("logo_url"),
@@ -879,6 +882,7 @@ def precheckin_info(token: str):
 		# confirmed (an age or an ID) is locked: the guest cannot change it.
 		"occupants": [{"row": o.name, "full_name": o.full_name,
 		               "age": o.age or o.get("guest_stated_age") or None,
+		               "nationality": o.nationality or None,
 		               "has_id": bool(o.id_number or o.get("id_file")),
 		               "locked": bool(o.age or o.id_number or o.get("id_file"))}
 		              for o in res.get("occupants") or []],
@@ -904,6 +908,8 @@ def _merge_precheckin_occupants(res, rows) -> None:
 	doc = frappe.get_doc("Reservation", res.name)
 	pack = pack_for(doc.property)
 	default_nat = getattr(pack, "DEFAULT_NATIONALITY", "")
+	primary_nat = (frappe.db.get_value("Guest", doc.guest, "nationality") if doc.guest else None) \
+		or default_nat
 	by_row = {o.name: o for o in doc.get("occupants") or []}
 	by_name = {(o.full_name or "").strip().lower(): o for o in doc.get("occupants") or []}
 	kept = set()
@@ -915,21 +921,29 @@ def _merge_precheckin_occupants(res, rows) -> None:
 		age = cint(o.get("age")) or None
 		if age is not None and not 0 < age <= 120:
 			age = None
+		nationality = str(o.get("nationality") or primary_nat or default_nat).strip()[:140]
+		row = by_row.get(o.get("row")) or by_name.get(name.lower())
+		row_locked = row is not None and locked(row)
+		# Use the nationality that will actually be stored on the row: a locked
+		# row ignores edits; a new/unlocked row takes the submitted value.
+		effective_nat = (row.nationality or nationality) if row_locked else (
+			nationality or (row.nationality if row is not None else "") or primary_nat)
 		id_type = str(o.get("id_type") or "").strip()[:60]
 		id_number = str(o.get("id_number") or "").strip()[:40]
-		if is_minor(pack, age) and not minor_id_kept(pack, default_nat):
+		if is_minor(pack, age) and not minor_id_kept(pack, effective_nat):
 			id_type = id_number = ""
 		if id_type and id_number:
 			validate_id_type(doc.property, id_type)
 		else:
 			id_type = id_number = ""
-		row = by_row.get(o.get("row")) or by_name.get(name.lower())
 		if row is None:
-			row = doc.append("occupants", {"full_name": name, "nationality": default_nat,
+			row = doc.append("occupants", {"full_name": name, "nationality": effective_nat,
 			                               "from_precheckin": 1})
 			by_name[name.lower()] = row
-		elif not locked(row):
+		elif not row_locked:
 			row.full_name = name
+			if effective_nat:
+				row.nationality = effective_nat
 		kept.add(id(row))
 		if not row.age and age is not None:
 			row.guest_stated_age = age

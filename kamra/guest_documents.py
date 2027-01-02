@@ -165,6 +165,15 @@ def save_guest_file(guest: str, kind: str, data: str) -> dict:
 	field = _field(kind)
 	if kind != "photo" and _retention(guest) == "Verify & Discard":
 		frappe.throw(_("This property does not keep ID images. Verify the ID at check-in instead."))
+	if kind == "photo":
+		stay = frappe.get_all("Reservation", filters={"guest": guest},
+		                      fields=["property"], order_by="check_in_date desc", limit=1)
+		if stay:
+			from kamra.localization import face_photo_mode, pack_for
+			prop = stay[0].property
+			nat = frappe.db.get_value("Guest", guest, "nationality")
+			if face_photo_mode(pack_for(prop), prop, nat) == "hidden":
+				frappe.throw(_("Guest face photos are turned off for this property."))
 	clean = _sanitise(_decode(data))
 	_drop(guest, field)
 	f = save_file(fname=f"{kind}-{guest}.jpg", content=clean, dt="Guest", dn=guest,

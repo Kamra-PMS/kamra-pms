@@ -2074,6 +2074,9 @@ export const reservationDetail = (name: string) =>
 export const idDocumentImage = (reservation: string) =>
   call<{ data: string; captured_on: string }>("kamra.api.id_document_image", { reservation })
 
+export const occupantDocumentImage = (reservation: string, row: string, kind: "id" | "photo") =>
+  call<{ data: string; captured_on?: string }>("kamra.api.occupant_document_image", { reservation, row, kind })
+
 /** Images kept on the guest profile: an optional photo, the ID, the address proof. */
 export type GuestFileKind = "photo" | "id" | "address"
 export const guestFile = (guest: string, kind: GuestFileKind) =>

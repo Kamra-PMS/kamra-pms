@@ -55,22 +55,32 @@ export default function IdScan({ onRead, onClose }: {
       onRead(await call<IdRead>("kamra.id_scan.read_id_scan", { property: getCurrentProperty(), text: raw }))
     } catch (e) {
       setErr(serverError(e))
-      setText("")
-      box.current?.focus()
     } finally {
       setBusy(false)
     }
   }
 
-  // a scanner types fast and then stops: read once nothing new has come in
+  // Auto-read only likely-complete scanner/paste input: passport MRZ (<<),
+  // legacy Aadhaar XML, or the long Aadhaar secure-QR numeric payload. Plain
+  // typing uses the explicit Read ID button instead of erroring mid-entry.
+  const looksReady = (v: string) => {
+    const t = v.trim()
+    return t.includes("<<") || t.includes("PrintLetterBarcodeData")
+      || t.length > 200 || /^\d{40,}$/.test(t)
+  }
   useEffect(() => {
-    if (!text.trim()) return
+    if (!text.trim() || !looksReady(text)) return
     const id = window.setTimeout(() => void read(text), 450)
     return () => window.clearTimeout(id)
   }, [text]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!camera || !Native) return
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setErr(t("No camera, or the browser blocked it. Use the scanner instead."))
+      setCamera(false)
+      return
+    }
     let stream: MediaStream | null = null
     let timer = 0
     let gone = false
@@ -103,12 +113,17 @@ export default function IdScan({ onRead, onClose }: {
           <X className="size-4" />
         </button>
       </div>
+      <p className="mb-2 text-xs text-zinc-600">
+        {t("Reads a passport / ID card MRZ strip or an Aadhaar QR code - not a photo of any ID. For a regular ID, use Take ID photo or Upload ID document.")}
+      </p>
       {camera ? (
-        <video ref={video} playsInline muted className="max-h-56 w-full rounded-lg bg-zinc-900 object-contain" />
+        <video ref={video} playsInline muted aria-label={t("ID scanner camera")}
+          className="max-h-56 w-full rounded-lg bg-zinc-900 object-contain" />
       ) : (
         <textarea
           ref={box}
           rows={2}
+          aria-label={t("Scanned ID text")}
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder={t("Scan the passport strip or the QR on the card now. Or paste what the scanner read.")}
@@ -118,14 +133,19 @@ export default function IdScan({ onRead, onClose }: {
         />
       )}
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        {busy && <span className="flex items-center gap-1 text-xs text-zinc-500"><Loader2 className="size-3.5 animate-spin" />{t("Reading")}</span>}
+        {busy && <span role="status" className="flex items-center gap-1 text-xs text-zinc-500"><Loader2 className="size-3.5 animate-spin" />{t("Reading")}</span>}
+        {!camera && (
+          <Button type="button" variant="outline" disabled={busy || !text.trim()} onClick={() => void read(text)}>
+            <ScanLine className="size-4" />{t("Read ID")}
+          </Button>
+        )}
         {Native && (
-          <Button type="button" variant="outline" onClick={() => setCamera((c) => !c)}>
+          <Button type="button" variant="outline" aria-pressed={camera} onClick={() => setCamera((c) => !c)}>
             <Camera className="size-4" />{camera ? t("Use the scanner") : t("Use camera")}
           </Button>
         )}
       </div>
-      {err && <p className="mt-2 text-xs font-medium text-rose-700">{err}</p>}
+      {err && <p role="alert" className="mt-2 text-xs font-medium text-rose-700">{err}</p>}
     </div>
   )
 }

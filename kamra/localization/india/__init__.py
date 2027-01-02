@@ -56,6 +56,12 @@ WITHHOLDING_TAXES = [
 # police may inspect), so the guided check-in makes the GRC a required step
 # by default. A property can still change it in its check-in steps.
 REGISTRATION_CARD_REQUIRED = True
+# Face photo at check-in: a photo ID proof is the domestic requirement, not a
+# live face photograph. Hide the optional profile photo for Indian guests by
+# default (a property can turn it on); a foreign national's Form III asks
+# for a photograph, so that stays required for them.
+FACE_PHOTO_POLICY = "hidden"
+FOREIGN_FACE_PHOTO_POLICY = "required"
 
 
 def _dec(v):

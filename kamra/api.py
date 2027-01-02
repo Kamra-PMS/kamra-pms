@@ -2825,6 +2825,8 @@ def update_occupants(reservation: str, occupants):
 	from kamra.localization import is_minor, minor_id_kept, pack_for, store_id_number, validate_id_type
 	pack = pack_for(doc.property)
 	default_nat = getattr(pack, "DEFAULT_NATIONALITY", "")
+	primary_nat = (frappe.db.get_value("Guest", doc.guest, "nationality") if doc.guest else None) \
+		or default_nat
 	# scans survive edits even when the client sends stale rows: carry the
 	# stored id_file for any row that comes back without one
 	existing_scans = {o.name: o.get("id_file")
@@ -2869,7 +2871,7 @@ def update_occupants(reservation: str, occupants):
 			o["id_number"] = prev.get("id_number") or ""
 		if not (o.get("full_name") or "").strip():
 			continue
-		nationality = o.get("nationality") or default_nat
+		nationality = o.get("nationality") or primary_nat or default_nat
 		row = {
 			"full_name": o["full_name"].strip(),
 			"age": o.get("age") or None,
@@ -2878,9 +2880,9 @@ def update_occupants(reservation: str, occupants):
 			"id_type": o.get("id_type") or "",
 			"id_number": (o.get("id_number") or "").strip(),
 			"phone": o.get("phone") or "",
-			# an uploaded ID survives a register edit
-			"id_file": o.get("id_file")
-			           or existing_scans.get(o.get("row")) or None,
+			# an uploaded ID survives a register edit; never accept a
+			# client-supplied file URL (only the row's stored scan)
+			"id_file": existing_scans.get(o.get("row")) or None,
 			"guest_stated_age": stated_ages.get(o.get("row")) or None,
 			"photo": existing_photos.get(o.get("row")) or None,
 			"from_precheckin": listed_online[o["row"]] if o.get("row") in listed_online
@@ -2890,13 +2892,14 @@ def update_occupants(reservation: str, occupants):
 			o, existing_times.get(o.get("row"))
 			or times_by_name.get(row["full_name"].casefold()), in_house_now))
 		if is_minor(pack, row["age"]):
-			# a child's phone is never needed; ID only where the register asks
+			# a child's phone is never needed; ID/photo only where the register asks
 			trim = {"phone": ""} if minor_id_kept(pack, nationality) else \
-			       {"phone": "", "id_type": "", "id_number": "", "id_file": None}
+			       {"phone": "", "id_type": "", "id_number": "", "id_file": None, "photo": None}
 			if any(row[k] for k in trim):
 				minors_trimmed += 1
-				if row["id_file"] and "id_file" in trim:
-					stale_scans.append(row["id_file"])
+				for key in ("id_file", "photo"):
+					if key in trim and row.get(key):
+						stale_scans.append(row[key])
 			row.update(trim)
 		if row["id_type"] and row["id_type"] != existing_types.get(o.get("row")):
 			validate_id_type(doc.property, row["id_type"])
@@ -2907,9 +2910,8 @@ def update_occupants(reservation: str, occupants):
 	stale_scans += [url for url in list(existing_scans.values()) + list(existing_photos.values())
 	                if url and url not in kept]
 	if stale_scans:
-		from kamra.privacy import _delete_files
 		for url in set(stale_scans):
-			_delete_files("Reservation", reservation, url=url)
+			_delete_stay_file_after_commit(reservation, url)
 	return {"reservation": reservation, "occupants": len(doc.occupants),
 	        "minors_trimmed": minors_trimmed,
 	        "rows": [
@@ -5738,6 +5740,14 @@ def walk_in(property: str, room_type: str, room: str, check_out_date: str,
 	}
 
 
+def _delete_stay_file_after_commit(reservation: str, url: str) -> None:
+	"""Remove a replaced private file only after the transaction commits."""
+	from kamra.privacy import _delete_files
+
+	frappe.db.after_commit.add(
+		lambda reservation=reservation, url=url: _delete_files("Reservation", reservation, url=url))
+
+
 @frappe.whitelist(methods=["POST"])
 @require_perm("Reservation", "handle_stays")
 def upload_occupant_id(reservation: str, row: str, image: str, kind: str = "id"):
@@ -5761,11 +5771,14 @@ def upload_occupant_id(reservation: str, row: str, image: str, kind: str = "id")
 		frappe.throw(f"Registration law needs only the name and age of a guest under "
 		             f"{adult_age(pack)}; their ID and photo are not kept.")
 	if kind == "photo":
+		from kamra.localization import face_photo_mode
+		if face_photo_mode(pack, res.property, occ.nationality) == "hidden":
+			frappe.throw(_("Guest face photos are turned off for this property."))
 		content = _sanitise(_decode(image))
 		old_photo = occ.get("photo")
 		fdoc = frappe.get_doc({
 			"doctype": "File",
-			"file_name": f"occupant-photo-{res.name}-{occ.idx}.jpg",
+			"file_name": f"occupant-photo-{res.name}-{occ.idx}-{frappe.generate_hash(length=8)}.jpg",
 			"attached_to_doctype": "Reservation",
 			"attached_to_name": res.name,
 			"is_private": 1,
@@ -5781,9 +5794,10 @@ def upload_occupant_id(reservation: str, row: str, image: str, kind: str = "id")
 		           rationale=f"Photo taken for occupant {occ.full_name}")
 		return {"ok": True, "file": fdoc.file_url, "row": occ.name}
 	content = _sanitise(_decode(image))
+	old_id = occ.get("id_file")
 	fdoc = frappe.get_doc({
 		"doctype": "File",
-		"file_name": f"occupant-id-{res.name}-{occ.idx}.jpg",
+		"file_name": f"occupant-id-{res.name}-{occ.idx}-{frappe.generate_hash(length=8)}.jpg",
 		"attached_to_doctype": "Reservation",
 		"attached_to_name": res.name,
 		"is_private": 1,
@@ -5791,10 +5805,47 @@ def upload_occupant_id(reservation: str, row: str, image: str, kind: str = "id")
 	}).insert(ignore_permissions=True)
 	frappe.db.set_value("Stay Occupant", occ.name, "id_file", fdoc.file_url,
 	                    update_modified=False)
+	if old_id and old_id != fdoc.file_url:  # only after commit; never delete the new file
+		_delete_stay_file_after_commit(res.name, old_id)
 	from kamra.savings import log_action
 	log_action("occupant_id_capture", "Reservation", res.name, res.property,
 	           rationale=f"ID captured for occupant {occ.full_name}")
 	return {"ok": True, "file": fdoc.file_url, "row": occ.name}
+
+
+@frappe.whitelist()
+@require_perm("Reservation", "handle_stays")
+def occupant_document_image(reservation: str, row: str, kind: str = "id"):
+	"""One occupant's private ID document or face photo as a data URL.
+
+	Role-gated like id_document_image so the desk can preview what was
+	captured regardless of doctype-level File permissions. The file URL
+	lives on the Stay Occupant row; the File row is attached to the stay.
+	"""
+	import base64
+	import mimetypes
+
+	if kind not in ("id", "photo"):
+		frappe.throw("kind must be 'id' or 'photo'.")
+	occ = next((o for o in (frappe.get_doc("Reservation", reservation).get("occupants") or [])
+	            if o.name == row), None)
+	if not occ:
+		frappe.throw("No such occupant row on this stay.")
+	url = occ.get("id_file" if kind == "id" else "photo")
+	if not url:
+		frappe.throw("No document on file for this guest.")
+	name = frappe.db.get_value("File", {
+		"attached_to_doctype": "Reservation", "attached_to_name": reservation,
+		"file_url": url,
+	}, "name")
+	if not name:
+		frappe.throw("That document is no longer stored.")
+	doc = frappe.get_doc("File", name)
+	mime = mimetypes.guess_type(doc.file_name or url)[0] or "image/jpeg"
+	return {
+		"data": f"data:{mime};base64," + base64.b64encode(doc.get_content()).decode(),
+		"captured_on": str(occ.get("modified") or ""),
+	}
 
 
 @frappe.whitelist(methods=["POST"])
@@ -5844,7 +5895,7 @@ def _scrub_stay_ids(res):
 					"attached_to_name": res.name,
 					"file_url": o.id_file}, pluck="name"):
 				frappe.delete_doc("File", f, force=True,
-				                  ignore_permissions=True)
+				                  ignore_permissions=True, delete_permanently=True)
 			frappe.db.set_value("Stay Occupant", o.name, "id_file", None,
 			                    update_modified=False)
 	guest_row = frappe.db.get_value("Guest", res.guest,
@@ -5867,7 +5918,7 @@ def _scrub_stay_ids(res):
 					"attached_to_name": res.guest,
 					"attached_to_field": field}, pluck="name"):
 				frappe.delete_doc("File", f, force=True,
-				                  ignore_permissions=True)
+				                  ignore_permissions=True, delete_permanently=True)
 			frappe.db.set_value("Guest", res.guest, field, None,
 			                    update_modified=False)
 
@@ -10922,7 +10973,7 @@ def property_locale(property: str):
 	from kamra.settings import get_setting
 	prop = frappe.get_cached_doc("Property", property)
 	pack = pack_for(property)
-	return {**pack.locale(prop), **front_desk_vocabulary(pack),
+	return {**pack.locale(prop), **front_desk_vocabulary(pack, property),
 	        "integrations": integrations(pack),
 	        # the rate the server puts on any food & beverage charge, whatever
 	        # rate the caller picked (_resolve_charge_gst) - so the folio's

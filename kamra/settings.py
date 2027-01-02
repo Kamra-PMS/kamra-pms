@@ -162,6 +162,9 @@ MODULES: tuple[Module, ...] = (
 			Section("retention", "Retention", "", (
 				S("id_retention", "Guest ID retention", "select", "Verify & Discard", P, options=("Store", "Verify & Discard"),
 				  hint="Verify & Discard masks ID numbers to the last 4 digits and deletes ID photos at checkout."),
+				S("guest_face_photo", "Guest face photo at check-in", "select", "Country default", P,
+				  options=("Country default", "Optional", "Required", "Hidden"),
+				  hint="Country default follows the localization pack: India hides it for Indian guests and requires it for foreign nationals (Form III); most countries leave it optional. Turn it on only where your house or local rules ask for a photo - a photo required by the country stays required."),
 				S("guest_retention_months", "Erase guest data after", "number", 36, P, min=0, unit="months",
 				  hint="Guests with no stay for this long are erased; bills stay for the books. 0 keeps them."),
 				S("message_retention_days", "Clear message text after", "number", 90, P, min=0, unit="days",

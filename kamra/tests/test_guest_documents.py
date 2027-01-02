@@ -27,7 +27,8 @@ class _GuestCase(AuditTestCase):
 	def setUp(self):
 		super().setUp()
 		self.at(TODAY, "kamra.folio", "kamra.business_date", "kamra.guest_documents")
-		make_property(PROP_A, business_date=TODAY)
+		# this module tests the image pipeline, not the country face-photo default
+		make_property(PROP_A, business_date=TODAY, guest_face_photo="Optional")
 		self.rt = make_room_type(PROP_A, "STD", base_price=1000)
 		self.room = make_room(PROP_A, self.rt, "101")
 

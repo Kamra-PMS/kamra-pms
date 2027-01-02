@@ -134,15 +134,43 @@ def _symbol(property: str) -> str:
 
 
 def _ids(res, guest) -> dict:
-	"""Whose ID is still missing, under the country's register rules: a
-	minor is recorded by name and age only unless the pack keeps their ID."""
-	from kamra.localization import is_minor, minor_id_kept, pack_for
+	"""Whose ID (and, where the country/property requires one, face photo) is
+	still missing under the register rules. A minor is recorded by name and
+	age only unless the pack keeps their ID; the same exemption skips their
+	face photo."""
+	from kamra.localization import (
+		face_photo_policy,
+		is_foreign_national,
+		is_minor,
+		minor_id_kept,
+		pack_for,
+	)
 	pack = pack_for(res.property)
-	missing = []
+	identity_policy = face_photo_policy(pack, res.property)
+	face_policy = identity_policy["face_photo"]
+	accepts_scan = identity_policy["accepts_id_scan"]
+
+	def class_key(nationality) -> str:
+		return "foreign" if is_foreign_national(pack, nationality) else "domestic"
+
+	def photo_required(nationality) -> bool:
+		return face_policy[class_key(nationality)] == "required"
+
+	def scan_accepted(nationality) -> bool:
+		return accepts_scan[class_key(nationality)]
+
+	missing, missing_photos = [], []
 	primary_ok = bool(guest and (guest.get("id_number") or guest.get("id_file"))
 	                  or res.get("id_document"))
+	primary_name = res.guest_name or _("the guest")
 	if not primary_ok:
-		missing.append(res.guest_name or _("the guest"))
+		missing.append(primary_name)
+	primary_face_ok = bool(guest and guest.get("photo"))
+	primary_scan_ok = scan_accepted(guest.get("nationality") if guest else None) and bool(
+		(guest and guest.get("id_file")) or res.get("id_document"))
+	if photo_required(guest.get("nationality") if guest else None) \
+			and not (primary_face_ok or primary_scan_ok):
+		missing_photos.append(primary_name)
 	occupants, adults_named = [], 1
 	for o in res.get("occupants") or []:
 		# a blank age is stored as 0: it means not given, not a baby
@@ -153,22 +181,30 @@ def _ids(res, guest) -> dict:
 		has = bool(o.id_number or o.get("id_file"))
 		if not exempt and not has:
 			missing.append(o.full_name)
+		has_photo = bool(o.get("photo"))
+		has_id_file = bool(o.get("id_file"))
+		photo_ok = has_photo or (has_id_file and scan_accepted(o.nationality))
+		if not exempt and not photo_ok and photo_required(o.nationality):
+			missing_photos.append(o.full_name)
 		occupants.append({
 			"row": o.name, "full_name": o.full_name, "age": age,
 			"guest_stated_age": o.get("guest_stated_age") or None,
 			"gender": o.gender, "nationality": o.nationality, "id_type": o.id_type,
 			"id_number": _mask(o.id_number), "has_id": has, "exempt": exempt,
-			"has_photo": bool(o.get("photo")),
+			"has_photo": has_photo, "has_id_file": has_id_file, "photo_ok": photo_ok,
 		})
 	# every adult on the booking is in the register, by name and ID
 	unnamed = max(0, cint(res.adults) - adults_named)
 	if unnamed:
-		missing.append(_("1 more adult") if unnamed == 1
-		               else _("{0} more adults").format(unnamed))
+		unnamed_label = _("1 more adult") if unnamed == 1 else _("{0} more adults").format(unnamed)
+		missing.append(unnamed_label)
+		if photo_required(guest.get("nationality") if guest else None):
+			missing_photos.append(unnamed_label)
 	status = res.get("precheckin_status") or "Not Started"
 	return {
-		"ok": not missing,
+		"ok": not missing and not missing_photos,
 		"missing": missing,
+		"missing_photos": missing_photos,
 		"online": status in ("Submitted", "Verified"),
 		"precheckin_status": status,
 		"precheckin_on": str(res.precheckin_on) if res.get("precheckin_on") else None,
@@ -651,9 +687,9 @@ def _till(property: str) -> dict:
 
 def _flow_payload(res, steps, ctx, guest) -> dict:
 	from kamra.localization import (
-		default_nationality,
+		face_photo_accepts_id_scan,
 		front_desk_vocabulary,
-		home_country_iso3,
+		home_nationality_aliases,
 		is_foreign_national,
 		pack_for,
 	)
@@ -688,13 +724,20 @@ def _flow_payload(res, steps, ctx, guest) -> dict:
 			if guest else "none",
 			"id_used_count": used_stays_count(guest.name) if guest else 0,
 			"has_photo": bool(guest and guest.get("photo")),
+			"has_id_image": bool((guest and guest.get("id_file")) or res.get("id_document")),
+			# a face photo, or (for a country's Form III-style rule) a scanned
+			# photo ID, satisfies the photograph rule
+			"photo_ok": bool(guest and guest.get("photo")) or bool(
+				face_photo_accepts_id_scan(
+					pack_for(res.property), res.property,
+					guest.get("nationality") if guest else None)
+				and bool((guest and guest.get("id_file")) or res.get("id_document"))),
 			# a foreign national's visa / entry document (India Form C: visa or OCI)
 			"foreign": is_foreign_national(pack_for(res.property),
 			                               guest.get("nationality") if guest else None),
 			# what counts as the home nationality, so the desk can show the
 			# visa fields as soon as a foreign nationality is typed
-			"home_nationality": [x for x in (default_nationality(pack_for(res.property)),
-			                                 home_country_iso3(pack_for(res.property))) if x],
+			"home_nationality": home_nationality_aliases(pack_for(res.property)),
 			"visa_type": guest.get("visa_type") if guest else None,
 			# passport-grade PII: mask like id_number (last four only)
 			"visa_number": _mask(guest.get("visa_number")) if guest else None,
@@ -711,7 +754,7 @@ def _flow_payload(res, steps, ctx, guest) -> dict:
 			"address": ", ".join(x for x in [guest.get("address_line"), guest.get("city")]
 			                     if x) if guest else "",
 		},
-		"vocabulary": front_desk_vocabulary(pack_for(res.property)),
+		"vocabulary": front_desk_vocabulary(pack_for(res.property), res.property),
 		"steps": steps,
 		"missing_required": [s["step_key"] for s in hard_missing(steps)],
 		"pending_backfill": [

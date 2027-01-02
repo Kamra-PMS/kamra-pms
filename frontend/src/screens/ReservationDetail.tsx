@@ -167,7 +167,10 @@ function IdentityCard({ d, reload }: { d: Detail; reload: () => void }) {
             params={{ reservation: d.name }}
             uploaded={false}
             onUploaded={reload}
-            label={translate("Photograph the guest's ID")}
+            label={translate("Upload the ID document")}
+            buttonLabel={translate("Upload ID document")}
+            replaceLabel={translate("Replace ID document")}
+            receivedLabel={translate("ID document received")}
           />
         </div>
       ) : null}
