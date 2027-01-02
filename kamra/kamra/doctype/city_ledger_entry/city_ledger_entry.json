@@ -16,6 +16,7 @@
   "debit",
   "credit",
   "reference",
+  "payment_mode",
   "notes",
   "idempotency_key",
   "received_on",
@@ -101,6 +102,13 @@
    "label": "Reference"
   },
   {
+   "fieldname": "payment_mode",
+   "fieldtype": "Data",
+   "label": "Payment Mode",
+   "read_only": 1,
+   "description": "Payments: how the company paid. It picks the Transaction Code the payment books to."
+  },
+  {
    "fieldname": "notes",
    "fieldtype": "Small Text",
    "label": "Notes"
@@ -147,7 +155,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-23 10:00:00.000000",
+ "modified": "2027-01-01 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "City Ledger Entry",

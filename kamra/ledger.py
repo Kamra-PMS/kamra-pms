@@ -903,11 +903,12 @@ def city_ledger_transfer(folio: str, company: str | None = None,
 # part not applied to any folio stays on the account as unapplied credit
 # (the AR ledger needs a folio, so it has no AR entry until it is applied).
 
-def _payment_code() -> str | None:
-	code = PAYMENT_CODES["Payment"][0]
-	if not frappe.db.exists("Transaction Code", code):
-		ensure_default_transaction_codes()
-	return code if frappe.db.exists("Transaction Code", code) else None
+def _company_payment_code(payment: str) -> str | None:
+	"""The code a company payment books to, by its mode as any other payment.
+	A payment recorded before the entry kept its mode books to Cash (9001),
+	as it did then."""
+	return payment_code_for(
+		"Payment", frappe.db.get_value("City Ledger Entry", payment, "payment_mode"))
 
 
 def city_ledger_open_folios(account: str) -> list[dict]:
@@ -1095,7 +1096,7 @@ def _post_ar_credit(acc, payment: str, folio: str, amount: float,
 		credit=round(float(amount), calc_digits(acc.property)),
 		description=f"City ledger payment {acc.company}"
 		            + (f" · {reference}" if reference else ""),
-		transaction_code=_payment_code(),
+		transaction_code=_company_payment_code(payment),
 		source_doctype="City Ledger Entry",
 		source_name=payment,
 		business_date=business_date,
@@ -1284,6 +1285,7 @@ def _post_company_payment(acc, amount: float, mode: str, reference: str | None,
 		"debit": 0,
 		"credit": amount,
 		"reference": ref[:140],
+		"payment_mode": mode,
 		"notes": f"{mode}" + (f" · {reference}" if reference else ""),
 		"idempotency_key": key,
 	}).insert(ignore_permissions=True)
@@ -1471,10 +1473,13 @@ def reverse_city_ledger_payment(payment: str, reason: str | None = None,
 	d = calc_digits(acc.property)
 	tol = cent_tol(0.005, d)
 	per_folio: dict[str, float] = {}
+	# the money goes back out of where it was booked; an old row without a code is Cash (9001)
+	codes: dict[str, str | None] = {}
 	for e in frappe.db.sql(
-			"""SELECT folio, credit, debit FROM `tabFolio Ledger Entry`
+			"""SELECT folio, credit, debit, transaction_code FROM `tabFolio Ledger Entry`
 			   WHERE source_doctype = 'City Ledger Entry' AND source_name = %s
 			   ORDER BY creation ASC FOR UPDATE""", payment, as_dict=True):
+		codes.setdefault(e.folio, e.transaction_code)
 		per_folio[e.folio] = per_folio.get(e.folio, 0.0) + float(e.credit or 0) - float(e.debit or 0)
 	amount = round(float(row.credit or 0) - float(row.debit or 0), d)
 	rev = frappe.get_doc({
@@ -1493,7 +1498,7 @@ def reverse_city_ledger_payment(payment: str, reason: str | None = None,
 		write_ledger_entry(
 			property=acc.property, folio=folio, ledger="AR", debit=amt,
 			description=f"City ledger payment reversed {acc.company} · {why}",
-			transaction_code=_payment_code(),
+			transaction_code=codes[folio] or payment_code_for("Payment", None),
 			source_doctype="City Ledger Entry", source_name=rev.name)
 		reopened.append({"folio": folio, "amount": amt})
 	from kamra.receivables import reverse_withholdings
