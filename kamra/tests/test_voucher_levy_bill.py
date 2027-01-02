@@ -14,6 +14,8 @@ They run for 0, 2 and 3 decimal currencies, every tax / levy setting and both
 kinds of voucher.
 """
 
+from unittest.mock import patch
+
 import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, flt, nowdate
@@ -68,6 +70,9 @@ class TestVoucherLevyBill(IntegrationTestCase):
 	def setUp(self):
 		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- test fixture
 		frappe.local.lang = "en"
+		# refreshes for open screens wait for a commit that never comes here, and
+		# Frappe looks through all that wait on each save: every booking gets slower
+		self.enterContext(patch("frappe.publish_realtime"))
 		self.dates = [str(add_days(nowdate(), 10 + i)) for i in range(NIGHTS + 1)]
 
 	def hotel(self, country, currency, room, tax_in, levy_in, levy, levy_taxable, meal=0,
@@ -310,7 +315,8 @@ class TestVoucherLevyBill(IntegrationTestCase):
 		                       330000 * NIGHTS, delta=0.009)
 
 	# a room and a meal plan taxed at two rates: the voucher is taken off both,
-	# each part with its own tax, as the quote does
+	# each part with its own tax, as the quote does. A booking takes a while, so
+	# these go over every setting, country and voucher, not each with each
 
 	def two_rates(self, settings=(0, 0, 0, 1), rates=TWO_RATES):
 		"""(name, hotel, room type, meal plan, room price) of a hotel for each row."""
@@ -375,22 +381,22 @@ class TestVoucherLevyBill(IntegrationTestCase):
 		self.assertAlmostEqual(self.off_room_and_meals(lines), flt(res.discount_amount), delta=0.009)
 
 	def test_a_voucher_on_a_room_and_a_meal_taxed_at_two_rates(self):
-		for settings in SETTINGS:
-			tax_in, levy_in, levy, taxable = settings
-			for room_only in (1, 0) if levy else (1,):  # off: the meals carry the levy too
-				for country, currency, room, meal, split, fields in TWO_RATES:
-					for kind, value in VOUCHERS:
-						with self.subTest(currency=currency, tax_in=tax_in, levy_in=levy_in,
-						                  levy=levy, taxable=taxable, room_only=room_only,
-						                  voucher=f"{kind} {value}"):
-							prop, rt, mp = self.hotel(country, currency, room, *settings, meal,
-							                          split, levy_room_only=room_only, **fields)
-							res, billed, _lines = self.stay(
-								prop, rt, mp, self.voucher(prop, kind, value, room))
-							self.assertGreater(flt(res.discount_amount), 0)
-							# a levy on top is posted in whole cents, for the room and the meals
-							delta = 0.011 * NIGHTS * 2 if (levy and not levy_in) else 0.009
-							self.assertAlmostEqual(billed, flt(res.amount_after_tax), delta=delta)
+		cases = [(settings, room_only) for settings in SETTINGS
+		         for room_only in ((1, 0) if settings[2] else (1,))]  # 0: the meals carry the levy too
+		for i, (settings, room_only) in enumerate(cases):
+			for j in (i, i + 1):
+				country, currency, room, meal, split, fields = TWO_RATES[j % len(TWO_RATES)]
+				kind, value = VOUCHERS[(i + j) % len(VOUCHERS)]
+				with self.subTest(currency=currency, settings=settings, room_only=room_only,
+				                  voucher=f"{kind} {value}"):
+					prop, rt, mp = self.hotel(country, currency, room, *settings, meal, split,
+					                          levy_room_only=room_only, **fields)
+					res, billed, _lines = self.stay(prop, rt, mp, self.voucher(prop, kind, value, room))
+					self.assertGreater(flt(res.discount_amount), 0)
+					# a levy on top is posted in whole cents, for the room and the meals
+					_tax_in, levy_in, levy, _taxable = settings
+					delta = 0.011 * NIGHTS * 2 if (levy and not levy_in) else 0.009
+					self.assertAlmostEqual(billed, flt(res.amount_after_tax), delta=delta)
 
 	def test_each_part_of_the_voucher_has_its_own_tax(self):
 		"""India, 3 nights at 9,000 (18%) with breakfast at 700 (5%), 10% off:
@@ -432,26 +438,25 @@ class TestVoucherLevyBill(IntegrationTestCase):
 		line at the room's tax. The next time the stay is priced, the bill takes
 		the difference once and comes to the booked total."""
 		longer = {"check_out_date": str(add_days(self.dates[-1], 1))}
-		for kind, value in VOUCHERS:
-			for what in ("longer", "dearer", "exempt"):
-				for before in (True, False):  # the old line, the new ones
-					for currency, prop, rt, mp, room in self.two_rates((1, 1, 10, 1)):
-						with self.subTest(currency=currency, voucher=f"{kind} {value}", what=what,
-						                  before=before):
-							suite = self.suite(prop, room * 1.5)
-							name, folio = self.checked_in(
-								prop, rt, mp, self.voucher(prop, kind, value, room))
-							if before:
-								self.as_billed_before(name, folio)
-							post_room_night(frappe.get_doc("Reservation", name), self.dates[0])
-							self.change(name, **{"longer": longer, "exempt": {"levy_exempt": 1},
-							                     "dearer": {"room_type": suite, "room": None}}[what])
-							res, billed, lines = self.bill_rest(name, folio)
-							self.assertBilled(res, billed, lines, currency)
-							# saved again, and priced again with nothing new: no more lines
-							self.change(name, special_requests="Late arrival")
-							sync_voucher_discount(frappe.get_doc("Reservation", name))
-							self.assertEqual(self.bill(folio), (billed, lines))
+		for i, what in enumerate(("longer", "dearer", "exempt")):
+			for before in (True, False):  # the old line, the new ones
+				for j, (currency, prop, rt, mp, room) in enumerate(self.two_rates((1, 1, 10, 1))):
+					kind, value = VOUCHERS[(i + j) % len(VOUCHERS)]
+					with self.subTest(currency=currency, voucher=f"{kind} {value}", what=what,
+					                  before=before):
+						suite = self.suite(prop, room * 1.5)
+						name, folio = self.checked_in(prop, rt, mp, self.voucher(prop, kind, value, room))
+						if before:
+							self.as_billed_before(name, folio)
+						post_room_night(frappe.get_doc("Reservation", name), self.dates[0])
+						self.change(name, **{"longer": longer, "exempt": {"levy_exempt": 1},
+						                     "dearer": {"room_type": suite, "room": None}}[what])
+						res, billed, lines = self.bill_rest(name, folio)
+						self.assertBilled(res, billed, lines, currency)
+						# saved again, and priced again with nothing new: no more lines
+						self.change(name, special_requests="Late arrival")
+						sync_voucher_discount(frappe.get_doc("Reservation", name))
+						self.assertEqual(self.bill(folio), (billed, lines))
 
 	def suite(self, prop, price):
 		name = frappe.get_doc({"doctype": "Room Type", "property": prop,
@@ -516,13 +521,13 @@ class TestVoucherLevyBill(IntegrationTestCase):
 
 	def test_the_meal_plan_is_dropped_after_check_in(self):
 		"""The voucher's share of the meals goes back at the tax it was posted at."""
-		for kind, value in VOUCHERS:
-			for currency, prop, rt, mp, room in self.two_rates():
-				with self.subTest(currency=currency, voucher=f"{kind} {value}"):
-					name, folio = self.checked_in(prop, rt, mp, self.voucher(prop, kind, value, room))
-					self.change(name, meal_plan=None)
-					res, billed, lines = self.bill_rest(name, folio)
-					self.assertBilled(res, billed, lines, currency)
+		for i, (currency, prop, rt, mp, room) in enumerate(self.two_rates()):
+			kind, value = VOUCHERS[i % len(VOUCHERS)]
+			with self.subTest(currency=currency, voucher=f"{kind} {value}"):
+				name, folio = self.checked_in(prop, rt, mp, self.voucher(prop, kind, value, room))
+				self.change(name, meal_plan=None)
+				res, billed, lines = self.bill_rest(name, folio)
+				self.assertBilled(res, billed, lines, currency)
 
 	def test_the_voucher_is_taken_off_a_stay_with_meals(self):
 		for before in (True, False):
@@ -554,10 +559,12 @@ class TestVoucherLevyBill(IntegrationTestCase):
 	# room nights at more than one tax rate: India taxes a night at up to 7,500 at
 	# 5% and a dearer one at 18%. In another currency the hotel sets the threshold
 
-	def mixed_nights(self, settings=(0, 0, 0, 1), dear=1):
-		"""(currency, hotel, room type, meal plan, room price) of hotels with a
-		dearer night (the `dear`-th) at 18% among nights at 5%."""
-		for currency, unit, meal in (("INR", 1, 350), ("INR", 1, 0), ("JPY", 1, 350), ("KWD", 0.01, 0)):
+	def mixed_nights(self, settings=(0, 0, 0, 1), dear=1, case=0):
+		"""(currency, hotel, room type, meal plan, room price) of two hotels, the
+		`case`-th and the next, with a dearer night (the `dear`-th) at 18% among
+		nights at 5%."""
+		hotels = (("INR", 1, 350), ("INR", 1, 0), ("JPY", 1, 350), ("KWD", 0.01, 0))
+		for currency, unit, meal in (hotels[case % 4], hotels[(case + 1) % 4]):
 			prop, rt, mp = self.hotel("India", currency, 6000 * unit, *settings, meal,
 			                          gst_slab_threshold=7500 * unit)
 			frappe.get_doc({"doctype": "Season", "property": prop, "season_name": "Festival",
@@ -574,15 +581,16 @@ class TestVoucherLevyBill(IntegrationTestCase):
 		return {tax: amount for tax, amount in out.items() if amount}
 
 	def test_room_nights_at_two_tax_rates(self):
-		for settings in SETTINGS:
-			for dear in (0, 1):  # the first night's tax is the dearer one, or not
-				for kind, value in VOUCHERS[1:]:
-					for currency, prop, rt, mp, room in self.mixed_nights(settings, dear=dear):
-						with self.subTest(currency=currency, settings=settings, dear=dear,
-						                  meal=bool(mp), voucher=f"{kind} {value}"):
-							name, folio = self.checked_in(prop, rt, mp, self.voucher(prop, kind, value, room))
-							res, billed, lines = self.bill_rest(name, folio)
-							self.assertBilled(res, billed, lines, currency, delta=0.011 * NIGHTS * 2)
+		# dear: the first night's tax is the dearer one, or not
+		cases = [(settings, dear) for settings in SETTINGS for dear in (0, 1)]
+		for i, (settings, dear) in enumerate(cases):
+			for j, (currency, prop, rt, mp, room) in enumerate(self.mixed_nights(settings, dear, i)):
+				kind, value = VOUCHERS[1 + (i // 4 + j) % 2]
+				with self.subTest(currency=currency, settings=settings, dear=dear, meal=bool(mp),
+				                  voucher=f"{kind} {value}"):
+					name, folio = self.checked_in(prop, rt, mp, self.voucher(prop, kind, value, room))
+					res, billed, lines = self.bill_rest(name, folio)
+					self.assertBilled(res, billed, lines, currency, delta=0.011 * NIGHTS * 2)
 
 	def test_each_room_tax_gets_its_part_of_the_voucher(self):
 		"""6,000 + 9,000 + 6,000 with breakfast at 700, a 10% levy and 10% off: the
@@ -597,50 +605,52 @@ class TestVoucherLevyBill(IntegrationTestCase):
 	def test_the_room_moves_to_another_tax_rate(self):
 		"""The booked total takes the voucher off at the new room's tax, also for a
 		night billed before the move. What is on the bill at the old tax goes back."""
-		for levy in (0, 10):
-			for first, then in ((6000, 9000), (9000, 6000)):
-				for meal in (0, 350):
-					for nights in (0, 1):
-						for kind, value in VOUCHERS[1:]:
-							with self.subTest(levy=levy, first=first, meal=meal, billed=nights,
-							                  voucher=f"{kind} {value}"):
-								prop, rt, mp = self.hotel("India", "INR", first, 0, 0, levy, 1, meal)
-								suite = self.suite(prop, then)
-								name, folio = self.checked_in(
-									prop, rt, mp, self.voucher(prop, kind, value, first))
-								for night in self.dates[:nights]:
-									post_room_night(frappe.get_doc("Reservation", name), night)
-								self.change(name, room_type=suite, room=None)
-								res, billed, lines = self.bill_rest(name, folio)
-								self.assertBilled(res, billed, lines, "INR", delta=0.011 * NIGHTS)
-								self.assertEqual(set(self.voucher_taxes(lines)) - ({5} if meal else set()),
-								                 {18} if then == 9000 else {5} - ({5} if meal else set()))
+		_15, percent, amount = VOUCHERS
+		for first, then, meal, nights, levy, (kind, value) in (
+			(6000, 9000, 0, 0, 0, percent), (6000, 9000, 0, 1, 10, amount),
+			(6000, 9000, 350, 0, 10, amount), (6000, 9000, 350, 1, 0, percent),
+			(9000, 6000, 0, 0, 10, percent), (9000, 6000, 0, 1, 0, amount),
+			(9000, 6000, 350, 0, 0, amount), (9000, 6000, 350, 1, 10, percent),
+		):
+			with self.subTest(levy=levy, first=first, meal=meal, billed=nights,
+			                  voucher=f"{kind} {value}"):
+				prop, rt, mp = self.hotel("India", "INR", first, 0, 0, levy, 1, meal)
+				suite = self.suite(prop, then)
+				name, folio = self.checked_in(prop, rt, mp, self.voucher(prop, kind, value, first))
+				for night in self.dates[:nights]:
+					post_room_night(frappe.get_doc("Reservation", name), night)
+				self.change(name, room_type=suite, room=None)
+				res, billed, lines = self.bill_rest(name, folio)
+				self.assertBilled(res, billed, lines, "INR", delta=0.011 * NIGHTS)
+				meals = {5} if meal else set()
+				self.assertEqual(set(self.voucher_taxes(lines)) - meals,
+				                 {18 if then == 9000 else 5} - meals)
 
 	def test_mixed_nights_on_a_bill_opened_before(self):
 		"""One line at the first night's tax: left alone until the stay is priced
 		again, then put right once."""
 		longer = {"check_out_date": str(add_days(self.dates[-1], 1))}
-		for what, fields in (("longer", longer), ("exempt", {"levy_exempt": 1})):
-			for before in (True, False):
-				for nights in (0, 2):
-					for kind, value in (("Percent", 15), ("Amount", 0.15)):
-						for currency, prop, rt, mp, room in self.mixed_nights((1, 1, 10, 1)):
-							with self.subTest(currency=currency, what=what, before=before, billed=nights,
-							                  meal=bool(mp), voucher=f"{kind} {value}"):
-								name, folio = self.checked_in(
-									prop, rt, mp, self.voucher(prop, kind, value, room))
-								if before:
-									self.as_billed_before(name, folio)
-								for night in self.dates[:nights]:
-									post_room_night(frappe.get_doc("Reservation", name), night)
-								self.change(name, special_requests="Late arrival")
-								count = len(self.bill(folio)[1])
-								self.change(name, **fields)
-								self.assertGreater(len(self.bill(folio)[1]), count)
-								res, billed, lines = self.bill_rest(name, folio)
-								self.assertBilled(res, billed, lines, currency)
-								sync_voucher_discount(frappe.get_doc("Reservation", name))
-								self.assertEqual(self.bill(folio), (billed, lines))
+		cases = [(fields, before, nights) for fields in (longer, {"levy_exempt": 1})
+		         for before in (True, False) for nights in (0, 2)]
+		for i, (fields, before, nights) in enumerate(cases):
+			for j, (currency, prop, rt, mp, room) in enumerate(
+				self.mixed_nights((1, 1, 10, 1), case=i // 2 + i)):
+				kind, value = VOUCHERS[2 * ((i // 2 + j) % 2)]
+				with self.subTest(currency=currency, changed=fields, before=before, billed=nights,
+				                  meal=bool(mp), voucher=f"{kind} {value}"):
+					name, folio = self.checked_in(prop, rt, mp, self.voucher(prop, kind, value, room))
+					if before:
+						self.as_billed_before(name, folio)
+					for night in self.dates[:nights]:
+						post_room_night(frappe.get_doc("Reservation", name), night)
+					self.change(name, special_requests="Late arrival")
+					count = len(self.bill(folio)[1])
+					self.change(name, **fields)
+					self.assertGreater(len(self.bill(folio)[1]), count)
+					res, billed, lines = self.bill_rest(name, folio)
+					self.assertBilled(res, billed, lines, currency)
+					sync_voucher_discount(frappe.get_doc("Reservation", name))
+					self.assertEqual(self.bill(folio), (billed, lines))
 
 	def test_a_tax_with_three_decimals_is_not_posted_twice(self):
 		"""A billed night's tax is read back at 2 decimals (13.875 as 13.88). A
