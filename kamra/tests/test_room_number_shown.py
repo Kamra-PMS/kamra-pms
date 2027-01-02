@@ -12,15 +12,31 @@ from unittest.mock import patch
 
 import frappe
 
-from kamra import allocation, api, custom_reports, housekeeping, laundry, owners, public_api
+from kamra import (
+	allocation,
+	api,
+	booking_requests,
+	crs,
+	custom_reports,
+	folio,
+	housekeeping,
+	laundry,
+	owners,
+	pos,
+	public_api,
+	recreation,
+	recreation_reports,
+	tickets,
+)
 from kamra import rooms as rooms_api
-from kamra.agents_api import activity_detail
+from kamra.agents_api import activity_detail, activity_feed
 from kamra.savings import log_action
 from kamra.tests.audit_fixtures import (
 	PROP_A,
 	PROP_B,
 	TODAY,
 	AuditTestCase,
+	charges,
 	d,
 	ensure_user,
 	make_guest,
@@ -327,3 +343,168 @@ class TestRefusals(RoomNumberCase):
 		out = api.hk_bulk_update([self.room], "assign", user=ensure_user(
 			"ut-roomno-hk@example.com", ["Housekeeping"]))
 		self.assertNumber(out["failed"][0]["error"])
+
+
+class TestEveryRoomName(RoomNumberCase):
+	"""The number is the one on the door, never a piece cut out of the ID:
+	"A-104" is not "104" (the same hotel may have both), and a renumbered room
+	keeps its old ID."""
+
+	def setUp(self):
+		super().setUp()
+		self.at(TODAY, "kamra.folio", "kamra.business_date", "kamra.ledger", "kamra.recreation")
+		make_room(PROP_A, self.rt, "104")
+		self.dash = make_room(PROP_A, self.rt, "A-104")
+		self.new = make_room(PROP_A, self.rt, "303")
+		frappe.db.set_value("Room", self.new, "room_number", "303B")
+		self.stays = {number: make_reservation(PROP_A, self.rt, TODAY, d(2), status="Checked In", room=room)
+		              for number, room in (("A-104", self.dash), ("303B", self.new))}
+
+	def outlet(self) -> tuple:
+		outlet = frappe.get_doc({"doctype": "POS Outlet", "property": PROP_A, "outlet_name": "UT Roomno Cafe",
+		                         "outlet_type": "Restaurant", "gst_rate": 5}).insert().name
+		dish = frappe.get_doc({"doctype": "Menu Item", "property": PROP_A, "outlet": outlet,
+		                       "item_name": "UT Soup", "category": "Food", "price": 300, "available": 1,
+		                       "prep_station": "Kitchen"}).insert().name
+		return outlet, dish
+
+	def test_front_desk_lists(self):
+		snap = {r.name: r for r in api.front_desk_snapshot(PROP_A, TODAY)["in_house"]}
+		brief = {r.name: r for r in api.position_briefing(PROP_A, d(2))["departures"]}
+		for number, res in self.stays.items():
+			self.assertEqual(snap[res.name].room_number, number)
+			self.assertEqual(snap[res.name].room, res.room)
+			self.assertEqual(brief[res.name].room_no, number)
+
+	def test_a_guests_history(self):
+		for number, res in self.stays.items():
+			frappe.db.set_value("Reservation", res.name, "actual_check_in", f"{TODAY} 14:00:00")
+			seen = api.guest_journey(res.guest)
+			mine = next(r for r in seen["reservations"] if r.name == res.name)
+			self.assertEqual(mine.room_number, number)
+			self.assertIn(f"Checked in · Room {number}", [e["title"] for e in seen["timeline"]
+			                                              if e.get("reference") == res.name])
+
+	def test_the_bill_and_the_registration_card(self):
+		for number, res in self.stays.items():
+			folio.post_room_night(res, TODAY)
+			self.assertTrue(charges(res.name, "Room")[0].description.startswith(f"Room {number} · "))
+			bill = api.folio_invoice(frappe.db.get_value("Folio", {"reservation": res.name}))
+			self.assertEqual(bill["stay"]["room_number"], number)
+			self.assertEqual(api.registration_card(res.name)["reservation"]["room"], number)
+
+	def test_a_log_row_about_a_room(self):
+		for number, room in (("A-104", self.dash), ("303B", self.new)):
+			api.set_housekeeping_status(room, "Dirty")
+			row = next(r for r in activity_feed(PROP_A) if r.reference_name == room)
+			self.assertEqual((row.reference_doctype, row.booking_room), ("Room", number))
+
+	def test_a_new_booking_says_its_room(self):
+		for number, res in self.stays.items():
+			self.assertEqual(api._booking_result(res)["room_number"], number)
+		self.assertIsNone(api._booking_result(make_reservation(PROP_A, self.rt, d(3), d(4)))["room_number"])
+
+	def test_an_accepted_request(self):
+		ahead = frappe.utils.add_days(frappe.utils.nowdate(), 30)
+		res = make_reservation(PROP_A, self.rt, ahead, frappe.utils.add_days(ahead, 1))
+		frappe.db.set_value("Reservation", res.name, "status", "Pending Approval")
+		with patch.object(booking_requests, "_load_request",
+		                  return_value=frappe.get_doc("Reservation", res.name)):
+			booking_requests.accept_booking_request(res.name, self.dash)
+		self.assertTrue(self.note("booking_request_accepted", res.name).endswith("room A-104"))
+
+	def test_restaurant_bills(self):
+		outlet, dish = self.outlet()
+		for number, res in self.stays.items():
+			order = pos.create_order(outlet, [{"menu_item": dish, "qty": 1}], property=PROP_A, room=res.room,
+			                         reservation=res.name, order_type="Room Service")["order"]
+			pos.fire_kot(order)
+			of = lambda rows, order=order: next(r for r in rows if r["name"] == order)  # noqa: E731
+			label = f"Room {number}"
+			self.assertEqual(of(pos.open_orders(outlet))["room_no"], number)
+			self.assertEqual(of(pos.open_orders(outlet))["label"], label)
+			self.assertEqual(of(pos.kitchen_queue(PROP_A, outlet))["room_no"], number)
+			listed = of(pos.orders_list(outlet)["rows"])
+			self.assertEqual((listed["room_no"], listed["label"]), (number, label))
+			self.assertEqual(pos.order_detail(order)["room_no"], number)
+			self.assertEqual(pos.bill_data(order)["room_no"], number)
+			self.assertIn(f",{number},", pos.orders_export(outlet)["csv"])
+			who = frappe.db.get_value("Guest", res.guest, "full_name")
+			found = next(g for g in pos.find_customer(outlet, who) if g["guest"] == res.guest)
+			self.assertEqual(found["in_house_room"], number)
+
+	def test_housekeeping(self):
+		for number, res in self.stays.items():
+			task = frappe.get_doc({"doctype": "Housekeeping Task", "property": PROP_A, "room": res.room,
+			                       "task_type": "Checkout Clean", "status": "Pending"}).insert()
+			queue = api.hk_queue(PROP_A)["tasks"]
+			self.assertEqual(next(t for t in queue if t.name == task.name).room_number, number)
+			with patch.object(housekeeping, "_notify_role") as sent:
+				housekeeping._escalate(task, 1, 30)
+				with patch.object(housekeeping.frappe.db, "exists", return_value=True):
+					housekeeping.notify_room_ready(task)
+			self.assertIn(f" in room {number} (", sent.call_args_list[0].args[2])
+			self.assertEqual(sent.call_args_list[1].args[2], f"Room {number} is ready for today's arrival.")
+
+	def test_laundry(self):
+		laundry.save_laundry_rate(PROP_A, "Shirt", "Dry Clean", 20)
+		for number, res in self.stays.items():
+			order = laundry.collect_laundry(PROP_A, room=res.room, items=[
+				{"item_name": "Shirt", "service_type": "Dry Clean", "qty": 1}])["order"]
+			board = laundry.laundry_board(PROP_A)
+			rows = [r for part in board.values() if isinstance(part, list) for r in part]
+			self.assertEqual(next(r for r in rows if r.name == order).room_no, number)
+			with patch.object(public_api, "_res_by_token", return_value=res):
+				self.assertEqual(public_api.laundry_info("ut")["room_no"], number)
+
+	def test_guest_requests(self):
+		for number, res in self.stays.items():
+			ticket = api.create_ticket(PROP_A, f"Lamp {number}", "Maintenance", room=res.room)["ticket"]
+			listed = next(r for r in tickets.tickets_search(PROP_A)["tickets"] if r.name == ticket)
+			self.assertEqual(listed.room_number, number)
+			self.assertEqual(tickets.ticket_detail(ticket)["room_number"], number)
+		both = api.create_ticket(PROP_A, "No water", "Maintenance", rooms=[self.dash, self.new])
+		one = both.get("ticket") or both["tickets"][0]
+		numbers = {r["room_number"] for r in tickets.ticket_detail(one)["linked"]}
+		self.assertTrue(numbers and numbers <= {"A-104", "303B"}, numbers)
+
+	def test_the_pool_and_gym_desk(self):
+		gym = frappe.get_doc({"doctype": "Recreation Facility", "property": PROP_A, "facility_name": "UT Roomno Gym",
+		                      "category": "Gym", "capacity": 9, "access": "Both", "price": 200,
+		                      "status": "Open"}).insert().name
+		now = frappe.utils.nowdate()
+		for number, res in self.stays.items():
+			hit = next(r for r in recreation.find(PROP_A, res.name) if r.get("reservation") == res.name)
+			self.assertEqual(hit["detail"], number)
+			self.assertEqual(recreation.verify(gym, reservation=res.name)["room_number"], number)
+			recreation.check_in(gym, reservation=res.name, complimentary=1)
+			free = recreation_reports.get_report(PROP_A, "complimentary",
+			                                     frappe.utils.add_days(now, -1),
+			                                     frappe.utils.add_days(now, 1))["rows"]
+			self.assertEqual(next(r for r in free if r["reservation"] == res.name)["room"], number)
+
+	def test_a_trip_over_two_hotels(self):
+		trip = crs.create_itinerary([{"property": PROP_A, "room_type": self.rt, "check_in_date": d(10),
+		                              "check_out_date": d(12)}], guest_name="UT Trip", phone="+15550004177")
+		leg = trip["legs"][0]["reservation"]
+		for number, res in self.stays.items():
+			frappe.db.set_value("Reservation", leg, "room", res.room)
+			got = crs.get_itinerary(trip["name"])["legs"][0]
+			self.assertEqual((got["room_number"], got["room"]), (number, res.room))
+
+	def test_searching_by_the_number_on_the_door(self):
+		outlet, dish = self.outlet()
+		for number, res in self.stays.items():
+			order = pos.create_order(outlet, [{"menu_item": dish, "qty": 1}], property=PROP_A, room=res.room,
+			                         reservation=res.name, order_type="Room Service")["order"]
+			ticket = api.create_ticket(PROP_A, "Lamp", "Maintenance", room=res.room)["ticket"]
+			self.assertEqual([r["name"] for r in api.find_reservations(PROP_A, query=number)], [res.name])
+			self.assertEqual([r["name"] for r in api.find_reservations(PROP_A, query=res.room)], [res.name])
+			self.assertEqual([r["name"] for r in tickets.tickets_search(PROP_A, q=number)["tickets"]], [ticket])
+			self.assertEqual([r["name"] for r in pos.orders_list(outlet, q=number)["rows"]], [order])
+			self.assertEqual(pos.orders_export(outlet, q=number)["rows"], 1)
+			self.assertEqual([r.get("reservation") for r in recreation.find(PROP_A, number)], [res.name])
+			self.assertIn(res.name, [r.name for r in frappe.get_list(
+				"Reservation", fields=["name"], filters=[["property", "=", PROP_A]],
+				or_filters=[["name", "like", f"%{number}%"], ["room.room_number", "like", f"%{number}%"]],
+				order_by="creation desc")])

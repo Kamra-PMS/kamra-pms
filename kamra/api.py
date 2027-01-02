@@ -1430,7 +1430,7 @@ def registration_card(reservation: str):
 			"actual_check_out": str(res.actual_check_out) if res.get("actual_check_out") else None,
 			"checked_in_at": str(res.checked_in_at) if res.get("checked_in_at") else None,
 			"name": res.name, "status": res.status,
-			"room": (res.room or "").split("-")[-1],
+			"room": room_number(res.room),
 			"room_type": res.room_type.split("-")[-1],
 			"check_in_date": str(res.check_in_date),
 			"check_out_date": str(res.check_out_date),
@@ -1892,9 +1892,8 @@ def hk_queue(property: str):
 	me = frappe.session.user
 	now_dt = now_datetime()
 	prio_rank = {"Urgent": 0, "High": 1, "Medium": 2, "Low": 3}
-	for t in tasks:
+	for t in number_rooms(tasks, to="room_number"):
 		t["arrival_today"] = t.room in arriving_rooms
-		t["room_number"] = (t.room or "").split("-")[-1]
 		t["mine"] = bool(t.assigned_to_user) and t.assigned_to_user == me
 		t["claimable"] = not t.assigned_to_user
 		t["overdue"] = bool(t.due_by and get_datetime(t.due_by) < now_dt)
@@ -5067,7 +5066,7 @@ def folio_invoice(folio: str):
 			"check_out": str(res.check_out_date),
 			"arrival": str(res.get("actual_check_in") or "") or None,
 			"departure": str(res.get("actual_check_out") or "") or None,
-			"nights": res.nights, "room": res.room,
+			"nights": res.nights, "room": res.room, "room_number": room_number(res.room) or None,
 			"room_type": res.room_type,
 			"adults": res.adults, "children": res.children,
 			"pax": int(res.adults or 0) + int(res.children or 0),
@@ -5813,6 +5812,7 @@ def guest_journey(guest: str):
 		order_by="check_in_date desc",
 	)
 
+	number_rooms(reservations, to="room_number")
 	live = [r for r in reservations if r.status != "Cancelled"]
 	stats = {
 		"bookings": len(reservations),
@@ -5839,7 +5839,7 @@ def guest_journey(guest: str):
 		if r.actual_check_in:
 			timeline.append({
 				"ts": str(r.actual_check_in), "type": "check_in",
-				"title": f"Checked in · Room {r.room.split('-')[-1] if r.room else '-'}",
+				"title": f"Checked in · Room {r.room_number or '-'}",
 				"detail": r.special_requests or "", "reference": r.name,
 			})
 		if r.actual_check_out:
@@ -6154,7 +6154,7 @@ def front_desk_snapshot(property: str | None = None, date: str | None = None):
 
 	# payment state per stay - the same rules as the reservation drawer
 	from kamra.booking_sources import relabel
-	all_rows = relabel(arrivals + departures + in_house)
+	all_rows = number_rooms(relabel(arrivals + departures + in_house), to="room_number")
 	money = _stay_balances([r.name for r in all_rows])
 	link = _sends_precheckin_link()
 	for r in all_rows:
@@ -6222,6 +6222,7 @@ def find_reservations(property: str, query: str | None = None,
 			["name", "like", q],
 			["guest_name", "like", q],
 			["room", "like", q],
+			["room.room_number", "like", q],
 		]
 	return number_rooms(frappe.get_all(
 		"Reservation",
@@ -8464,14 +8465,12 @@ def position_briefing(property: str, date: str | None = None):
 		fields=["name", "guest_name", "room",
 		        "planned_check_out_time"],
 		order_by="planned_check_out_time asc")
-	for a in arrivals:
+	for a in number_rooms(arrivals, to="room_no"):
 		a["eta"] = hhmm(a.planned_check_in_time) if a.planned_check_in_time else None
 		a["planned_check_in_time"] = a["eta"]
-		a["room_no"] = (a.room or "").split("-")[-1] or None
-	for dep in departures:
+	for dep in number_rooms(departures, to="room_no"):
 		dep["etd"] = hhmm(dep.planned_check_out_time) if dep.planned_check_out_time else None
 		dep["planned_check_out_time"] = dep["etd"]
-		dep["room_no"] = (dep.room or "").split("-")[-1]
 	# what check-out will ask for, unposted nights included
 	dep_money = _stay_balances([dep.name for dep in departures])
 	for dep in departures:
@@ -10250,6 +10249,7 @@ def _booking_result(doc) -> dict:
 	return {
 		"reservation": doc.name,
 		"room": doc.room,
+		"room_number": room_number(doc.room) or None,
 		"guest": doc.guest,
 		"amount_after_tax": doc.amount_after_tax,
 		"discount": doc.discount_amount,

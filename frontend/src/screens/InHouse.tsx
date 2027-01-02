@@ -237,7 +237,7 @@ export default function InHouse() {
                       </div>
                     </td>
                     <td className="px-3 py-2.5 tabular-nums">
-                      {row.room ? row.room.split("-").pop() : <span className="text-zinc-400">{t("Unassigned")}</span>}
+                      {row.room ? row.room_number || row.room : <span className="text-zinc-400">{t("Unassigned")}</span>}
                     </td>
                     <td className="hidden px-3 py-2.5 text-zinc-600 sm:table-cell">
                       {short(row.check_in_date)} - {short(row.check_out_date)}

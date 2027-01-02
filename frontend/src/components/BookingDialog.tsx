@@ -163,6 +163,7 @@ export function BookingDialog(props: {
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState<{
     ref: string
+    /** the number on the door */
     room: string | null
     waitlist?: boolean
     /** a room enquiry was saved; the room stays on sale */
@@ -924,7 +925,7 @@ export function BookingDialog(props: {
           setError(t("Booked, but the enquiry was not closed: {v0}", { v0: shortErr(e) })),
         )
       }
-      setDone({ ref: res.reservation, room: res.room, held: hold ? hours : undefined })
+      setDone({ ref: res.reservation, room: res.room_number || res.room, held: hold ? hours : undefined })
       props.onBooked()
       call<{ deposit: DepositState }>("kamra.api.reservation_detail", {
         reservation: res.reservation,
@@ -991,7 +992,7 @@ export function BookingDialog(props: {
         defer_check_in: 1,
       })
       await addOthers(res.reservation)
-      setDone({ ref: res.reservation, room: res.room, walkIn: res })
+      setDone({ ref: res.reservation, room: res.room_number || res.room, walkIn: res })
       setGuidedCheckIn(res.checked_in === 0 ? res.reservation : null)
       props.onBooked()
     } catch (e) {
@@ -1084,7 +1085,7 @@ export function BookingDialog(props: {
   // open enquiries this booking would take the room from: ask first
   const clashRoom = pinnedRoom ? props.initial.room : walkIn ? walk.room || undefined : undefined
   const clashRoomNumber = clashRoom
-    ? (pinnedRoom ? props.initial.room_number : undefined) ?? clashRoom.split("-").pop()
+    ? (pinnedRoom ? props.initial.room_number : walkRooms?.find((r) => r.name === clashRoom)?.room_number) ?? clashRoom
     : undefined
   const clashes = useEnquiryClashes({
     room_type: form.room_type,
@@ -1288,7 +1289,7 @@ export function BookingDialog(props: {
                 <p className="text-lg font-semibold">{t("Booked · {ref}", { ref: done.ref })}</p>
                 <p className="mt-1 text-sm">
                   {done.room
-                    ? t("Room {n} assigned.", { n: done.room.split("-").pop() ?? "" })
+                    ? t("Room {n} assigned.", { n: done.room })
                     : t("No room auto-assigned - pick one from Reservations.")}{" "}
                   {t("Find it under Arrivals on the stay date.")}
                 </p>
@@ -1309,9 +1310,7 @@ export function BookingDialog(props: {
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <span className="text-zinc-500">{t("Room")}</span>
                 <span className="text-right font-medium">
-                  {done.room
-                    ? (done.room.split("-").pop() ?? done.room)
-                    : t("Unassigned")}
+                  {done.room || t("Unassigned")}
                   <span className="mt-0.5 block text-xs font-normal text-zinc-500">
                     {roomTypeName || form.room_type}
                     {moreRooms.length > 0

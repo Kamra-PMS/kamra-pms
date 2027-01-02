@@ -545,7 +545,7 @@ export const roomBlocksConfig: ScreenConfig = {
   title: "Room Blocks",
   description:
     "Hold rooms out of sale for house use, VIPs, owners or maintenance. Blocked rooms don't show as available and won't sell.",
-  searchFields: ["room", "note"],
+  searchFields: ["room.room_number", "note"],
   filters: [
     { field: "reason", label: "Reason", options: ["House Use", "VIP Hold", "Owner", "Maintenance", "Other"] },
     { field: "block_status", label: "Status", options: ["Active", "Released"] },
@@ -754,7 +754,7 @@ export const housekeepingConfig: ScreenConfig = {
   doctype: "Housekeeping Task",
   title: "Housekeeping Tasks",
   description: "Cleans and inspections. Completing a task updates the room's live status.",
-  searchFields: ["room"],
+  searchFields: ["room.room_number"],
   filters: [{ field: "status", label: "Status", options: ["Pending", "In Progress", "Done", "Verified"] }],
   pageSize: 25,
   propertyScoped: true,
@@ -804,7 +804,7 @@ export const reservationsConfig: ScreenConfig = {
   propertyScoped: true,
   allowCreate: false,
   orderBy: "check_in_date desc",
-  searchFields: ["name", "guest_name", "room"],
+  searchFields: ["name", "guest_name", "room.room_number"],
   filters: [
     {
       field: "status",

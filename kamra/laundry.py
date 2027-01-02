@@ -13,7 +13,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_to_date, get_datetime, now_datetime
 
-from kamra.activity import log_row, noted, quiet, room_number
+from kamra.activity import log_row, noted, number_rooms, quiet, room_number
 from kamra.authz import act_as, require_perm
 from kamra.install import AGENT_EMAIL
 
@@ -412,9 +412,8 @@ def laundry_board(property: str):
 			        "order_type", "complimentary", "house_label", "ready_by"],
 			order_by="modified desc", limit=limit)
 		now = now_datetime()
-		for o in out:
-			o["room_no"] = ((o.room or "").split("-")[-1]
-			                or o.house_label or "House")
+		for o in number_rooms(out, to="room_no"):
+			o["room_no"] = o.room_no or o.house_label or "House"
 			o["overdue"] = bool(
 				o.status in ("Collected", "In Process", "Ready")
 				and o.ready_by and get_datetime(o.ready_by) < now)

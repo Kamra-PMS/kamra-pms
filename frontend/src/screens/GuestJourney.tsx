@@ -51,6 +51,7 @@ interface ResRow {
   source: string
   channel: string | null
   room: string | null
+  room_number?: string | null
   room_type: string | null
   check_in_date: string
   check_out_date: string
@@ -520,7 +521,7 @@ export default function GuestJourney() {
                   </span>
                   <span className="text-zinc-500">
                     {r.room_type?.split("-").pop()}
-                    {r.room ? translate(" · Room {v0}", { v0: String(r.room.split("-").pop()) }) : ""} ·{" "}
+                    {r.room ? translate(" · Room {v0}", { v0: r.room_number || r.room }) : ""} ·{" "}
                     {r.nights}{translate(" night")}{r.nights === 1 ? "" : translate("s")}
                   </span>
                   {r.company && <Badge tone="zinc">{r.company}</Badge>}

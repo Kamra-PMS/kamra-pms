@@ -11,6 +11,8 @@ from decimal import Decimal
 import frappe
 from frappe.utils import add_days, getdate, now_datetime, nowdate
 
+from kamra.activity import room_number
+
 FNB_GST = 5.0  # F&B / meal-plan GST rate (India default; kept for imports)
 
 # the folio line for a voucher's discount on the room and meals, and how the
@@ -1116,7 +1118,7 @@ def post_room_night(reservation, date, folios=None) -> bool:
 	posted = False
 
 	if not _charge_posted(reservation.name, "Room", date):
-		room_no = (reservation.room or "").split("-")[-1]
+		room_no = room_number(reservation.room)
 		day_use = _day_use_room_charge(reservation, date)
 		if day_use:
 			night_rate, gst_rate, du_label = day_use

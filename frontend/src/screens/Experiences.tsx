@@ -49,7 +49,7 @@ interface Booking {
 }
 interface Overview { sessions: number; booked: number; left: number; bookings: number; revenue: number; upcoming: Session[] }
 interface Experience { name: string; experience_name: string; capacity_default: number | null }
-interface Stay { name: string; guest_name: string; room: string | null }
+interface Stay { name: string; guest_name: string; room: string | null; room__room_number: string | null }
 type Tab = "today" | "schedule" | "bookings" | "catalogue"
 const TABS: Tab[] = ["today", "schedule", "bookings", "catalogue"]
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
@@ -188,7 +188,7 @@ function BookForm({ session, property, onError, onDone }: Readonly<{
   const [busy, setBusy] = useState(false)
   useEffect(() => {
     listResource("Reservation", {
-      fields: ["name", "guest_name", "room"],
+      fields: ["name", "guest_name", "room", "room.room_number as room__room_number"],
       filters: [["property", "=", property], ["status", "=", "Checked In"]],
       limit: 200,
     }).then((r) => setStays(r as unknown as Stay[])).catch(() => setStays([]))
@@ -207,7 +207,7 @@ function BookForm({ session, property, onError, onDone }: Readonly<{
       <label className="block text-sm">{t("Hotel guest")}
         <select className={inputCls} value={reservation} onChange={(e) => setReservation(e.target.value)}>
           <option value="">{t("Walk-in (not staying)")}</option>
-          {stays.map((s) => <option key={s.name} value={s.name}>{s.guest_name}{s.room ? ` · ${s.room}` : ""}</option>)}
+          {stays.map((s) => <option key={s.name} value={s.name}>{s.guest_name}{s.room ? ` · ${s.room__room_number || s.room}` : ""}</option>)}
         </select>
       </label>
       {!reservation && (

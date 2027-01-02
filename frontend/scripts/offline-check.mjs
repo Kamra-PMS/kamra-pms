@@ -45,6 +45,22 @@ assert.equal(off.queued(s).length, 1)
 assert.deepEqual(off.queued(s)[0].params, { room: "R101", status: "Inspected", expected: "Dirty" })
 off.enqueue(s, "ana", "kamra.api.hk_update_task", { task: "T1", status: "Done" }, 4000)
 
+// the list of what waits says the number on the door, from any list the user
+// saw it in; the room's ID only when none of them has it
+const named = memory()
+const label = () => off.queued(named).at(-1).label
+const change = (room, at) => off.enqueue(named, "ana", "kamra.api.set_housekeeping_status", { room, status: "Clean" }, at)
+change("Sea View-101", 1)
+assert.equal(label(), "Sea View-101 → Clean")
+off.saveRead(named, "ana", "kamra.api.room_board", { property: "Sea View" }, { rooms: [
+  { name: "Sea View-101", room_number: "101", housekeeping_status: "Dirty" },
+  { name: "Sea View-A-104", room_number: "A-104", housekeeping_status: "Dirty" },
+  { name: "Sea View-303", room_number: "303B" }] }, 2)
+for (const [room, number] of [["Sea View-101", "101"], ["Sea View-A-104", "A-104"], ["Sea View-303", "303B"]]) {
+  change(room, 3)
+  assert.equal(label(), `${number} → Clean`)
+}
+
 // replay: network failure keeps everything for later
 let r = await off.replay(s, async () => { throw net }, isNet, msg)
 assert.deepEqual(r, { sent: 0, failed: 0, left: 2 })

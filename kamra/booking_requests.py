@@ -19,6 +19,7 @@ import frappe
 from frappe import _
 from frappe.utils import getdate, now_datetime, nowdate
 
+from kamra.activity import room_number
 from kamra.authz import require_perm
 
 # an existing cancellation reason, so reports and the cancellation letter
@@ -163,7 +164,7 @@ def accept_booking_request(reservation: str, room: str | None = None):
 		frappe.log_error(title="Security deposit ensure on accept failed")
 
 	from kamra.savings import log_action
-	room_no = (res.room or "").split("-")[-1]
+	room_no = room_number(res.room)
 	log_action(
 		"booking_request_accepted", "Reservation", res.name, res.property,
 		minutes_saved=3,

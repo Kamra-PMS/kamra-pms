@@ -43,11 +43,37 @@ const columns = read("screens/configs.ts").split("\n")
 assert.equal(columns.length, 4, "reservations, housekeeping tasks, room blocks, lost & found")
 for (const l of columns) assert.match(l, /linkField: "room_number"/, l.trim())
 
+// and a search by room looks at the number too
+const searches = read("screens/configs.ts").split("\n").filter((l) => /searchFields:.*"room[".]/.test(l))
+assert.equal(searches.length, 3, "reservations, housekeeping tasks, room blocks")
+for (const l of searches) assert.match(l, /"room\.room_number"/, l.trim())
+
 // the search box and the allowance requests get the number beside the ID
 for (const f of ["components/CommandPalette.tsx", "components/AllowanceRequests.tsx"]) {
   const shown = read(f).split("\n").filter((l) => /\br\.room\b/.test(l))
   assert.ok(shown.length, `${f} shows a room`)
   for (const l of shown) assert.match(l, /r\.room_number \|\| r\.room\b/, `${f}: ${l.trim()}`)
+}
+
+// nowhere is the number cut out of the ID: "A-104" is not room "104", and a
+// renumbered room keeps its old ID
+const src = new URL("../src/", import.meta.url)
+const cut = fs.readdirSync(src, { recursive: true }).filter((f) => /\.tsx?$/.test(f)).flatMap((f) =>
+  read(f).split("\n").map((l, i) => [`${f}:${i + 1}`, l])
+    .filter(([, l]) => /\b[rR]oom\??\.split\("-"\)|\bclashRoom\.split|roomNo = \(r: string\)/.test(l)))
+assert.deepEqual(cut.map(([at, l]) => `${at} ${l.trim()}`), [])
+
+// a screen that shows a room shows its number: the ID only where nothing else is known
+const shows = [
+  ["screens/Experiences.tsx", /s\.room__room_number/, /\$\{s\.room\}/],
+  ["screens/CRS.tsx", /l\.room_number/, /\$\{l\.room\}/],
+  ["screens/Recreation.tsx", /verdict\.room_number/, /\$\{verdict\.room\}/],
+  // the Activity Log, where the record a row is about is a room
+  ["screens/Agents.tsx", /reference_doctype === "Room" && r\.booking_room/, /\{r\.reference_name \?\? "-"\}|\$\{detail\.reference_name\}/],
+]
+for (const [f, want, never] of shows) {
+  assert.match(read(f), want, f)
+  assert.doesNotMatch(read(f), never, f)
 }
 
 console.log("room number check: ok")

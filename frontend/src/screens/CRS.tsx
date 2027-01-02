@@ -71,6 +71,7 @@ interface ItineraryLeg extends QuotedLeg {
   reservation: string
   city: string | null
   room: string | null
+  room_number?: string | null
   status: string
   advance_paid: number
   advance_required: number
@@ -616,7 +617,7 @@ function TripSheet({ name, onClose, onChanged }: { name: string; onClose: () => 
                 </div>
                 <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-zinc-600">
                   <span>{l.check_in_date} → {l.check_out_date}</span>
-                  <span>{l.room_type_name}{l.room ? ` · ${l.room}` : ""}</span>
+                  <span>{l.room_type_name}{l.room ? ` · ${l.room_number || l.room}` : ""}</span>
                   <span>{amt(l.amount_after_tax, moneyOf(l), mixed)}</span>
                   {l.advance_paid > 0 && <span>{t("Paid {amount}", { amount: amt(l.advance_paid, moneyOf(l), mixed) })}</span>}
                   {l.deposit_due > 0 && <span className="text-amber-700">{t("Advance due {amount} ({pct}%)", { amount: amt(l.deposit_due, moneyOf(l), mixed), pct: String(l.advance_percent) })}</span>}

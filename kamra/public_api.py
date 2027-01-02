@@ -14,6 +14,7 @@ from frappe import _
 from frappe.rate_limiter import rate_limit
 from frappe.utils import cint, date_diff, flt
 
+from kamra.activity import room_number
 from kamra.authz import act_as
 from kamra.booking_slugs import resolve_public_slug, slugify
 from kamra.experiences import public_sessions
@@ -1578,7 +1579,7 @@ def laundry_info(token: str):
 	return {
 		"reservation": res.name,
 		"room": res.room,
-		"room_no": (res.room or "").split("-")[-1],
+		"room_no": room_number(res.room),
 		"guest_name": guest.full_name,
 		"property": res.property,
 		"rates": rates,
@@ -1614,7 +1615,6 @@ def request_guest_laundry(token: str, notes: str = "", express: int = 0):
 		})
 		doc.insert()
 
-	from kamra.activity import room_number
 	from kamra.savings import log_action
 	log_action(
 		action_type="guest_laundry_request",

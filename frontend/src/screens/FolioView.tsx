@@ -131,6 +131,7 @@ interface InvoiceData {
     meal_plan: string | null
     room_type: string | null
     room: string | null
+    room_number?: string | null
     company: string | null
     group_booking: string | null
     booked_by_name: string | null
@@ -1042,7 +1043,7 @@ export default function FolioView() {
             </Fact>
             {stay.reservation && (<>
             <Fact label={t("Room")}>
-              {stay.room ? stay.room.split("-").pop() : "-"}
+              {stay.room_number || stay.room || "-"}
               {stay.room_type && (
                 <span className="text-zinc-500">
                   {" "}

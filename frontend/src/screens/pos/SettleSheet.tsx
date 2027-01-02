@@ -32,6 +32,7 @@ export default function SettleSheet({
   busy,
   nc,
   room,
+  roomNo,
   rooms,
   postRoom,
   onPostRoom,
@@ -56,6 +57,8 @@ export default function SettleSheet({
   busy: boolean
   nc: boolean
   room: string | null
+  /** the number on its door */
+  roomNo?: string | null
   rooms: SettleRoom[]
   postRoom: string
   onPostRoom: (room: string) => void
@@ -90,7 +93,6 @@ export default function SettleSheet({
   const [pendingMode, setPendingMode] = useState<string | null>(null) // tender picked, not yet confirmed
   const [card, setCard] = useState<{ network?: string; last4?: string }>({})
   const cardIssue = pendingMode ? cardProblem(pendingMode, card.network, card.last4) : ""
-  const roomNo = room?.split("-").pop() || ""
   const roomBlocked =
     !!room &&
     Number(rooms.find((r) => r.room === room)?.room_charges_allowed ?? 1) === 0
@@ -193,7 +195,7 @@ export default function SettleSheet({
                 roomBlocked ? (
                   <p className="rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-800">
                     {t("Room {n} cannot take room charges (set at check-in). Take payment here.", {
-                      n: roomNo,
+                      n: roomNo ?? room,
                     })}
                   </p>
                 ) : (
@@ -204,7 +206,7 @@ export default function SettleSheet({
                     onClick={onSettleDeliver}
                   >
                     <BedDouble className="size-5" />
-                    {t("Deliver and post to Room {n}", { n: roomNo })}
+                    {t("Deliver and post to Room {n}", { n: roomNo ?? room })}
                   </Button>
                 )
               ) : (

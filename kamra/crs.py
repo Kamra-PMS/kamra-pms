@@ -25,6 +25,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, date_diff, getdate
 
+from kamra.activity import number_rooms
 from kamra.authz import require_perm
 
 
@@ -421,7 +422,7 @@ def _legs_of(names: list[str]) -> dict[str, list[dict]]:
 	                      fields=["itinerary", *_LEG_FIELDS],
 	                      order_by="check_in_date asc, creation asc")
 	out: dict[str, list[dict]] = {}
-	for r in rows:
+	for r in number_rooms(rows, to="room_number"):
 		out.setdefault(r.pop("itinerary"), []).append(r)
 	return out
 

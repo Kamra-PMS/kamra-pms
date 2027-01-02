@@ -179,6 +179,7 @@ interface Detail {
   status: string
   table_no: string | null
   room: string | null
+  room_no?: string | null
   order_type: string | null
   kot_no: number | null
   guests: number | null
@@ -717,9 +718,9 @@ export default function POS() {
   const autoKot = Number(outletDoc?.auto_kot) === 1
   const willPrintKot = autoKot || printKot
   const gstRate = Number(outletDoc?.gst_rate ?? 5)
-  const orderLabel = (d: { table_no?: string | null; room?: string | null; order_type?: string | null; customer_name?: string | null; name?: string }) =>
+  const orderLabel = (d: { table_no?: string | null; room?: string | null; room_no?: string | null; order_type?: string | null; customer_name?: string | null; name?: string }) =>
     d.table_no ? `Table ${d.table_no}`
-      : d.room ? `Room ${d.room.split("-").pop()}`
+      : d.room ? `Room ${d.room_no || d.room}`
         : d.order_type === "Takeaway" || d.order_type === "Delivery"
           ? `${d.order_type}${d.customer_name ? ` · ${d.customer_name.split(" ")[0]}` : ""}`
           : (d.name || "Bill")
@@ -849,7 +850,7 @@ export default function POS() {
   }
   const newBillLabel = () =>
     orderType === "Dine In" && table ? `Table ${table}`
-      : orderType === "Room Service" && room ? `Room ${room.split("-").pop()}`
+      : orderType === "Room Service" && room ? `Room ${rooms.find((r) => r.room === room)?.room_number ?? room}`
         : `${orderType}${custName ? ` · ${custName.split(" ")[0]}` : ""}`
 
   /** A zero-priced dish is refused until the captain confirms it is free. */
@@ -2302,6 +2303,7 @@ export default function POS() {
           busy={busy}
           nc={!!detail.nc}
           room={detail.room}
+          roomNo={detail.room_no}
           rooms={rooms}
           postRoom={postRoom}
           onPostRoom={setPostRoom}

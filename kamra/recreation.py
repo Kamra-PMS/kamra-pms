@@ -30,7 +30,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, add_months, cint, flt, get_datetime, getdate, now_datetime, nowdate, nowtime
 
-from kamra.activity import log_row
+from kamra.activity import log_row, number_rooms, room_number
 from kamra.authz import require_roles
 
 CATEGORIES = ("Gym", "Pool", "Spa", "Sauna", "Steam", "Yoga", "Court", "Other")
@@ -562,7 +562,7 @@ def _assess(fac, reservation=None, customer=None, complimentary=0, booking=None)
 	price = flt(booking.price) if booking else flt(fac.price)
 	treatment = booking.treatment if booking else None
 	inside = _inside(fac.name)
-	out = {"who": "", "kind": None, "guest": None, "room": None, "membership": None,
+	out = {"who": "", "kind": None, "guest": None, "room": None, "room_number": None, "membership": None,
 	       "mode": "Complimentary", "amount": 0.0, "tax": 0.0, "rounding": 0.0,
 	       "inside": inside,
 	       "capacity": int(fac.capacity or 1), "problems": []}
@@ -583,6 +583,7 @@ def _assess(fac, reservation=None, customer=None, complimentary=0, booking=None)
 			problems.append(_("That guest is not checked in at this property."))
 			return out
 		out.update(kind="guest", guest=res.guest, room=res.room,
+		           room_number=room_number(res.room) or None,
 		           who=res.guest_name or _("Guest"))
 	else:
 		cust = frappe.db.get_value(
@@ -720,7 +721,7 @@ def find(property: str, q: str) -> list[dict]:
 	like = f"%{q}%"
 	stays = frappe.get_all(
 		"Reservation", filters={"property": property, "status": "Checked In"},
-		or_filters={"guest_name": ["like", like], "room": ["like", like], "name": ["like", like]},
+		or_filters=[["guest_name", "like", like], ["room.room_number", "like", like], ["name", "like", like]],
 		fields=["name", "guest_name", "room"], limit=10)
 	customers = frappe.get_all(
 		"Recreation Customer", filters={"property": property},
@@ -729,7 +730,7 @@ def find(property: str, q: str) -> list[dict]:
 	from kamra.guest_contact import can_view_contact, mask_value
 	shown = (lambda v: v) if can_view_contact() else mask_value
 	return [{"kind": "guest", "reservation": s.name, "label": s.guest_name, "detail": s.room}
-	        for s in stays] + [
+	        for s in number_rooms(stays)] + [
 		{"kind": "customer", "customer": c.name, "label": c.full_name, "detail": shown(c.phone)}
 		for c in customers]
 

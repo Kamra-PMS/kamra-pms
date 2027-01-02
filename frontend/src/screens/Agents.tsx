@@ -208,6 +208,9 @@ interface ActivityRow {
   booking_room: string | null
 }
 
+/** The record is a room: staff read its number, not its ID. */
+const aboutRoom = (r: ActivityRow) => r.reference_doctype === "Room" && r.booking_room
+
 interface ActivityPerson {
   actor: string | null
   agent_name: string | null
@@ -412,7 +415,7 @@ export function ActivityTab({ property }: { property: string }) {
                     )}
                   </td>
                   <td className="whitespace-nowrap px-3 py-2 text-xs text-zinc-400">
-                    {r.reference_name ?? "-"}
+                    {aboutRoom(r) ? t("Room {n}", { n: r.booking_room! }) : r.reference_name ?? "-"}
                     {(() => {
                       const about = [
                         r.booking !== r.reference_name && r.booking,
@@ -450,7 +453,7 @@ export function ActivityTab({ property }: { property: string }) {
                               [
                                 "Reference",
                                 detail.reference_name
-                                  ? `${detail.reference_doctype} · ${detail.reference_name}`
+                                  ? `${detail.reference_doctype} · ${aboutRoom(r) ? r.booking_room : detail.reference_name}`
                                   : "-",
                               ],
                               [
