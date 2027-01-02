@@ -47,6 +47,53 @@ class MoneyRetryTestCase(AuditTestCase):
 		cashier.post_paid_out(PROP_A, 40, "Taxi")
 		self.assertEqual(self.entries("Paid Out"), 4)
 
+	def test_a_bank_deposit_posts_once_per_key(self):
+		office, other = (cashier.save_terminal(PROP_A, name, kind="Cash Office")["name"]
+		                 for name in ("Safe", "Back Safe"))
+		for safe in (office, other):
+			cashier.cash_drop(PROP_A, 100, to_terminal=safe)
+			cashier.receive_transfer(frappe.db.get_value(
+				"Cash Transfer", {"to_terminal": safe, "status": "Pending"}))
+
+		def banked():
+			return frappe.db.count("Cash Transfer", {"from_terminal": office, "kind": "Bank Deposit"})
+
+		# the whole safe: a retry must answer, not say the safe is short
+		first = cashier.bank_deposit(office, 100, idempotency_key="bank-1")
+		again = cashier.bank_deposit(office, 100, idempotency_key="bank-1")
+		self.assertEqual(again["transfer"], first["transfer"])
+		self.assertEqual(again["safe"]["balance"], 0)
+		self.assertEqual(banked(), 1)
+		# the same key never stands for another amount or another safe
+		for safe, amount in ((office, 60), (other, 100)):
+			with self.assertRaises(frappe.ValidationError) as reused:
+				cashier.bank_deposit(safe, amount, idempotency_key="bank-1")
+			self.assertIn("already used", str(reused.exception))
+		self.assertEqual(banked(), 1)
+		self.assertEqual(cashier._safe_balance(other)["balance"], 100)
+		# two deposits of one amount are two deposits, with their own keys or none
+		cashier.bank_deposit(other, 30, idempotency_key="bank-2")
+		cashier.bank_deposit(other, 30, idempotency_key="bank-3")
+		cashier.bank_deposit(other, 20)
+		cashier.bank_deposit(other, 20)
+		self.assertEqual(cashier._safe_balance(other)["balance"], 0)
+
+	def test_a_folio_refund_from_check_out_posts_once_per_key(self):
+		rt = make_room_type(PROP_A, "STD", base_price=1000)
+		stay = make_reservation(PROP_A, rt, d(-1), d(2), status="Checked In",
+		                        room=make_room(PROP_A, rt, "102"))
+		folio = guest_folio(stay.name)
+		api.add_folio_payment(folio, 80, "Cash")
+
+		def refunds():
+			return frappe.db.count("Folio Payment", {"parent": folio, "amount": ("<", 0)})
+
+		for _ in range(2):
+			api.refund_folio_payment(folio, 20, "Cash", "Overpaid", idempotency_key="out-1")
+		self.assertEqual(refunds(), 1)
+		api.refund_folio_payment(folio, 20, "Cash", "Overpaid", idempotency_key="out-2")
+		self.assertEqual(refunds(), 2)
+
 	def test_a_part_deposit_refund_posts_once_per_key(self):
 		rt = make_room_type(PROP_A, "STD", base_price=1000)
 		stay = make_reservation(PROP_A, rt, d(-1), d(2), status="Checked In",
