@@ -12562,6 +12562,37 @@ def t_safe_deposit_race():
 		frappe.db.rollback(save_point=sp)
 
 
+@check("safe: a bank deposit pressed again after a lost reply is banked once")
+def t_bank_deposit_retry():
+	from kamra import cashier
+	from kamra.authz import act_as
+
+	sp = "bank_deposit_retry"
+	frappe.db.savepoint(sp)
+	try:
+		with act_as("Administrator"):
+			office = cashier.save_terminal(P, "Eval Safe Retry", kind="Cash Office")["name"]
+			cashier.open_session(P, 1000)
+			cashier.cash_drop(P, 400, to_terminal=office)
+			pending = frappe.db.get_value(
+				"Cash Transfer", {"to_terminal": office, "status": "Pending"}, "name")
+			cashier.receive_transfer(pending)
+
+			first = cashier.bank_deposit(office, 150, idempotency_key="eval-bank-1")
+			again = cashier.bank_deposit(office, 150, idempotency_key="eval-bank-1")
+			assert again["transfer"] == first["transfer"], (first, again)
+			assert again["safe"]["balance"] == 250, again
+			try:
+				cashier.bank_deposit(office, 100, idempotency_key="eval-bank-1")
+				raise AssertionError("a used key answered for another amount")
+			except frappe.ValidationError as e:
+				assert "already used" in str(e), e
+			cashier.bank_deposit(office, 150, idempotency_key="eval-bank-2")
+			assert cashier._safe_balance(office)["balance"] == 100
+	finally:
+		frappe.db.rollback(save_point=sp)
+
+
 @check("service account: scoped key reaches only its scope, revoke stops it")
 def t_service_account_scope():
 	from kamra import service_accounts as sa
@@ -15736,7 +15767,7 @@ def execute():
 		           t217, t260, t261, t262, t263, t264,
 		           t380, t381, t382, t383, t384, t536, t385, t386, t387, t_united_states_pack, t_nicaragua_pack, t_argentina_mercado_pago, t_laos_pack, t_samoa_pack,
 		           t_philippines_pack, t_vietnam_pack, t_voucher_levy_bill, t_house_account_535, t_loyalty_redeem_535,
-		           t_singapore_pack, t_concurrency_guards, t_safe_deposit_race, t_service_account_scope,
+		           t_singapore_pack, t_concurrency_guards, t_safe_deposit_race, t_bank_deposit_retry, t_service_account_scope,
 		           t_app_pairing, t_ai_guest_booking, t_ar_settle_idempotent, t_ar_settle_race,
 		           t_ar_balance_from_entries,
 		           t_ar_reverse_payment, t_ar_agent_payment_confirm, t_ar_received_dispute_aging,
